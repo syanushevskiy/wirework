@@ -84,9 +84,12 @@ const UTF8_MARK = String.fromCharCode(0xfeff);
 /** The corner of the selection's last cell that drags it: this many pixels from its right and bottom edges. */
 const HANDLE = 10;
 
-/** The body cell an event's target lies in, within the table, with where it is. */
+/**
+ * The body cell an event's target lies in, within the table, with where it is. Whatever element says where it is: a
+ * `td` here, the cell of another grid library elsewhere (table-kit.ts).
+ */
 function cellUnder(target: EventTarget | null, root: HTMLElement): { at: CellAt; element: HTMLElement } | undefined {
-  const element = target instanceof Element ? target.closest<HTMLElement>("td[data-at-row]") : null;
+  const element = target instanceof Element ? target.closest<HTMLElement>("[data-at-row]") : null;
   if (element === null || !root.contains(element)) return undefined;
   return { at: { row: Number(element.dataset["atRow"]), column: Number(element.dataset["atColumn"]) }, element };
 }
@@ -182,7 +185,8 @@ export function useCellSelection(
       event.preventDefault();
       if (rect === undefined || !inRect(rect, pressed.at)) setRange({ anchor: pressed.at, focus: pressed.at });
       setMenu({ x: event.clientX, y: event.clientY, open: true });
-      menuRow.current = pressed.element.closest("tr");
+      // What takes the focus back: the table's row — or, in a grid whose rows do not, the cell itself.
+      menuRow.current = pressed.element.closest<HTMLElement>("tr, [role='gridcell']");
     },
     [enabled, rect],
   );

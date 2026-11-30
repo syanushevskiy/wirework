@@ -5,6 +5,7 @@
  * attributes. Everything else in the suite uses roles and test ids.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { GRID_FILTER_DROPDOWN, GRID_FILTER_TRIGGER } from "./ag-grid";
 
 /**
  * The open antd dropdown (a Select or an AutoComplete popup). Excludes one
@@ -67,14 +68,15 @@ export const isSelect = async (control: Locator): Promise<boolean> => (await con
  * popup it lives outside the table; one that is animating out is excluded.
  */
 export const headerFilterDropdown = (page: Page) =>
-  page.locator(".ant-table-filter-dropdown").locator("visible=true").last();
+  page.locator(`.ant-table-filter-dropdown, ${GRID_FILTER_DROPDOWN}`).locator("visible=true").last();
 
 /**
  * The trigger of a column header's filter dropdown (the filter or search
  * icon) — by antd's class, because a header with a filter ROW holds other
  * buttons and icons too (the field's clear, its search icon).
  */
-export const headerFilterTrigger = (header: Locator) => header.locator(".ant-table-filter-trigger");
+export const headerFilterTrigger = (header: Locator) =>
+  header.locator(`.ant-table-filter-trigger, ${GRID_FILTER_TRIGGER}`);
 
 /** A button of the open Popconfirm (a question asked before a destructive click); it lives outside the trigger. */
 export const confirmButton = (page: Page, label: string) =>

@@ -40,7 +40,16 @@ export const builderViewModels: ViewModels = {
 };
 
 /** The demo application's pages, in menu order. "run" is reached from the runs list, not the menu. */
-export const DEMO_PAGES = ["pagination", "infinite-list", "run", "settings", "flexlayout", "roles", "editor"] as const;
+export const DEMO_PAGES = [
+  "pagination",
+  "infinite-list",
+  "ag-grid",
+  "run",
+  "settings",
+  "flexlayout",
+  "roles",
+  "editor",
+] as const;
 export type DemoPage = (typeof DEMO_PAGES)[number];
 
 /**
@@ -242,6 +251,7 @@ export const demoPageData: Record<DemoPage, Record<string, unknown>> = {
   // Nothing chosen yet, so no suites on offer.
   pagination: { filters: { applications: [], suiteOptions: [], suites: [] } },
   "infinite-list": {},
+  "ag-grid": {},
   run: {},
   // The counter of the page's banner strip.
   settings: { demo: { counter: 0 } },

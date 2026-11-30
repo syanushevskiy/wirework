@@ -4,7 +4,18 @@ import { createBdd } from "playwright-bdd";
 import { closeDropdown, headerFilterDropdown, headerFilterTrigger, option } from "../support/antd";
 import { settledBox } from "../support/grid";
 import { live } from "../support/page";
-import { infiniteTable, tableCell, tableRow } from "../support/table";
+import { GRID_TABLE } from "../support/ag-grid";
+import {
+  ROW,
+  expectRowKey,
+  infiniteTable,
+  listBox as listBoxOf,
+  rowBody,
+  scrollBox,
+  tableCell,
+  tableRow,
+  tableRows,
+} from "../support/table";
 
 const { When, Then } = createBdd();
 
@@ -15,7 +26,7 @@ const columnHeader = (page: Page, title: string) =>
   live(page).getByRole("columnheader", { name: title, exact: false }).filter({ hasText: title });
 
 Then("the first table row is {string}", async ({ page }, key: string) => {
-  await expect(live(page).getByTestId("table-row").first()).toHaveAttribute("data-row-key", key);
+  await expectRowKey(tableRows(page).first(), key);
 });
 
 /** "<held> of <total>": the line under the rows. */
@@ -24,39 +35,36 @@ Then("the infinite table shows {string}", async ({ page }, status: string) => {
 });
 
 When("I scroll the infinite table to its end", async ({ page }) => {
-  await infiniteTable(page)
-    .getByTestId("infinite-table-scroll")
-    .evaluate((box) => {
-      box.scrollTop = box.scrollHeight;
-    });
+  await scrollBox(page).evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+  });
 });
 
 When("I scroll the infinite table to its top", async ({ page }) => {
-  await infiniteTable(page)
-    .getByTestId("infinite-table-scroll")
-    .evaluate((box) => {
-      box.scrollTop = 0;
-    });
+  await scrollBox(page).evaluate((box) => {
+    box.scrollTop = 0;
+  });
 });
 
 /** Scrolls so that the list's row <n> (from 1, in the WHOLE list) is the first in view — by the height of a rendered row. */
 When("I scroll the infinite table to row {int}", async ({ page }, row: number) => {
-  await infiniteTable(page)
-    .getByTestId("infinite-table-scroll")
-    .evaluate((box, first) => {
-      const rendered = box.querySelector<HTMLElement>('[data-testid="table-row"]');
+  await scrollBox(page).evaluate(
+    (box, { first, rows }) => {
+      const rendered = box.querySelector<HTMLElement>(rows);
       if (rendered === null) throw new Error("the list renders no row to measure");
       box.scrollTop = first * rendered.offsetHeight;
-    }, row - 1);
+    },
+    { first: row - 1, rows: ROW },
+  );
 });
 
 /** The keyboard scrolls the box too: End, Home, PageDown, PageUp — the box is focusable. */
 When("I press {string} in the infinite table", async ({ page }, key: string) => {
-  await infiniteTable(page).getByTestId("infinite-table-scroll").press(key);
+  await scrollBox(page).press(key);
 });
 
 Then("the last table row is {string}", async ({ page }, key: string) => {
-  await expect(live(page).getByTestId("table-row").last()).toHaveAttribute("data-row-key", key);
+  await expectRowKey(tableRows(page).last(), key);
 });
 
 /** The rows the list HOLDS (`data-held`) — more than it renders once they outgrow its window. */
@@ -67,7 +75,7 @@ Then("the list holds {int} rows", async ({ page }, count: number) => {
 /** A virtual list: of the rows held only those around the visible part of the box are in the DOM. */
 Then("the infinite table renders only a window of its rows", async ({ page }) => {
   const held = Number(await infiniteTable(page).getAttribute("data-held"));
-  const rendered = infiniteTable(page).getByTestId("table-row");
+  const rendered = infiniteTable(page).locator(ROW);
   await expect.poll(() => rendered.count()).toBeLessThan(held);
   await expect.poll(() => rendered.count()).toBeGreaterThan(0);
 });
@@ -206,7 +214,7 @@ When("I click the {string} column header", async ({ page }, title: string) => {
 /* ------------------------------- table ------------------------------- */
 
 Then("the table has {int} row(s)", async ({ page }, count: number) => {
-  await expect(live(page).getByTestId("table-row")).toHaveCount(count);
+  await expect(tableRows(page)).toHaveCount(count);
 });
 
 Then(
@@ -216,12 +224,24 @@ Then(
   },
 );
 
+/**
+ * The page has SETTLED under the pointer: the State panel prints the store a moment after a change, and the text
+ * it prints may be longer than the one before — what stands beside or under it then moves. A press that lands
+ * while it moves is on one element and its release on another: no click at all. A click on a row waits for the
+ * panel to have printed (a fact it says itself, `data-behind`), never for a time.
+ */
+const settled = async (page: Page): Promise<void> => {
+  await expect(page.locator('[data-testid="state-editor"][data-behind="true"]')).toHaveCount(0);
+};
+
 When("I click the table row {string}", async ({ page }, key: string) => {
+  await settled(page);
   // The row's corner is cell padding — never a link a cell may hold.
   await tableRow(page, key).click({ position: { x: 2, y: 2 } });
 });
 
 When("I click the link {string} in the table row {string}", async ({ page }, text: string, key: string) => {
+  await settled(page);
   await tableRow(page, key).getByRole("link", { name: text, exact: true }).click();
 });
 
@@ -313,7 +333,7 @@ When(
   async ({ page }, property: string, key: string) => {
     // The target in view BEFORE the handle is measured: bringing it into view may move the handle.
     const to = await cornerOf(page, key, property);
-    const box = await settledBox(selectingTable(page).locator('td[data-handle="true"]'));
+    const box = await settledBox(selectingTable(page).locator('[data-handle="true"]'));
     await page.mouse.move(box.x + box.width - 3, box.y + box.height - 3);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
@@ -365,9 +385,25 @@ async function keepWhatIsCopied(page: Page): Promise<void> {
 const copiedOn = (page: Page) =>
   page.evaluate(() => (window as unknown as { wwCopied?: string }).wwCopied ?? "(nothing was copied)");
 
+/**
+ * A choice in the cell menu, made ONCE. The press is made when the menu has stopped moving; whether it was TAKEN
+ * is a fact the table says itself — the menu is no longer open (`data-open` on its mark, not the closing motion's
+ * look). A press that was not taken (the page moved under the pointer between its down and its up: an event
+ * logged, a panel reprinted) left the menu open and chose nothing, so pressing again is still the one choice.
+ */
+async function chooseInCellMenu(page: Page, label: string): Promise<void> {
+  const item = page.getByRole("menuitem", { name: label, exact: true });
+  const open = page.locator('[data-testid="table-cell-menu"][data-open="true"]');
+  await expect(async () => {
+    await settledBox(item);
+    await item.click({ timeout: 2000 });
+    await expect(open).toHaveCount(0, { timeout: 2000 });
+  }).toPass();
+}
+
 When("I choose {string} in the cell menu", async ({ page }, label: string) => {
   await keepWhatIsCopied(page);
-  await page.getByRole("menuitem", { name: label, exact: true }).click();
+  await chooseInCellMenu(page, label);
 });
 
 When("I copy the selected cells with the keyboard", async ({ page }) => {
@@ -401,7 +437,7 @@ const exported = new WeakMap<Page, { name: string; lines: string[] }>();
 
 When("I choose {string} in the cell menu and keep the file", async ({ page }, label: string) => {
   const waiting = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: label, exact: true }).click();
+  await chooseInCellMenu(page, label);
   const download = await waiting;
   const chunks: Buffer[] = [];
   // Boundary cast: a Readable yields `any`; a download's stream yields bytes.
@@ -441,9 +477,9 @@ Then("the table is loading", async ({ page }) => {
   await expect(live(page).getByTestId("antd-table")).toHaveAttribute("data-loading", "true");
 });
 
-/** Whichever table kind the page shows: the table, or the infinite table. */
+/** Whichever table kind the page shows: the table, the infinite table, or the grid table. */
 const tableWidget = (page: Page) =>
-  live(page).locator('[data-testid="antd-table"], [data-testid="antd-infinite-table"]');
+  live(page).locator(`[data-testid="antd-table"], [data-testid="antd-infinite-table"], ${GRID_TABLE}`);
 
 Then("the table has a column {string}", async ({ page }, title: string) => {
   await expect(tableWidget(page).getByRole("columnheader", { name: title })).toBeVisible();
@@ -503,11 +539,19 @@ When("I hide every column of the table", async ({ page }) => {
 
 /** The three dots of a column's line: the pointer over them opens its actions (a menu outside the page). */
 const chooseColumnAction = async (page: Page, title: string, action: string) => {
-  await columnItem(page, title).scrollIntoViewIfNeeded();
-  await columnItem(page, title)
-    .getByRole("button", { name: `Actions of ${title}` })
-    .hover();
-  await page.getByRole("menuitem", { name: action, exact: true }).click();
+  const dots = columnItem(page, title).getByRole("button", { name: `Actions of ${title}` });
+  const item = page.getByRole("menuitem", { name: action, exact: true });
+  // The actions open under a pointer that ARRIVES at the dots. One that was resting there already — the line moved
+  // under it when a column was pinned — opens nothing: the pointer goes away and comes back until they show.
+  await expect(async () => {
+    await columnItem(page, title).scrollIntoViewIfNeeded();
+    await columnReset(page).hover();
+    await dots.hover();
+    await expect(item).toBeVisible({ timeout: 1500 });
+    // The click belongs to the same try: the actions close again when the list moves under the pointer, and an
+    // action that closed before the press is hovered open once more — never waited for.
+    await item.click({ timeout: 1500 });
+  }).toPass();
 };
 
 Then("the actions of the column {string} are {string}", async ({ page }, title: string, actions: string) => {
@@ -669,7 +713,7 @@ When("I reload the table", async ({ page }) => {
 
 /** The box the infinite table's rows scroll in, settled: its edges in the window. */
 const listBox = async (page: Page) => {
-  const box = await tableWidget(page).getByTestId("infinite-table-scroll").boundingBox();
+  const box = await listBoxOf(page).boundingBox();
   if (box === null) throw new Error("the infinite table has no scroll box");
   return box;
 };
@@ -829,7 +873,7 @@ const rowAction = (page: Page, key: string, name: string) =>
 
 /** A real pointer over the row — on its last cell, away from the actions at its start. */
 When("I hover the table row {string}", async ({ page }, key: string) => {
-  await tableRow(page, key).locator("td").last().hover();
+  await rowBody(page, key).hover();
 });
 
 /**
@@ -845,7 +889,7 @@ Then("the table row {string} hides the action {string}", async ({ page }, key: s
 });
 
 When("I use the action {string} on the table row {string}", async ({ page }, name: string, key: string) => {
-  await tableRow(page, key).locator("td").last().hover();
+  await rowBody(page, key).hover();
   await rowAction(page, key, name).getByRole("button").click();
 });
 
@@ -914,15 +958,15 @@ Then("the list holds the rows in view", async ({ page }) => {
     .poll(async () => {
       const offset = Number(await table.getAttribute("data-offset"));
       const held = Number(await table.getAttribute("data-held"));
-      const view = await table.getByTestId("infinite-table-scroll").evaluate((box) => {
-        const rendered = box.querySelector<HTMLElement>('[data-testid="table-row"]');
+      const view = await scrollBox(page).evaluate((box, rows) => {
+        const rendered = box.querySelector<HTMLElement>(rows);
         if (rendered === null) return undefined;
         const height = rendered.offsetHeight;
         return {
           first: Math.floor(box.scrollTop / height),
           last: Math.ceil((box.scrollTop + box.clientHeight) / height),
         };
-      });
+      }, ROW);
       return view !== undefined && view.first >= offset && view.last <= offset + held;
     })
     .toBe(true);
@@ -973,7 +1017,7 @@ When("I scroll the infinite table until the list's end is found", async ({ page 
     .poll(
       async () => {
         if ((await table.getAttribute("data-open")) === "false") return true;
-        await table.getByTestId("infinite-table-scroll").evaluate((box) => {
+        await scrollBox(page).evaluate((box) => {
           box.scrollTop = box.scrollHeight;
         });
         return false;
@@ -995,9 +1039,7 @@ Then("the row the list stands at is shown, counting from {string}", async ({ pag
   await expect
     .poll(async () => {
       const position = Number(await listPosition(page).getAttribute("data-position"));
-      return live(page)
-        .locator(`[data-testid="table-row"][data-row-key="${Number(firstKey) + position}"]`)
-        .count();
+      return tableRow(page, String(Number(firstKey) + position)).count();
     })
     .toBe(1);
 });

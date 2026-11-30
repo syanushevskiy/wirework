@@ -6,6 +6,7 @@
  * registering its own under the same name (`createAntdTable({ toolbar })`).
  * Render-only: logic in useTableToolbar.
  */
+import type { ReactNode } from "react";
 import { ClearOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import type { ColumnMenuView } from "../hooks/use-column-state";
@@ -68,10 +69,12 @@ export interface TableToolbarProps {
   columnMenu: ColumnMenuView | undefined;
   /** Where the filters and the tools stand (`toolbarAlign`): at the bar's right edge, or straight after the title. */
   align: "left" | "right";
+  /** A tool of the table's own, between the items and the column menu's button — another menu (table-kit.ts). */
+  extra?: ReactNode;
 }
 
-export function TableToolbar({ title, filters, items, columnMenu, align }: TableToolbarProps) {
-  const tools = items.length > 0 || columnMenu !== undefined;
+export function TableToolbar({ title, filters, items, columnMenu, align, extra }: TableToolbarProps) {
+  const tools = items.length > 0 || columnMenu !== undefined || (extra !== undefined && extra !== null);
   if (title === "" && filters.length === 0 && !tools) return null;
   return (
     <div className="ww-table__bar" data-testid="table-bar" data-align={align}>
@@ -97,6 +100,7 @@ export function TableToolbar({ title, filters, items, columnMenu, align }: Table
               <Item {...props} />
             </span>
           ))}
+          {extra}
           {columnMenu ? <ColumnMenu menu={columnMenu} /> : null}
         </div>
       ) : null}

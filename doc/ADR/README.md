@@ -36,6 +36,7 @@ gets a new record that says which it supersedes.
 | [0021](0021-table-height.md)                  | Table height                         | Accepted — built for the infinite table (the plain table not)       |
 | [0022](0022-filters-menu.md)                  | The table's filters behind a button  | Proposed — not built                                                |
 | [0023](0023-application-structure.md)         | The structure of an application      | Proposed — not built                                                |
+| [0024](0024-ag-grid-table.md)                 | A table on AG Grid                   | Accepted — built                                                    |
 
 ## Status
 

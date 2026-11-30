@@ -18,6 +18,11 @@ export interface RowSpace {
   below: number;
   /** How many columns a blank row spans. */
   columns: number;
+  /**
+   * The places of the window whose rows are ON THEIR WAY (a windowed list that does not hold them yet): how many
+   * before the rows rendered and after them, how tall one is, and what each says. Absent: such places are blank.
+   */
+  loading?: { before: number; after: number; rowHeight: number; text: string } | undefined;
 }
 
 const NO_SPACE: RowSpace = { above: 0, below: 0, columns: 1 };
@@ -34,12 +39,45 @@ function Spacer({ height, place, columns }: { height: number; place: "above" | "
   );
 }
 
+/**
+ * A row in place of each row the list does not hold yet: exactly as tall as a row, saying so in one line that stays
+ * at the left while the columns scroll. Hidden from a screen reader as the blank space it stands in is: two dozen
+ * rows reading the same words are noise, and the table's `loading` is what says a fetch is on.
+ */
+function LoadingRows({
+  count,
+  rowHeight,
+  text,
+  columns,
+}: {
+  count: number;
+  rowHeight: number;
+  text: string;
+  columns: number;
+}) {
+  return Array.from({ length: count }, (_, at) => (
+    <tr
+      key={at}
+      className="ww-infinite-table__loading"
+      data-testid="table-loading-row"
+      aria-hidden
+      style={{ height: rowHeight }}
+    >
+      <td colSpan={columns}>
+        <span className="ww-infinite-table__loading-text">{text}</span>
+      </td>
+    </tr>
+  ));
+}
+
 function SpacedBody({ children, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
-  const { above, below, columns } = useContext(RowSpaceContext);
+  const { above, below, columns, loading } = useContext(RowSpaceContext);
   return (
     <tbody {...rest}>
       <Spacer height={above} place="above" columns={columns} />
+      {loading === undefined ? null : <LoadingRows {...loading} count={loading.before} columns={columns} />}
       {children}
+      {loading === undefined ? null : <LoadingRows {...loading} count={loading.after} columns={columns} />}
       <Spacer height={below} place="below" columns={columns} />
     </tbody>
   );

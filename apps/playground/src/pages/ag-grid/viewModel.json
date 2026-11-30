@@ -1,0 +1,61 @@
+{
+  "templates": {
+    "default": {
+      "engine": "flex-rows",
+      "rows": [
+        {
+          "cells": [
+            {
+              "id": "label-grid",
+              "widget": "antd-label",
+              "model": "widgets.ag-grid.title",
+              "template": "default",
+              "classes": "w-full"
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "id": "table-grid",
+              "widget": "ag-grid-table",
+              "model": "widgets.ag-grid.table",
+              "template": "default",
+              "classes": "w-full"
+            }
+          ]
+        },
+        {
+          "classes": "items-center gap-4",
+          "cells": [
+            {
+              "id": "position-grid",
+              "widget": "antd-list-position",
+              "model": "widgets.ag-grid.position",
+              "template": "default",
+              "classes": "flex-1"
+            },
+            {
+              "id": "pages-grid",
+              "widget": "antd-list-position",
+              "model": "widgets.ag-grid.pages",
+              "template": "default",
+              "classes": "flex-none"
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "id": "label-grid-error",
+              "widget": "antd-label",
+              "model": "widgets.ag-grid.error",
+              "template": "default",
+              "classes": "w-full"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

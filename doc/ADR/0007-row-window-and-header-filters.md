@@ -224,6 +224,29 @@ Proven by `list-position.feature`, `table-height.feature`,
 `row-window.test.ts`, `table-view.test.ts` and the `Windowed`, `FetchAhead`
 and `FetchAheadWindowed` stories.
 
+**Rows on their way say so.** A windowed list can be sent where its slice
+does not reach — a jump along the scale, a page chosen, a scroll faster than
+the batches come. Those places of the window were blank space; they are now
+ROWS that say their row is loading: the setting `loadingText` (text,
+"Loading…" by default; both infinite tables) is shown in a row of its own in
+place of every row of the window the list does not hold
+(`data-testid="table-loading-row"`), exactly as tall as a row, so nothing
+moves when the rows arrive. Which places those are is arithmetic beside
+`sliceWindow` (`loadingPlaces`: how many before the rows rendered, how many
+after, and the blank space left around all of it — the same height in all).
+The antd list renders them in its table body between the blank space and the
+rows, hidden from a screen reader as the blank space is — the line under the
+rows is what speaks —, and antd's "No rows" row does not stand among them.
+The same text is the line under the rows while the first answer is awaited
+(`loadingIndicator: "first"`). The text says a row is NOT HELD YET, which is not the same as a fetch being
+on: a batch fetched ahead does not raise the table's `loading`, so the places
+cannot be tied to it — and after a request that failed they read the text
+until the rows are asked for again; the page's error line is what says so. An
+empty text gives the blank places back. A
+list that appends has no such places: it holds every row above its end.
+Proven by the `LoadingRows` and `LoadingRowsBlank` stories of both tables
+and two scenarios each in `list-position.feature` and `ag-grid-list.feature`.
+
 ### A list whose end is not known yet
 
 `total` is the rows KNOWN to exist; the optional boolean port `hasMore`
@@ -514,6 +537,15 @@ Accepted with it:
 
 ### The rest
 
+- **What stands where a row is on its way.** One message over the blank part
+  of the box: declined — it lies over rows when only half the box is blank,
+  and antd's table body is its own scroll container, so nothing in it can
+  stay in view. Skeleton bars, or a choice of blank / text / skeleton:
+  declined until asked for — one text answers the request. A placeholder the
+  host registers by name: declined — a registry for one line of text. The
+  text drawn as a repeating background: declined — no test can read it. A
+  hardcoded "Loading…": declined — it was the tables' one word a page could
+  not change.
 - **ProTable for the column menu and the toolbar.** Declined: its menu reads
   ProTable's own state, so taking it means rendering ProTable — its own
   request, pagination and toolbar — in place of tables that read ports and

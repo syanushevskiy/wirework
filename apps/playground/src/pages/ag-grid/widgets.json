@@ -1,0 +1,293 @@
+{
+  "widgets.ag-grid.error": {
+    "default": {
+      "inputs": {
+        "text": "ag-grid.error"
+      },
+      "text": "",
+      "tone": "danger"
+    }
+  },
+  "widgets.ag-grid.pages": {
+    "default": {
+      "inputs": {
+        "position": "ag-grid.position",
+        "visible": "ag-grid.visible",
+        "total": "ag-grid.total",
+        "hasMore": "ag-grid.hasMore"
+      },
+      "label": "Pages of the archive",
+      "mode": "pages",
+      "pageSize": 200,
+      "showRange": false,
+      "showPercent": false
+    }
+  },
+  "widgets.ag-grid.position": {
+    "default": {
+      "inputs": {
+        "position": "ag-grid.position",
+        "visible": "ag-grid.visible",
+        "total": "ag-grid.total",
+        "hasMore": "ag-grid.hasMore"
+      },
+      "label": "Position in the archive"
+    }
+  },
+  "widgets.ag-grid.table": {
+    "default": {
+      "inputs": {
+        "rows": "ag-grid.data",
+        "loading": "ag-grid.loading",
+        "columns": "ag-grid.columns",
+        "total": "ag-grid.total",
+        "hasMore": "ag-grid.hasMore",
+        "offset": "ag-grid.offset",
+        "position": "ag-grid.position",
+        "filterIn": "ag-grid.filterIn",
+        "filterLike": "ag-grid.filterLike",
+        "filterBetween": "ag-grid.filterBetween",
+        "orderBy": "ag-grid.orderBy"
+      },
+      "on": {
+        "load": [
+          {
+            "call": "table-view/load",
+            "with": {
+              "url": "/api/v1/view/archive",
+              "into": "ag-grid",
+              "metadata": true,
+              "pageSize": 200,
+              "countRows": false,
+              "columns": {
+                "id": {
+                  "required": true,
+                  "cell": {
+                    "kind": "link",
+                    "to": "/demo/runs/{id}"
+                  }
+                },
+                "name": {
+                  "cell": {
+                    "kind": "link",
+                    "to": "/demo/runs/{id}"
+                  }
+                },
+                "reference": {
+                  "width": 160,
+                  "cell": {
+                    "kind": "custom",
+                    "name": "copy"
+                  }
+                },
+                "started": {
+                  "hidden": false
+                },
+                "state": {
+                  "cell": {
+                    "kind": "tag",
+                    "tones": {
+                      "Success": "success",
+                      "Failed": "danger",
+                      "Running": "info",
+                      "Queued": "default"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "row-selected": [
+          {
+            "set": "ag-grid.selected",
+            "from": "key"
+          }
+        ],
+        "row-action": [
+          {
+            "call": "archive/set-favorite",
+            "with": {
+              "into": "ag-grid"
+            }
+          },
+          {
+            "set": "ag-grid.acted",
+            "from": "name"
+          }
+        ],
+        "link-clicked": [
+          {
+            "call": "nav/follow"
+          }
+        ],
+        "refresh": [
+          {
+            "set": "ag-grid.wanted",
+            "value": 0
+          },
+          {
+            "set": "ag-grid.position",
+            "value": 0
+          },
+          {
+            "call": "table-view/load",
+            "with": {
+              "into": "ag-grid",
+              "window": true
+            }
+          }
+        ],
+        "window": [
+          {
+            "set": "ag-grid.wanted"
+          },
+          {
+            "call": "table-view/load",
+            "with": {
+              "into": "ag-grid",
+              "window": true
+            }
+          }
+        ],
+        "position-changed": [
+          {
+            "set": "ag-grid.position",
+            "from": "position"
+          },
+          {
+            "set": "ag-grid.visible",
+            "from": "visible"
+          }
+        ],
+        "filter-changed": [
+          {
+            "set": "ag-grid.filterIn",
+            "from": "filterIn"
+          },
+          {
+            "set": "ag-grid.filterLike",
+            "from": "filterLike"
+          },
+          {
+            "set": "ag-grid.filterBetween",
+            "from": "filterBetween"
+          },
+          {
+            "set": "ag-grid.wanted",
+            "value": 0
+          },
+          {
+            "set": "ag-grid.position",
+            "value": 0
+          },
+          {
+            "call": "table-view/load",
+            "with": {
+              "into": "ag-grid",
+              "window": true
+            }
+          }
+        ],
+        "sort-changed": [
+          {
+            "set": "ag-grid.orderBy",
+            "from": "orderBy"
+          },
+          {
+            "set": "ag-grid.wanted",
+            "value": 0
+          },
+          {
+            "set": "ag-grid.position",
+            "value": 0
+          },
+          {
+            "call": "table-view/load",
+            "with": {
+              "into": "ag-grid",
+              "window": true
+            }
+          }
+        ]
+      },
+      "height": 320,
+      "heightMode": "fill",
+      "bottomGap": 96,
+      "windowed": true,
+      "title": "Runs",
+      "filters": [
+        {
+          "id": "reference",
+          "label": "Reference",
+          "kind": "text"
+        }
+      ],
+      "filtersMenu": [
+        {
+          "name": "text",
+          "params": {
+            "id": "message",
+            "label": "Message"
+          }
+        },
+        {
+          "name": "values",
+          "params": {
+            "id": "runner",
+            "label": "Runner",
+            "options": [
+              {
+                "value": "qa-1"
+              },
+              {
+                "value": "qa-2"
+              },
+              {
+                "value": "qa-3"
+              },
+              {
+                "value": "qa-4"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dates",
+          "params": {
+            "id": "started",
+            "label": "Started",
+            "time": false
+          }
+        },
+        {
+          "name": "failed-only",
+          "params": {
+            "label": "Status",
+            "properties": ["state"]
+          }
+        }
+      ],
+      "toolbar": [
+        {
+          "name": "reset-filters"
+        },
+        {
+          "name": "refresh"
+        }
+      ],
+      "rowActions": [
+        {
+          "name": "favorite"
+        }
+      ],
+      "columnMenu": true
+    }
+  },
+  "widgets.ag-grid.title": {
+    "default": {
+      "text": "The archive as a grid — AG Grid renders the rows, two hundred at a time; the filters, the menus and the selection are the tables' own",
+      "tone": "accent"
+    }
+  }
+}

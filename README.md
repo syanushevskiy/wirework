@@ -18,6 +18,7 @@ without writing code, and a host application decides where pages are kept.
 | `@wirework/react`                                                                            | The React adapter: `PageView`, `WidgetPreview`, widget and layout-engine definitions, store hooks. |
 | `@wirework/widget-contracts`                                                                 | The standard widget kinds (label, button, input, table, …) as contracts without components.        |
 | `@wirework/antd-widgets`                                                                     | The standard kinds implemented on Ant Design.                                                      |
+| `@wirework/ag-grid`                                                                          | A table on AG Grid's community edition: the infinite table and a filters menu. Lazy.               |
 | `@wirework/table-view`                                                                       | Actions for a table the server describes (the view table API).                                     |
 | `@wirework/engine-react-grid-layout`, `-gridstack`, `-flexlayout`, `-flex-rows`, `-css-grid` | Layout engine plugins.                                                                             |
 | `@wirework/engine-grid`                                                                      | The column grid the two grid engines share: placements, cells, the pure operations.                |

@@ -22,6 +22,10 @@ catalog:
   react-grid-layout: ^2.2.4
   gridstack: ^13.3.0
   flexlayout-react: ^0.11.0
+  # AG Grid COMMUNITY (MIT) only — never ag-grid-enterprise: what the community edition lacks (a context menu, a
+  # column panel, a range selection) is the widget's own (@wirework/ag-grid)
+  ag-grid-community: ^36.3.0
+  ag-grid-react: ^36.3.0
   antd: ^6.6.4
   # antd's own icon set (its peer): the search icon of a text filter's column header
   "@ant-design/icons": ^6.3.4

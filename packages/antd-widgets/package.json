@@ -20,6 +20,10 @@
         "default": "./dist/index.js"
       },
       "./styles.css": "./src/styles.css",
+      "./table-kit": {
+        "types": "./dist/table-kit.d.ts",
+        "default": "./dist/table-kit.js"
+      },
       "./stories": {
         "types": "./dist/stories/index.d.ts",
         "default": "./dist/stories/index.js"
@@ -29,6 +33,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
+    "./table-kit": "./src/table-kit.ts",
     "./stories": "./src/stories/index.ts"
   },
   "types": "./src/index.ts",

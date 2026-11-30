@@ -16,7 +16,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import type { Console } from "../support/console";
-import { infiniteTable, scrollBox } from "../support/table";
+import { ROW, infiniteTable, scrollBox } from "../support/table";
 
 const { Given, When, Then } = createBdd();
 
@@ -155,16 +155,16 @@ Then("the list holds at most {int} rows", async ({ page }, most: number) => {
 
 /** The DOM stays small, however many rows are held. */
 Then("the infinite table renders at most {int} rows", async ({ page }, most: number) => {
-  const rendered = await infiniteTable(page).getByTestId("table-row").count();
+  const rendered = await infiniteTable(page).locator(ROW).count();
   expect(rendered).toBeGreaterThan(0);
   expect(rendered).toBeLessThanOrEqual(most);
 });
 
 /** The wheel really moved the list: the first row in view is past that row of the whole list. */
 Then("the infinite table has scrolled past row {int}", async ({ page }, row: number) => {
-  const first = await scrollBox(page).evaluate((box) => {
-    const rendered = box.querySelector<HTMLElement>('[data-testid="table-row"]');
+  const first = await scrollBox(page).evaluate((box, rows) => {
+    const rendered = box.querySelector<HTMLElement>(rows);
     return rendered === null ? 0 : Math.floor(box.scrollTop / rendered.offsetHeight) + 1;
-  });
+  }, ROW);
   expect(first).toBeGreaterThan(row);
 });

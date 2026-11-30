@@ -54,6 +54,18 @@ export function orderedColumns<Column extends Named>(columns: Column[], state: C
   return [...at("left"), ...at(undefined), ...at("right")];
 }
 
+/**
+ * Every column's property after the SHOWN ones were put into another order
+ * where they stand (`moved`: the shown properties, in their new order) —
+ * what a grid whose headers are dragged reports. Each place a shown column
+ * held takes the next of the new order; a hidden column stays where it is.
+ */
+export function movedOrder(all: readonly string[], moved: readonly string[]): string[] {
+  const among = new Set(moved);
+  const next = moved[Symbol.iterator]();
+  return all.map((property) => (among.has(property) ? (next.next().value ?? property) : property));
+}
+
 /** The columns the table shows: in the state's order, without the hidden ones — a required one is never among them. */
 export function shownColumns<Column extends Named>(columns: Column[], state: ColumnState): Column[] {
   const ordered = orderedColumns(columns, state);

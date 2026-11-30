@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 export const PAGE_PATHS: Record<string, string> = {
   pagination: "/demo/pagination",
   "infinite-list": "/demo/infinite-list",
+  "ag-grid": "/demo/ag-grid",
   settings: "/demo/settings",
   flexlayout: "/demo/flexlayout",
   roles: "/demo/roles",

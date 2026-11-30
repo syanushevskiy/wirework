@@ -20,6 +20,7 @@ import {
   NO_COLUMN_STATE,
   droppedColumn,
   isColumnStateChanged,
+  movedOrder,
   orderedColumns,
   pinnedColumn,
   pinsOf,
@@ -89,6 +90,12 @@ export interface ColumnStateView {
   pinned: Readonly<Record<string, ColumnPin>>;
   /** The menu, when the setting offers it. */
   menu: ColumnMenuView | undefined;
+  /**
+   * The columns SHOWN were put into another order where they stand — a grid whose headers are dragged (table-kit.ts):
+   * the properties shown, in their new order. The hidden ones keep their places among them; nothing changes
+   * while the setting does not offer the menu (a state nobody could reset is not kept).
+   */
+  reorder: (shown: readonly string[]) => void;
 }
 
 /** A caption's line in the list has a key no column has (a property is a dot path: no colon in it). */
@@ -199,5 +206,15 @@ export function useColumnState(
     };
   }, [offered, columns, state, change]);
 
-  return { columns: shown, pinned: pinsOf(state), menu };
+  const reorder = useCallback(
+    (moved: readonly string[]) => {
+      if (!offered) return;
+      const all = orderedColumns(columns, state).map((column) => column.property);
+      const order = movedOrder(all, moved);
+      if (order.join("\n") !== all.join("\n")) change({ ...state, order });
+    },
+    [offered, columns, state, change],
+  );
+
+  return { columns: shown, pinned: pinsOf(state), menu, reorder };
 }

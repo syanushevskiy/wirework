@@ -1,0 +1,299 @@
+/*
+ * The grid table (@wirework/ag-grid). The bar above it, the column menu and the dropdowns are the antd tables' own
+ * (their stylesheet: @wirework/antd-widgets/styles.css — a host has both); here is what is the grid's.
+ */
+
+/* The box the grid and the line under its rows are in: the grid takes what the line leaves. */
+.ww-ag-grid__box {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ww-ag-grid__grid {
+  position: relative;
+  flex: 1 1 0px;
+  min-height: 0;
+}
+
+/* The spinner over the rows while they are fetched: it veils them and takes their clicks — never the keyboard's focus. */
+.ww-ag-grid__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ant-color-bg-container, #fff) 60%, transparent);
+}
+
+/* What is held of what there is: under the rows, always in view. */
+.ww-ag-grid__status {
+  flex: 0 0 auto;
+  padding: 0.375rem 0.5rem;
+  text-align: center;
+  background: var(--ant-color-bg-container, #fff);
+}
+
+/*
+ * A list that FILLS ITS CELL (`heightMode: "fill-cell"`, doc/ADR/0021-table-height.md): the widget is as tall as
+ * the cell its layout gives it — a column of the bar, then the box taking what is left. No measuring: where the
+ * cell has a height the box follows it, where it has none the box is its least height, which the widget writes on it.
+ */
+.ww-ag-grid[data-height-mode="fill-cell"] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ww-ag-grid[data-height-mode="fill-cell"] > .ww-table__bar {
+  flex: 0 0 auto;
+}
+
+/* A basis in pixels, not percent: a percent of a height that is not there would be the rows' own height. */
+.ww-ag-grid[data-height-mode="fill-cell"] > .ww-ag-grid__box {
+  flex: 1 1 0px;
+}
+
+/* The element a widget appears on stands between the cell and the widget: it passes the cell's height on. */
+.ww-cell > .ww-appear:has(> .ww-ag-grid[data-height-mode="fill-cell"]) {
+  height: 100%;
+}
+
+/*
+ * A body cell: the grid's own cell gives its padding up to the box inside it, which fills it — the box is what says
+ * where the cell is, what is selected and what is cut, so it must reach the cell's edges. One line, cut with an ellipsis.
+ */
+.ww-ag-grid .ag-cell {
+  padding: 0;
+}
+
+.ww-ag-grid__cell {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-ag-grid__cell--actions {
+  display: flex;
+  align-items: center;
+}
+
+.ww-ag-grid__cell .ant-tag {
+  margin-inline-end: 0;
+}
+
+/* The place of a row that is on its way (`loadingText`): one line across the grid, as tall as a row. */
+.ww-ag-grid__loading-row {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  /* A row's own height (ROW_HEIGHT), whatever the host's root font. */
+  line-height: 32px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ww-ag-grid__empty {
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+/*
+ * The cell selection: cells are selected, not their text; the selected rectangle is tinted with an outline along
+ * its edges (each cell draws the sides it lies on), the cell it started at stays clear, and the last cell carries
+ * the small square that says the corner can be dragged.
+ */
+.ww-ag-grid[data-cell-selection="true"] .ww-ag-grid__cell {
+  user-select: none;
+}
+
+.ww-ag-grid__cell[data-selected="true"] {
+  --ww-select: var(--ww-color-select, var(--ant-color-primary, #1677ff));
+  background: color-mix(in srgb, var(--ww-select) 12%, var(--ant-color-bg-container, #fff));
+  box-shadow:
+    inset 0 var(--ww-edge-top, 0) 0 0 var(--ww-select),
+    inset calc(-1 * var(--ww-edge-right, 0px)) 0 0 0 var(--ww-select),
+    inset 0 calc(-1 * var(--ww-edge-bottom, 0px)) 0 0 var(--ww-select),
+    inset var(--ww-edge-left, 0) 0 0 0 var(--ww-select);
+}
+
+.ww-ag-grid__cell[data-anchor="true"] {
+  background: var(--ant-color-bg-container, #fff);
+}
+
+.ww-ag-grid__cell[data-edge~="top"] {
+  --ww-edge-top: 2px;
+}
+
+.ww-ag-grid__cell[data-edge~="right"] {
+  --ww-edge-right: 2px;
+}
+
+.ww-ag-grid__cell[data-edge~="bottom"] {
+  --ww-edge-bottom: 2px;
+}
+
+.ww-ag-grid__cell[data-edge~="left"] {
+  --ww-edge-left: 2px;
+}
+
+.ww-ag-grid__cell[data-handle="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: var(--ww-select);
+  border: 1px solid var(--ant-color-bg-container, #fff);
+  cursor: crosshair;
+}
+
+/*
+ * ROW ACTIONS (doc/ADR/0020-row-actions.md): one shows while the pointer is over its row — the grid marks every part
+ * of a hovered row, the pinned ones too — or the keyboard's focus inside it, and stays in view when it says so itself.
+ */
+.ww-ag-grid .ag-row-hover .ww-table__row-action,
+.ww-ag-grid .ag-row:has(:focus-visible) .ww-table__row-action {
+  opacity: 1;
+}
+
+/*
+ * A column header: the title — one line, cut with an ellipsis —, the mark of the order, the filter's trigger at
+ * its end. A sortable one is clicked anywhere but on the trigger.
+ */
+.ww-ag-grid__head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ww-ag-grid__head-line {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  /* The line a title of one line takes: the header's height less the grid's own padding is never less. */
+  min-height: 1.5rem;
+}
+
+.ww-ag-grid__head-line[data-sortable="true"] {
+  cursor: pointer;
+}
+
+/* A long title wraps and the header grows with it — unless the table keeps its headers on one line (`oneLineHeaders`). */
+.ww-ag-grid__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.ww-ag-grid[data-one-line-headers="true"] .ww-ag-grid__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The FILTER ROW (`filterRow`): the column's filter under its title, as wide as the column. */
+.ww-ag-grid__head-filter {
+  min-width: 0;
+  font-weight: normal;
+}
+
+.ww-ag-grid__head-filter .ww-select,
+.ww-ag-grid__head-filter .ant-input-affix-wrapper {
+  width: 100%;
+}
+
+/*
+ * `wrapCells`: a cell's text wraps onto as many lines as it needs and the grid makes the row that tall. The box
+ * is then as tall as its text — a line of 20 px between 6 px above and below is the 32 px of a row of one line.
+ */
+.ww-ag-grid[data-wrap-cells="true"] .ww-ag-grid__cell {
+  height: auto;
+  min-height: 2rem;
+  padding: 0.375rem 0.5rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.ww-ag-grid__sort {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  font-size: 0.5625rem;
+  line-height: 0.5;
+  color: var(--ant-color-text-quaternary, rgba(0, 0, 0, 0.25));
+}
+
+.ww-ag-grid__sort [data-on="true"] {
+  color: var(--ant-color-primary, #1677ff);
+}
+
+.ww-ag-grid__filter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.ww-grid-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  font: inherit;
+  color: var(--ant-color-text-quaternary, rgba(0, 0, 0, 0.25));
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+
+.ww-grid-filter-trigger:hover {
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04));
+}
+
+.ww-grid-filter-trigger[data-active="true"] {
+  color: var(--ant-color-primary, #1677ff);
+}
+
+/* The filters menu: a filter a line, each under its label. */
+.ww-table__filters-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 16rem;
+}
+
+.ww-table__menu-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ww-table__menu-filter-label {
+  font-size: 0.75rem;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+.ww-table__menu-filter-problem {
+  font-size: 0.75rem;
+  color: var(--ant-color-error, #ff4d4f);
+}
+
+.ww-table__menu-filter .ww-select {
+  width: 100%;
+}

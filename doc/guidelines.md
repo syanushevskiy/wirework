@@ -45,8 +45,9 @@ invariant or by a test — so a reviewer checks the exception, not the rule.
   and REPORTED (`PageView.onError`), never swallowed. Nothing in a package
   writes to the console except the one documented default a host can
   replace (`use-commit.ts`) and a NAME that arrives at runtime with nothing
-  registered under it — a table's custom cell or toolbar item
-  (`use-table-cell.ts`, `use-table-toolbar.ts`): warned once per name,
+  registered under it — a table's custom cell, toolbar item, row action or
+  menu filter (`use-table-cell.ts`, `use-table-toolbar.ts`,
+  `use-row-actions.ts`, the grid table's `use-filters-menu.ts`): warned once per name,
   because no boot check has seen it; `no-console` is an error in
   `packages/**/src`.
 - A reason a control is locked is a code (`AddLock`, `EditLock`,

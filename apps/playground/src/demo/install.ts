@@ -17,6 +17,7 @@ import { createTableViewActions } from "@wirework/table-view";
 import { z } from "zod";
 import { demoAppState, sampleRuns, type DemoPage, type DemoRole, type Run } from "@wirework/view-data-models-examples";
 import { standardContracts, tableRowsSchema } from "@wirework/widget-contracts";
+import { gridTableContract } from "@wirework/ag-grid";
 import { antdTestWidgets, brokenWidgets, createAntdWidgets } from "@wirework/antd-widgets";
 import { createFilterActions } from "../actions/filter-actions";
 import { createNavActions, type Navigator } from "../actions/nav-actions";
@@ -39,6 +40,7 @@ import type { PlaygroundPage, Registries } from "../boot";
 import { codeEditorContract } from "../contracts/code-editor";
 import { statusBadgeContract } from "../contracts/status-badge";
 import { allViewModels, pageViewModels } from "../pages";
+import { demoGridTable } from "../widgets/ag-grid-table-widget";
 import { codeEditor } from "../widgets/code-editor-widget";
 import { CopyCell } from "../widgets/copy-cell";
 import { RunStatusCell } from "../widgets/run-status-cell";
@@ -71,6 +73,9 @@ const favoriteAsked = z.object({
   key: z.string().min(1),
   detail: z.object({ active: z.boolean() }),
 });
+
+/** A list's root in the store, as a reaction names it (`with: { into }`): one segment, as the loader's `into` is. */
+const storeRoot = z.string().regex(/^[a-z][a-z0-9-]*$/);
 
 /** What the host needs from the demo once everything is registered. */
 export interface Demo {
@@ -112,9 +117,15 @@ export function installDemo(
   contracts.register(codeEditorContract);
 
   // The table — and the fact sheet — offer this app's own cell renderers by name (`cell: { kind: "custom", name: "copy" }`).
-  for (const widget of createAntdWidgets({ tableCells: { copy: CopyCell, "run-status": RunStatusCell } })) {
+  const tableCells = { copy: CopyCell, "run-status": RunStatusCell };
+  for (const widget of createAntdWidgets({ tableCells })) {
     registry.register(widget);
   }
+  // The GRID table (@wirework/ag-grid): a kind of its own — an infinite table with a filters menu —, LAZY like the
+  // code editor: AG Grid's code is asked for by the page that shows the grid. The same cell renderers, and one
+  // filter of this application's own for its filters menu.
+  contracts.register(gridTableContract);
+  registry.register(demoGridTable(tableCells));
   registry.register(statusBadge);
   // A LAZY widget (doc/ADR/0018-lazy-widgets.md): its contract is registered here like any other, its component's
   // code is asked for by the pages that show it — the editor page alone.
@@ -169,15 +180,18 @@ export function installDemo(
   actions.register({
     name: "archive/set-favorite",
     description:
-      'Mark the run a row action named "favorite" was used on as a favourite, or not (detail.active), on the server and in infinite-list.data',
-    handler: async ({ store, event }) => {
+      'Mark the run a row action named "favorite" was used on as a favourite, or not (detail.active), on the server and in <into>.data — infinite-list.data unless the reaction says another list (with: { into })',
+    handler: async ({ store, event, args }) => {
       const asked = favoriteAsked.safeParse(event.payload);
       if (!asked.success) return;
       const { key, detail } = asked.data;
+      // Which list shows the archive: the page's own word, a store root — the grid's page has its own.
+      const into = storeRoot.safeParse(args["into"]);
+      const rowsPath = `${into.success ? into.data : "infinite-list"}.data`;
       await archiveServer.setFavorite(key, detail.active);
-      const rows = store.getAs("infinite-list.data", tableRowsSchema) ?? [];
+      const rows = store.getAs(rowsPath, tableRowsSchema) ?? [];
       store.set(
-        "infinite-list.data",
+        rowsPath,
         rows.map((row) => (String(row.id) === key ? { ...row, favorite: detail.active } : row)),
       );
     },

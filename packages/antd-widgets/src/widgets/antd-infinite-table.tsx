@@ -79,6 +79,7 @@ export function createAntdInfiniteTable({
         bottomGap: viewModel.bottomGap,
         windowed: viewModel.windowed,
         fetchAhead: viewModel.fetchAhead,
+        loadingText: viewModel.loadingText,
       },
       cells,
       items,

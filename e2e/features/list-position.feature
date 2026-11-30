@@ -64,6 +64,31 @@ Feature: A long list held as a slice, and a scale that says where it stands and 
     Then the list stands on page 6 of "15"
     And the list holds a slice around row 1001
 
+  Scenario: Where the list is sent before its rows have come, every place says that its row is loading
+    Given I open the "infinite-list" page
+    Then the list holds the rows 1 to 200
+    When I scroll the infinite table until the list's end is found
+    And the server becomes slow to answer
+    And I move the list position to 40 percent
+    Then the infinite table is loading
+    And the rows on their way say "Loading…"
+    When the server has had time to answer
+    Then the list holds a slice around row 1200
+    And no row of the table is on its way
+    And the row the list stands at is shown, counting from "123456"
+
+  Scenario: What a row on its way says is the page's to choose — or nothing
+    Given I open the "infinite-list" page
+    Then the list holds the rows 1 to 200
+    When I edit the state JSON setting "viewModels.widgets.infinite-list.table.default.loadingText" to "Fetching the runs…"
+    And I scroll the infinite table until the list's end is found
+    And the server becomes slow to answer
+    And I move the list position to 40 percent
+    Then the rows on their way say "Fetching the runs…"
+    When I edit the state JSON setting "viewModels.widgets.infinite-list.table.default.loadingText" to ""
+    Then no row of the table is on its way
+    And the infinite table is loading
+
   Scenario: Moving the scale jumps the list, which asks for the slice there
     Given I open the "infinite-list" page
     Then the list holds the rows 1 to 200

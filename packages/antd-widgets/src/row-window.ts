@@ -58,6 +58,37 @@ export function sliceWindow(shown: RowWindow, count: number, offset: number, hel
   };
 }
 
+/** How a windowed list's window is laid out when the places it does not hold say that they are loading. */
+export interface LoadingPlaces {
+  /** Places of the window before the rows held, and after them: one loading row each. */
+  before: number;
+  after: number;
+  /** Blank space above the first thing rendered and below the last, px. */
+  above: number;
+  below: number;
+}
+
+/**
+ * The places of the window the slice does NOT hold (`sliceWindow` leaves
+ * them to the blank space): how many stand before the rows rendered and how
+ * many after, and the blank space left around all of it — the same height
+ * in all, so the scrollbar does not move when the rows arrive.
+ */
+export function loadingPlaces(shown: RowWindow, count: number, offset: number, held: number): LoadingPlaces {
+  const { rowHeight } = shown;
+  const first = Math.min(shown.start, count);
+  const last = Math.min(Math.max(shown.end, first), count);
+  // The window's part before the slice, and its part after it.
+  const beforeEnd = Math.max(first, Math.min(last, offset));
+  const afterStart = Math.min(last, Math.max(first, offset + held));
+  return {
+    before: beforeEnd - first,
+    after: last - afterStart,
+    above: first * rowHeight,
+    below: (count - last) * rowHeight,
+  };
+}
+
 /** Which rows a windowed list asks for: the batch AFTER the ones held, the one BEFORE them, or a slice AROUND a row. */
 export type SliceEdge = "after" | "before" | "around";
 

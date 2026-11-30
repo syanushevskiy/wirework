@@ -36,6 +36,15 @@ export interface LoadingIndicatorView {
 export const emptyTextOf = (indicator: LoadingIndicatorView, emptyText: string): string =>
   indicator.waiting ? " " : emptyText;
 
+/**
+ * What the line under an infinite table's rows says while the first answer
+ * is awaited: the table's `loadingText` in place of a count it has not been
+ * told (an empty text: an empty line — still no count). Not waiting — only
+ * `loadingIndicator: "first"` waits —, the line is the count's.
+ */
+export const waitingStatus = (indicator: LoadingIndicatorView, loadingText: string): string | undefined =>
+  indicator.waiting ? loadingText : undefined;
+
 export function useLoadingIndicator(
   mode: LoadingIndicator,
   /** What the `loading` port says, and whether it is bound at all. */

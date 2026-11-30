@@ -64,6 +64,9 @@ export function demoPages(runsServer: RunsServer, archiveServer: RunsServer): Re
     // Two thousand runs as a WINDOWED list (widgets.infinite-list.table): the store holds a slice of two hundred, the
     // DOM two dozen, and the list-position widget under it says where the list stands and jumps along it.
     "infinite-list": demoPage("infinite-list", () => archiveServer.reset()),
+    // The same archive as a GRID (widgets.ag-grid.table, @wirework/ag-grid): AG Grid renders the rows, the list is
+    // windowed the same way, and a filters menu stands beside the column menu.
+    "ag-grid": demoPage("ag-grid", () => archiveServer.reset()),
     // The run is loaded by the PAGE's `load` reaction (viewModels.on.run);
     // which run: the router's parameter, at route.params.runId.
     run: demoPage("run"),

@@ -71,11 +71,19 @@ function warnUnknown(name: string): void {
   console.warn(`table: no row action is registered as "${name}" — it is left out`);
 }
 
-export function useRowActions(
+/** The actions a page listed, resolved by name, the way to use one and the width their column takes — whatever renders it. */
+export interface RowActionEntriesView {
+  entries: RowActionEntry[];
+  act: (name: string, rendered: RenderedRow, detail?: Record<string, unknown>) => void;
+  /** 0 with no action. */
+  width: number;
+}
+
+export function useRowActionEntries(
   emit: Emit<RowActionEvents>,
   configured: RowAction[],
   actions: TableRowActions,
-): RowActionsView {
+): RowActionEntriesView {
   const entries = useMemo<RowActionEntry[]>(
     () =>
       configured.flatMap(({ name, params }, index) => {
@@ -93,10 +101,19 @@ export function useRowActions(
       emit("row-action", { name, key: rendered.key, row: rendered.row, detail }),
     [emit],
   );
+  const width = entries.length === 0 ? 0 : entries.length * ROW_ACTION_WIDTH + CELL_PADDING;
+  return useMemo(() => ({ entries, act, width }), [entries, act, width]);
+}
+
+export function useRowActions(
+  emit: Emit<RowActionEvents>,
+  configured: RowAction[],
+  actions: TableRowActions,
+): RowActionsView {
+  const { entries, act, width } = useRowActionEntries(emit, configured, actions);
 
   return useMemo<RowActionsView>(() => {
     if (entries.length === 0) return NO_ACTIONS;
-    const width = entries.length * ROW_ACTION_WIDTH + CELL_PADDING;
     return {
       width,
       column: {
@@ -110,5 +127,5 @@ export function useRowActions(
         onCell: () => ({ "data-cell": "actions" }) as Record<string, string>,
       },
     };
-  }, [entries, act]);
+  }, [entries, act, width]);
 }

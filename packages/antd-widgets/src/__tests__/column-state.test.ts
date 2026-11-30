@@ -5,6 +5,7 @@ import {
   droppedColumn,
   isColumnStateChanged,
   movedColumn,
+  movedOrder,
   orderedColumns,
   pinnedColumn,
   shownColumns,
@@ -14,6 +15,26 @@ import {
 
 const columns = [{ property: "id" }, { property: "name" }, { property: "team" }, { property: "status" }];
 const names = (list: { property: string }[]) => list.map((column) => column.property);
+
+describe("movedOrder — the shown columns put into another order where they stand", () => {
+  it("is the new order when every column is shown", () => {
+    expect(movedOrder(["id", "name", "team"], ["team", "id", "name"])).toEqual(["team", "id", "name"]);
+  });
+
+  it("keeps a hidden column in its place among the others", () => {
+    // "name" is hidden: the three shown ones were dragged into another order around it.
+    expect(movedOrder(["id", "name", "team", "status"], ["status", "id", "team"])).toEqual([
+      "status",
+      "name",
+      "id",
+      "team",
+    ]);
+  });
+
+  it("changes nothing when the order reported is the order there is", () => {
+    expect(movedOrder(["id", "name", "team"], ["id", "team"])).toEqual(["id", "name", "team"]);
+  });
+});
 
 describe("column state — what the column menu made of a table's columns", () => {
   it("changes nothing while empty", () => {

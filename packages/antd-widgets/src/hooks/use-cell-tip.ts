@@ -56,8 +56,9 @@ function tipOf(cell: Element | null): CellTip | undefined {
 }
 
 /** What can be cut and so have a tip: a body cell (one line unless `wrapCells`), a header's title (`oneLineHeaders`). */
-const CELLS = "td[data-tip]";
-const HEADERS = "th[data-head-tip]";
+// A body cell: it says its column's property too — a host's own renderer that happens to say `data-tip` is no cell.
+const CELLS = "[data-property][data-tip]";
+const HEADERS = "[data-head-tip]";
 
 export function useCellTip(cells: boolean, headers = false): CellTipView {
   const [tip, setTip] = useState<CellTip>();

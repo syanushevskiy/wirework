@@ -63,15 +63,33 @@ function keyOf(row: TableRow, rowKey: string, index: number): string {
 export type Clicked =
   { on: "row" } | { on: "control" } | { on: "link"; href: string; property: string; follow: boolean };
 
-/** Shared with the descriptions widget, whose fields show the same cells: one decision of what a click landed on. */
-export function clicked(event: MouseEvent<HTMLElement>): Clicked {
-  const control = (event.target as Element).closest(INTERACTIVE);
-  if (control === null || !event.currentTarget.contains(control)) return { on: "row" };
+/** What of a click decides whether a link is followed: the button, and the keys held with it. */
+export interface ClickKeys {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/**
+ * The decision itself, without React: what a click on `target` landed on,
+ * inside the element that stands for the row (`within`) — for a table whose
+ * rows another library renders and hands a DOM event (table-kit.ts).
+ */
+export function clickedOn(target: EventTarget | null, within: Element, keys: ClickKeys): Clicked {
+  const control = target instanceof Element ? target.closest(INTERACTIVE) : null;
+  if (control === null || !within.contains(control)) return { on: "row" };
   if (!control.matches("a[href]")) return { on: "control" };
   const href = control.getAttribute("href") ?? "";
   const property = control.closest("[data-property]")?.getAttribute("data-property") ?? "";
-  const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  const plain = keys.button === 0 && !keys.metaKey && !keys.ctrlKey && !keys.shiftKey && !keys.altKey;
   return { on: "link", href, property, follow: plain && appPathSchema.safeParse(href).success };
+}
+
+/** Shared with the descriptions widget, whose fields show the same cells: one decision of what a click landed on. */
+export function clicked(event: MouseEvent<HTMLElement>): Clicked {
+  return clickedOn(event.target, event.currentTarget, event);
 }
 
 /**

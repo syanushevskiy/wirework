@@ -30,6 +30,12 @@ catalogs:
     '@vitest/browser':
       specifier: ^3.2.4
       version: 3.2.7
+    ag-grid-community:
+      specifier: ^36.3.0
+      version: 36.3.0
+    ag-grid-react:
+      specifier: ^36.3.0
+      version: 36.3.0
     antd:
       specifier: ^6.6.4
       version: 6.6.4
@@ -118,6 +124,9 @@ importers:
       '@ant-design/icons':
         specifier: 'catalog:'
         version: 6.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@wirework/ag-grid':
+        specifier: workspace:*
+        version: link:../../packages/ag-grid
       '@wirework/antd-builder':
         specifier: workspace:*
         version: link:../../packages/antd-builder
@@ -224,6 +233,94 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+
+  packages/ag-grid:
+    dependencies:
+      ag-grid-community:
+        specifier: 'catalog:'
+        version: 36.3.0
+      ag-grid-react:
+        specifier: 'catalog:'
+        version: 36.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+    devDependencies:
+      '@ant-design/icons':
+        specifier: 'catalog:'
+        version: 6.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@storybook/addon-vitest':
+        specifier: ^10.6.0
+        version: 10.6.0(@vitest/browser@3.2.7)(@vitest/runner@3.2.7)(react@19.2.8)(storybook@10.6.0(@types/react@19.2.18)(prettier@3.9.9)(react@19.2.8))(vitest@3.2.7)
+      '@storybook/react-vite':
+        specifier: ^10.6.0
+        version: 10.6.0(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rollup@4.63.1)(storybook@10.6.0(@types/react@19.2.18)(prettier@3.9.9)(react@19.2.8))(typescript@5.9.3)(vite@6.4.3(@types/node@26.4.1)(jiti@2.7.0)(lightningcss@1.32.0))
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.5(@types/react@19.2.18)
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 4.7.0(vite@6.4.3(@types/node@26.4.1)(jiti@2.7.0)(lightningcss@1.32.0))
+      '@vitest/browser':
+        specifier: 'catalog:'
+        version: 3.2.7(playwright@1.55.0)(vite@6.4.3(@types/node@26.4.1)(jiti@2.7.0)(lightningcss@1.32.0))(vitest@3.2.7)
+      '@wirework/antd-widgets':
+        specifier: workspace:*
+        version: link:../antd-widgets
+      '@wirework/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@wirework/events':
+        specifier: workspace:*
+        version: link:../events
+      '@wirework/react':
+        specifier: workspace:*
+        version: link:../react
+      '@wirework/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@wirework/store':
+        specifier: workspace:*
+        version: link:../store
+      '@wirework/widget-contracts':
+        specifier: workspace:*
+        version: link:../widget-contracts
+      antd:
+        specifier: 'catalog:'
+        version: 6.6.4(luxon@3.7.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      dayjs:
+        specifier: 'catalog:'
+        version: 1.11.23
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.1
+      playwright:
+        specifier: 'catalog:'
+        version: 1.55.0
+      react:
+        specifier: 'catalog:'
+        version: 19.2.8
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.8(react@19.2.8)
+      storybook:
+        specifier: ^10.6.0
+        version: 10.6.0(@types/react@19.2.18)(prettier@3.9.9)(react@19.2.8)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vite:
+        specifier: 'catalog:'
+        version: 6.4.3(@types/node@26.4.1)(jiti@2.7.0)(lightningcss@1.32.0)
+      vitest:
+        specifier: 'catalog:'
+        version: 3.2.7(@types/node@26.4.1)(@vitest/browser@3.2.7)(jiti@2.7.0)(jsdom@30.1.1)(lightningcss@1.32.0)
+      zod:
+        specifier: 'catalog:'
+        version: 3.25.76
 
   packages/antd-builder:
     dependencies:
@@ -2274,6 +2371,21 @@ packages:
     resolution: {integrity: sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==}
     engines: {node: '>=0.4.0'}
     hasBin: true
+
+  ag-charts-types@14.3.0:
+    resolution: {integrity: sha512-6VtzUYBKN5mFY24/Eye3RUn1AAq7s+/B4hEu83ZOK/Pjqx26tHq2MoxiXlBE8F7oQO0VpjV5rZZaw6wxSpMNJg==}
+
+  ag-grid-community@36.3.0:
+    resolution: {integrity: sha512-0JRaIwE82TuOcx+upA3OnTyhDAIUDqrMxLoBib6yVON0SyfICdpOnwD4QdiT0A1lgrC8SkzLBFRst73bTREF6Q==}
+
+  ag-grid-react@36.3.0:
+    resolution: {integrity: sha512-Ttpb5J7b3oun8AdzTrLnXd5iMyh/G3R1esdG3nXnrfPC4kzFsM3sD0/h/wATE3dw7MH1oEKERa7xvQ+8QLuk1A==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  ag-stack@36.3.0:
+    resolution: {integrity: sha512-KbX/b6cM0GIJ4cz6W3jk8YoDG/XpqOC4WurYl8CDuQtER2d4rihjPI4tOLN4LqS0yfVspZ31ED1273kfG+6m0w==}
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
@@ -4993,6 +5105,22 @@ snapshots:
       acorn: 8.18.0
 
   acorn@8.18.0: {}
+
+  ag-charts-types@14.3.0: {}
+
+  ag-grid-community@36.3.0:
+    dependencies:
+      ag-charts-types: 14.3.0
+      ag-stack: 36.3.0
+
+  ag-grid-react@36.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+    dependencies:
+      ag-grid-community: 36.3.0
+      prop-types: 15.8.1
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+
+  ag-stack@36.3.0: {}
 
   ajv@6.15.0:
     dependencies:

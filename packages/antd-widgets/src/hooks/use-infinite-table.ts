@@ -36,8 +36,17 @@ import type { InfiniteTableEvents } from "../widgets/antd-infinite-table";
 import { SPACED_BODY, type RowSpace } from "../widgets/row-spacers";
 import { useCellSelection } from "./use-cell-selection";
 import { useTableToolbar, type TableToolbarItems } from "./use-table-toolbar";
-import { headingOf, rowPosition, sliceRequest, sliceWindow, type Heading, type SliceRequest } from "../row-window";
+import {
+  headingOf,
+  loadingPlaces,
+  rowPosition,
+  sliceRequest,
+  sliceWindow,
+  type Heading,
+  type SliceRequest,
+} from "../row-window";
 import { useFillHeight } from "./use-fill-height";
+import { waitingStatus } from "./use-loading-indicator";
 import { useRowWindow } from "./use-row-window";
 import type { TableCellRenderers } from "./use-table-cell";
 import { useRowActions, type TableRowActions } from "./use-row-actions";
@@ -95,7 +104,7 @@ function withinReach(box: HTMLElement | null, end: HTMLElement | null, ahead: nu
  * for a slice of the rows known, "200 rows, more to load" for a list that
  * holds them all.
  */
-function statusOf(held: number, total: number | undefined, windowed: boolean, open: boolean): string {
+export function statusOf(held: number, total: number | undefined, windowed: boolean, open: boolean): string {
   if (total === undefined) return `${held} rows`;
   if (windowed) return open && total > 0 ? `${total}+ rows` : `${total} rows`;
   return open ? `${held} rows, more to load` : `${held} of ${total}`;
@@ -123,6 +132,8 @@ export function useInfiniteTable(
     windowed: boolean;
     /** Rows left when the next ones are asked for; 0 = the list's own rule (its end in view; three quarters of a slice). */
     fetchAhead: number;
+    /** What stands in place of a row that is on its way, and in the line under the rows before the first answer; "" = nothing. */
+    loadingText: string;
   },
   cells: TableCellRenderers,
   toolbarItems: TableToolbarItems,
@@ -330,9 +341,24 @@ export function useInfiniteTable(
     stand();
     return store.subscribe(positionPath, stand);
   }, [store, positionPath, positionPort]);
+  // The places of the window a windowed list does not hold SAY that their rows are on their way (`loadingText`;
+  // without a text they are part of the blank space, as the rows outside the window are).
+  const { loadingText } = settings;
+  const places = useMemo(
+    () => (windowed && loadingText !== "" ? loadingPlaces(whole, count, offset, renderedRows.length) : undefined),
+    [windowed, loadingText, whole, count, offset, renderedRows.length],
+  );
   const space = useMemo<RowSpace>(
-    () => ({ above: shown.above, below: shown.below, columns: Math.max(1, withActions.columns.length) }),
-    [shown.above, shown.below, withActions.columns.length],
+    () => ({
+      above: places?.above ?? shown.above,
+      below: places?.below ?? shown.below,
+      columns: Math.max(1, withActions.columns.length),
+      loading:
+        places === undefined
+          ? undefined
+          : { before: places.before, after: places.after, rowHeight: shown.rowHeight, text: loadingText },
+    }),
+    [places, shown.above, shown.below, shown.rowHeight, withActions.columns.length, loadingText],
   );
 
   // A windowed list never appends: its slice is replaced.
@@ -347,7 +373,7 @@ export function useInfiniteTable(
   }, [looks, loading, hasMore, rows, aheadPixels, emit]);
 
   // Waiting for the first answer (`loadingIndicator: "first"`), the line claims no count.
-  const status = indicator.waiting ? "Loading…" : statusOf(rows.length, total, windowed, open);
+  const status = waitingStatus(indicator, loadingText) ?? statusOf(rows.length, total, windowed, open);
 
   return {
     columns: withActions.columns,

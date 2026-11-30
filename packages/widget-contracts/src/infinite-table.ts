@@ -35,7 +35,11 @@
  *   "table-view/load", with: { into, window: true } }` — a batch joins the
  *   rows held (the farthest ones dropped beyond three batches), a slice
  *   around replaces them. `more` is never emitted. Ten thousand rows on the
- *   server are a few hundred in the store and two dozen in the DOM.
+ *   server are a few hundred in the store and two dozen in the DOM. A
+ *   place in view whose row is NOT held yet — the list was sent somewhere
+ *   its slice does not reach, or scrolled faster than the rows came — says
+ *   so: a row reading `loadingText` ("Loading…") stands there until its
+ *   row arrives (`data-testid="table-loading-row"`; no text, a blank place).
  * - THE END NOT KNOWN YET (the `hasMore` port, true: a server that does not
  *   count its rows; doc/ADR/0007-row-window-and-header-filters.md, "A list
  *   whose end is not known yet"): the `total` is then the rows KNOWN so
@@ -104,6 +108,62 @@ export type SliceEdge = (typeof SLICE_EDGES)[number];
 export const HEIGHT_MODES = ["max", "fixed", "fill", "fill-cell"] as const;
 export type HeightMode = (typeof HEIGHT_MODES)[number];
 
+/**
+ * The settings an infinite table has — the tables' own, the headers' filters
+ * on, and how the list scrolls. Named, so that a contract of another package
+ * that is an infinite table and something more can say so (`@wirework/ag-grid`).
+ */
+export const infiniteTableSettings = {
+  ...tableSettings,
+  // The one table kind whose headers are its only filters: on unless the page says otherwise.
+  headerFilters: z
+    .boolean()
+    .default(true)
+    .describe("Offer each column's filter and sorting in its header (what the column's filter and sortable say)"),
+  height: z
+    .number()
+    .int()
+    .min(100)
+    .default(400)
+    .describe(
+      "Height of the scrolling list, in pixels: the most it takes (heightMode max), exactly this (fixed), or the least (fill)",
+    ),
+  heightMode: z
+    .enum(HEIGHT_MODES)
+    .default("max")
+    .describe(
+      "What the height means: max — the list is as tall as its rows, at most the height; fixed — exactly the height; fill — from where the list starts down to the bottom of the window, never more, never less than the height; fill-cell — the height its layout cell has, under the table's bar (a grid cell, a flex row that takes the page's spare room), never less than the height",
+    ),
+  bottomGap: z
+    .number()
+    .int()
+    .min(0)
+    .default(16)
+    .describe(
+      "With heightMode fill: the room left under the list, in pixels — the page's padding and whatever stands under the table",
+    ),
+  windowed: z
+    .boolean()
+    .default(false)
+    .describe(
+      "Hold only a SLICE of a long list: the scrollbar spans the total, and scrolling out of the rows held asks for the slice there (the `window` event) instead of appending — needs the total and offset ports",
+    ),
+  loadingText: z
+    .string()
+    .default("Loading…")
+    .describe(
+      "Shown in place of every row in view that a windowed list does not hold yet (after a jump, a fast scroll) — until the row arrives, so also after a request that failed —, and in the line under the rows while loadingIndicator first awaits the first answer; empty = such places say nothing",
+    ),
+  fetchAhead: z
+    .number()
+    .int()
+    .min(0)
+    .default(0)
+    .describe(
+      "How many rows before the end of the rows held the next ones are asked for — with batches of 200, 100 asks at row 100. 0 = the list's own rule: when its end comes into view, and for a windowed list past three quarters of the rows held. Windowed: keep it well under the batch size (a batch no larger than this plus the rows rendered is not fetched ahead); the batch before is asked for the same way while scrolling up",
+    ),
+};
+
 export const infiniteTableContract = defineContract({
   kind: "infinite-table",
   description: "A scrolling list that asks for more rows at its end; filters and sorting in the column headers",
@@ -168,50 +228,7 @@ export const infiniteTableContract = defineContract({
       writesBack: "position",
     },
   },
-  settings: z.object({
-    ...tableSettings,
-    // The one table kind whose headers are its only filters: on unless the page says otherwise.
-    headerFilters: z
-      .boolean()
-      .default(true)
-      .describe("Offer each column's filter and sorting in its header (what the column's filter and sortable say)"),
-    height: z
-      .number()
-      .int()
-      .min(100)
-      .default(400)
-      .describe(
-        "Height of the scrolling list, in pixels: the most it takes (heightMode max), exactly this (fixed), or the least (fill)",
-      ),
-    heightMode: z
-      .enum(HEIGHT_MODES)
-      .default("max")
-      .describe(
-        "What the height means: max — the list is as tall as its rows, at most the height; fixed — exactly the height; fill — from where the list starts down to the bottom of the window, never more, never less than the height; fill-cell — the height its layout cell has, under the table's bar (a grid cell, a flex row that takes the page's spare room), never less than the height",
-      ),
-    bottomGap: z
-      .number()
-      .int()
-      .min(0)
-      .default(16)
-      .describe(
-        "With heightMode fill: the room left under the list, in pixels — the page's padding and whatever stands under the table",
-      ),
-    windowed: z
-      .boolean()
-      .default(false)
-      .describe(
-        "Hold only a SLICE of a long list: the scrollbar spans the total, and scrolling out of the rows held asks for the slice there (the `window` event) instead of appending — needs the total and offset ports",
-      ),
-    fetchAhead: z
-      .number()
-      .int()
-      .min(0)
-      .default(0)
-      .describe(
-        "How many rows before the end of the rows held the next ones are asked for — with batches of 200, 100 asks at row 100. 0 = the list's own rule: when its end comes into view, and for a windowed list past three quarters of the rows held. Windowed: keep it well under the batch size (a batch no larger than this plus the rows rendered is not fetched ahead); the batch before is asked for the same way while scrolling up",
-      ),
-  }),
+  settings: z.object(infiniteTableSettings),
   preview: {
     seed: {
       preview: {

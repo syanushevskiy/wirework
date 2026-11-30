@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   headingOf,
   rowPosition,
+  loadingPlaces,
   rowWindow,
   sameRowWindow,
   sliceRequest,
@@ -85,6 +86,44 @@ describe("sliceWindow — a list of which only a slice is held", () => {
     const edge = rowWindow({ ...box, scrollTop: 695 * 40, count: 2000 });
     // The window is rows 690–710; the slice ends at 700.
     expect(sliceWindow(edge, 2000, 500, 200)).toMatchObject({ start: 190, end: 200, below: 1300 * 40 });
+  });
+});
+
+describe("loadingPlaces — the places of the window whose rows are on their way", () => {
+  // Two thousand rows, the two hundred from row 500 held: rows 500–700.
+  const at = (row: number) => loadingPlaces(rowWindow({ ...box, scrollTop: row * 40, count: 2000 }), 2000, 500, 200);
+
+  it("has none while the window is inside the rows held", () => {
+    // Scrolled to row 600: the window is rows 595–615.
+    expect(at(600)).toEqual({ before: 0, after: 0, above: 595 * 40, below: (2000 - 615) * 40 });
+  });
+
+  it("is the whole window where the slice is not — after it, and before it", () => {
+    // Rows 1195–1215, and rows 95–115.
+    expect(at(1200)).toEqual({ before: 0, after: 20, above: 1195 * 40, below: (2000 - 1215) * 40 });
+    expect(at(100)).toEqual({ before: 20, after: 0, above: 95 * 40, below: (2000 - 115) * 40 });
+  });
+
+  it("is the part of the window the slice does not cover when it ends or begins inside it", () => {
+    // The window is rows 690–710, the slice ends at 700; the window is rows 490–510, the slice begins at 500.
+    expect(at(695)).toMatchObject({ before: 0, after: 10 });
+    expect(at(495)).toMatchObject({ before: 10, after: 0 });
+  });
+
+  it("keeps the list as tall as it was: the places, the rows rendered and the blank space are the whole list", () => {
+    for (const row of [0, 100, 495, 600, 695, 1200, 1990]) {
+      const whole = rowWindow({ ...box, scrollTop: row * 40, count: 2000 });
+      const shown = sliceWindow(whole, 2000, 500, 200);
+      const places = loadingPlaces(whole, 2000, 500, 200);
+      const rendered = places.before + (shown.end - shown.start) + places.after;
+      expect(places.above + rendered * 40 + places.below).toBe(2000 * 40);
+    }
+  });
+
+  it("covers a window around a slice smaller than it on both sides", () => {
+    // Rows 595–615 with only rows 600–605 held.
+    const whole = rowWindow({ ...box, scrollTop: 600 * 40, count: 2000 });
+    expect(loadingPlaces(whole, 2000, 600, 5)).toMatchObject({ before: 5, after: 10 });
   });
 });
 

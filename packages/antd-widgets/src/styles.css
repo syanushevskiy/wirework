@@ -241,6 +241,30 @@
   cursor: default;
 }
 
+/*
+  A row in place of one the list does not hold yet (`loadingText`): exactly a row's height whatever it says — one
+  line, cut —, its text staying at the left while the columns scroll sideways (`clip`, not `hidden`: a cell that
+  hides its overflow would be what the text sticks to, and it never scrolls).
+*/
+.ww-table .ww-infinite-table__loading > td {
+  padding-block: 0;
+  overflow: clip;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  white-space: nowrap;
+  cursor: default;
+}
+
+.ww-infinite-table__loading-text {
+  display: inline-block;
+  position: sticky;
+  left: 0.5rem;
+}
+
+/* While rows are on their way the list is not empty: antd's "no rows" row would stand among them. */
+.ww-infinite-table tbody:has(> .ww-infinite-table__loading) > .ant-table-placeholder {
+  display: none;
+}
+
 /* What a column's filter opens from its header (both tables): the search box of a text filter, the period of a date column. */
 .ww-table__search,
 .ww-table__dropdown {

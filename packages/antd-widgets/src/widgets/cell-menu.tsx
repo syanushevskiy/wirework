@@ -31,7 +31,13 @@ export function CellMenu({ view }: { view: CellSelectionView }) {
         if (!open) view.closeMenu();
       }}
     >
-      <span className="ww-table__menu-at" data-testid="table-cell-menu" style={{ left: menu.x, top: menu.y }} />
+      <span
+        className="ww-table__menu-at"
+        data-testid="table-cell-menu"
+        // Whether the menu is open, as the table has it — not as the menu's closing motion shows it: a fact for tests.
+        data-open={menu.open}
+        style={{ left: menu.x, top: menu.y }}
+      />
     </Dropdown>,
     document.body,
   );

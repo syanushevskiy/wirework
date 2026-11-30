@@ -529,6 +529,83 @@ export const Windowed: Story = {
 };
 
 /**
+ * ROWS ON THEIR WAY (`loadingText`): a windowed list sent where its slice
+ * does not reach shows, in place of every row it does not hold yet, a row
+ * that says so — as tall as a row, so nothing moves when the rows arrive.
+ * Here the slice is rows 500–599 and the list stands at its top.
+ */
+export const LoadingRows: Story = {
+  render: () => (
+    // Narrower than its columns need: the table scrolls sideways.
+    <div style={{ width: 240 }}>
+      <WidgetStory
+        key="loading-rows"
+        definition={antdInfiniteTable}
+        seed={{ demo: { rows: manyRows.slice(0, 100), total: 2000, offset: 500 } }}
+        viewModel={{
+          inputs: { rows: "demo.rows", total: "demo.total", offset: "demo.offset" },
+          columns: headerColumns,
+          height: 240,
+          windowed: true,
+          loadingText: "Fetching rows…",
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const box = canvas.getByTestId("infinite-table-scroll");
+    const places = await canvas.findAllByTestId("table-loading-row");
+    // Every place in view says it, and none of the slice's rows is rendered: they are five hundred rows further.
+    await expect(places[0]).toHaveTextContent("Fetching rows…");
+    await expect(places[0]).toBeVisible();
+    expect(places.length).toBeGreaterThan(5);
+    expect(canvas.queryAllByTestId("table-row")).toHaveLength(0);
+    // Not "No rows": the list is not empty.
+    await expect(canvas.getByText("No rows")).not.toBeVisible();
+    // Scrolled sideways, the words stay at the box's left edge: a place never looks blank.
+    const sideways = [...box.querySelectorAll<HTMLElement>(".ant-table-body, .ant-table-content")].find(
+      (part) => part.scrollWidth > part.clientWidth,
+    );
+    if (sideways === undefined) throw new Error("the story's table does not scroll sideways");
+    sideways.scrollLeft = sideways.scrollWidth;
+    const words = within(places[0] as HTMLElement).getByText("Fetching rows…");
+    await waitFor(() => expect(words.getBoundingClientRect().left - box.getBoundingClientRect().left).toBeLessThan(40));
+    await expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(box.getBoundingClientRect().left);
+    sideways.scrollLeft = 0;
+    // The list is as tall as two thousand rows of a loading row's height: the scrollbar is the whole list's.
+    const rowHeight = (places[0] as HTMLElement).offsetHeight;
+    await expect(box.scrollHeight).toBeGreaterThan(1999 * rowHeight);
+    // Scrolled into the slice: its rows, and no place says it is loading where a row is held.
+    box.scrollTop = 540 * rowHeight;
+    await expect(canvas.findByText("Run 41")).resolves.toBeVisible();
+    await waitFor(() => expect(canvas.queryAllByTestId("table-loading-row")).toHaveLength(0));
+  },
+};
+
+/** Without a text (`loadingText: ""`) the places of rows on their way are blank space, as before the setting. */
+export const LoadingRowsBlank: Story = {
+  render: () => (
+    <WidgetStory
+      key="loading-rows-blank"
+      definition={antdInfiniteTable}
+      seed={{ demo: { rows: manyRows.slice(0, 100), total: 2000, offset: 500 } }}
+      viewModel={{
+        inputs: { rows: "demo.rows", total: "demo.total", offset: "demo.offset" },
+        columns: headerColumns,
+        height: 240,
+        windowed: true,
+        loadingText: "",
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("infinite-table-status")).toHaveTextContent("2000 rows");
+    expect(canvas.queryAllByTestId("table-loading-row")).toHaveLength(0);
+    expect(canvas.queryAllByTestId("table-row")).toHaveLength(0);
+  },
+};
+
+/**
  * THE END NOT KNOWN (`hasMore`): two hundred rows are known and held, and
  * the list goes on past them. The line says so instead of a count; scrolled
  * to the end of the rows known, the windowed list asks for the batch after
