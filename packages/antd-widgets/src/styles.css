@@ -487,3 +487,139 @@
   min-width: 10rem;
   max-width: 20rem;
 }
+
+/*
+  The side menu (doc/ADR/0025-menu.md): a column as wide as the user made it — the width is inline, the hook's —,
+  as tall as what holds it, its items scrolling inside and the line at its edge staying where it is.
+*/
+.ww-menu {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  height: 100%;
+  min-height: 0;
+  /* A double click or a key moves the edge at once but not abruptly; a drag follows the pointer, never behind it. */
+  transition: width 0.12s ease-out;
+}
+
+.ww-menu[data-dragging="true"] {
+  transition: none;
+  /* Nothing is selected by a drag that passes over the page's text. */
+  user-select: none;
+}
+
+.ww-menu__items {
+  height: 100%;
+  overflow: hidden auto;
+}
+
+/* antd's inline menu is as wide as its box and draws its own right border: the menu's edge is the line below. */
+.ww-menu .ant-menu.ant-menu-root {
+  width: 100%;
+  border-inline-end: 0;
+  background: transparent;
+}
+
+/* A link fills its item (antd lays it over the whole of it), so the item's padding is the link's too. */
+.ww-menu .ant-menu-item a {
+  color: inherit;
+}
+
+/* Without an icon of its own an item is its first letter: a collapsed menu never shows a blank place. */
+.ww-menu__letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+
+/* Collapsed, a group's caption has no room: a line between the groups stands for it. */
+.ww-menu[data-state="collapsed"] .ant-menu-item-group-title {
+  height: 1px;
+  margin: 0.5rem 0.75rem;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  background: var(--ant-color-split, rgba(5, 5, 5, 0.06));
+}
+
+/*
+  THE EDGE. A strip nine pixels wide over the menu's right edge takes the pointer; the line drawn in its middle is
+  one grey pixel — and, under the pointer, while it is dragged or while it holds the keyboard's focus, two blue ones
+  with a small badge that says which ways it can go.
+*/
+.ww-menu__resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  z-index: 10;
+  width: 9px;
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+  /* A double click on the line selects no text beside it. */
+  user-select: none;
+}
+
+.ww-menu__resizer[data-moves="narrower"] {
+  cursor: w-resize;
+}
+
+.ww-menu__resizer[data-moves="wider"] {
+  cursor: e-resize;
+}
+
+.ww-menu__resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: var(--ant-color-split, rgba(5, 5, 5, 0.12));
+}
+
+.ww-menu__resizer:hover::before,
+.ww-menu__resizer:focus-visible::before,
+.ww-menu[data-dragging="true"] .ww-menu__resizer::before {
+  left: 3px;
+  width: 2px;
+  background: var(--ant-color-primary, #1677ff);
+}
+
+.ww-menu__hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 1px;
+  height: 1.5rem;
+  padding: 0 2px;
+  font-size: 0.5rem;
+  color: var(--ant-color-primary, #1677ff);
+  background: var(--ant-color-bg-container, #fff);
+  border: 1px solid var(--ant-color-primary, #1677ff);
+  border-radius: 0.75rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ww-menu__resizer:hover .ww-menu__hint,
+.ww-menu__resizer:focus-visible .ww-menu__hint,
+.ww-menu[data-dragging="true"] .ww-menu__hint {
+  display: inline-flex;
+}
+
+.ww-menu__hint-line {
+  width: 2px;
+  height: 0.75rem;
+  background: currentcolor;
+  border-radius: 1px;
+}

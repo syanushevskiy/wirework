@@ -103,6 +103,8 @@ export { stepsContract, stepItemSchema, STEPS_DIRECTIONS } from "./steps";
 export type { StepItem, StepsDirection } from "./steps";
 export { timelineContract, timelineItemSchema, timelineItemsSchema, TIMELINE_MODES } from "./timeline";
 export type { TimelineItem, TimelineMode } from "./timeline";
+export { menuContract, menuItemSchema, menuLeafSchema, menuLeaves, menuParentOf, MENU_RAIL_WIDTH } from "./menu";
+export type { MenuItem, MenuLeaf } from "./menu";
 // Containers: a layout of other widgets inside (doc/ADR/0009-containers.md).
 export { cardContract, CARD_SIZES } from "./card";
 export type { CardSize } from "./card";
@@ -127,6 +129,7 @@ import { infiniteTableContract } from "./infinite-table";
 import { inputContract } from "./input";
 import { labelContract } from "./label";
 import { listPositionContract } from "./list-position";
+import { menuContract } from "./menu";
 import { multiSelectContract } from "./multi-select";
 import { numberContract } from "./number";
 import { paginationContract } from "./pagination";
@@ -175,6 +178,7 @@ export const standardContracts = [
   resultContract,
   stepsContract,
   timelineContract,
+  menuContract,
   cardContract,
   tabsContract,
   collapseContract,

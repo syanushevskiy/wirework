@@ -11,7 +11,7 @@
  * list-position, refresher, select, multi-select, filter-bar, tag, checkbox, progress,
  * alert, table, infinite-table, switch, slider, radio-group, rate,
  * statistic, divider, number, date, date-range, descriptions, result,
- * steps, timeline and the containers card, tabs, collapse and dialog
+ * steps, timeline, menu and the containers card, tabs, collapse and dialog
  * IMPLEMENT the standard contracts; counter, echo and crash are demo/test
  * widgets.
  */
@@ -35,6 +35,13 @@ import { antdInfiniteTable, createAntdInfiniteTable } from "./widgets/antd-infin
 import { antdInput } from "./widgets/antd-input";
 import { antdLabel } from "./widgets/antd-label";
 import { antdListPosition } from "./widgets/antd-list-position";
+import {
+  antdMenu,
+  createAntdMenu,
+  STANDARD_MENU_ICONS,
+  type AntdMenuOptions,
+  type MenuIcons,
+} from "./widgets/antd-menu";
 import { antdMultiSelect } from "./widgets/antd-multi-select";
 import { antdNumber } from "./widgets/antd-number";
 import { antdPagination } from "./widgets/antd-pagination";
@@ -72,6 +79,7 @@ export {
   antdInput,
   antdLabel,
   antdListPosition,
+  antdMenu,
   antdMultiSelect,
   antdNumber,
   antdPagination,
@@ -91,9 +99,12 @@ export {
   antdTimeline,
   createAntdDescriptions,
   createAntdInfiniteTable,
+  createAntdMenu,
   createAntdTable,
+  STANDARD_MENU_ICONS,
 };
-export type { AntdDescriptionsOptions, AntdTableOptions };
+export type { AntdDescriptionsOptions, AntdMenuOptions, AntdTableOptions, MenuIcons };
+export type { MenuEvents } from "./widgets/antd-menu";
 export type { InfiniteTableEvents } from "./widgets/antd-infinite-table";
 export type { TableCellProps, TableCellRenderer, TableCellRenderers } from "./hooks/use-table-cell";
 export type { TableToolbarItem, TableToolbarItemProps, TableToolbarItems } from "./hooks/use-table-toolbar";
@@ -133,6 +144,8 @@ export interface AntdWidgetsOptions {
   tableToolbar?: AntdTableOptions["toolbar"];
   /** Row actions the host's tables offer by name, over the standard `favorite` (see createAntdTable). */
   tableRowActions?: AntdTableOptions["rowActions"];
+  /** Icons the host's menus offer by name, over the standard ones (see createAntdMenu). */
+  menuIcons?: MenuIcons;
 }
 
 /** Every production widget, for a host to register at once — with the host's own table cells, toolbar items and row actions, if any. */
@@ -140,6 +153,7 @@ export function createAntdWidgets({
   tableCells,
   tableToolbar,
   tableRowActions,
+  menuIcons,
 }: AntdWidgetsOptions = {}): AnyWidgetDefinition[] {
   const own = tableCells !== undefined || tableToolbar !== undefined || tableRowActions !== undefined;
   const tableOptions: AntdTableOptions = {
@@ -179,6 +193,7 @@ export function createAntdWidgets({
     antdResult,
     antdSteps,
     antdTimeline,
+    menuIcons === undefined ? antdMenu : createAntdMenu({ icons: menuIcons }),
     antdCard,
     antdTabs,
     antdCollapse,
