@@ -87,3 +87,25 @@ export const closeDropdown = async (page: Page) => {
   await page.keyboard.press("Escape");
   await dropdown(page).waitFor({ state: "hidden" });
 };
+
+/* ----------------------------- antd's Menu (the menu widget) ----------------------------- */
+
+/** The captions of a Menu's groups, as antd titles them. */
+export const menuGroupTitles = (menu: Locator) => menu.locator(".ant-menu-item-group-title");
+
+/** The line of a Menu antd shows as the SELECTED one — the highlight a person sees. */
+export const selectedMenuLines = (menu: Locator) => menu.locator("li.ant-menu-item-selected");
+
+/** What a line of a Menu shows as its icon. */
+export const menuLineIcon = (line: Locator) => line.locator(".ant-menu-item-icon").first();
+
+/** The words of a line — in a collapsed Menu antd keeps them in the DOM and fades them out: their opacity says so. */
+export const menuLineWordsOpacity = (line: Locator): Promise<string> =>
+  line.locator(".ant-menu-title-content").evaluate((words) => getComputedStyle(words).opacity);
+
+/** A submenu whole — its title and, when open, its items —, found by something in its title. */
+export const submenuOf = (menu: Locator, inTitle: Locator) =>
+  menu.locator("li.ant-menu-submenu").filter({ has: inTitle });
+
+/** The items of a submenu a COLLAPSED Menu opens beside itself, outside the menu's own box. */
+export const submenuPopup = (page: Page) => page.locator(".ant-menu-submenu-popup:not(.ant-menu-submenu-hidden)");

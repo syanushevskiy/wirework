@@ -25,6 +25,13 @@ const SCROLLBARS_OFF = [
   "OverlayScrollbar",
 ].join(",");
 
+/**
+ * The suite's window: 1520 pixels wide, so that beside the playground's MENU — 240 pixels wide until a scenario
+ * drags it — a page has the 1280 the scenarios were measured in. A scenario that narrows the window counts the
+ * menu in (`the browser window is <n> pixels wide`).
+ */
+const WINDOW = { width: 1520, height: 720 };
+
 export default defineConfig({
   testDir,
   // CI: a stray `.only` fails the run, and one retry separates a flake
@@ -47,7 +54,11 @@ export default defineConfig({
   },
   // Microsoft Edge is the one approved browser: the installed one, through Playwright's `msedge` channel (nothing is downloaded).
   projects: [
-    { name: "edge", grepInvert: /@scrollbars/, use: { ...devices["Desktop Edge"], channel: "msedge" } },
+    {
+      name: "edge",
+      grepInvert: /@scrollbars/,
+      use: { ...devices["Desktop Edge"], channel: "msedge", viewport: WINDOW },
+    },
     // The same Edge with scrollbars that TAKE ROOM, as on Windows — for the scenarios tagged @scrollbars alone. A
     // headless browser hides its scrollbars and macOS draws them over the content: neither is what a box that
     // must leave room for its scrollbar can be shown in.
@@ -57,6 +68,7 @@ export default defineConfig({
       use: {
         ...devices["Desktop Edge"],
         channel: "msedge",
+        viewport: WINDOW,
         // A browser keeps ONE value of `--disable-features`, the last: ours repeats the features Playwright 1.55
         // turns off itself (chromiumSwitches.js) and adds the overlay scrollbar — or every one of Playwright's
         // would be back on. Check the list when Playwright is upgraded.

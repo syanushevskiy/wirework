@@ -139,7 +139,7 @@ When("the browser window is {int} pixels wide", async ({ page }, width: number) 
 
 /** The window's height, its width kept: a list that fills the window follows it. */
 When("the browser window is {int} pixels tall", async ({ page }, height: number) => {
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height });
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1520, height });
 });
 
 /**

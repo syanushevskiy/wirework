@@ -10,6 +10,7 @@ import { closeDropdown, headerFilterTrigger, option } from "../support/antd";
 import { GRID_HEADER, GRID_SIDEWAYS_SCROLLBAR, GRID_TABLE, gridFocusCell } from "../support/ag-grid";
 import type { Console } from "../support/console";
 import { settledBox } from "../support/grid";
+import { popupMenuItems } from "../support/menu";
 import { live } from "../support/page";
 import { editStateJson } from "../support/state";
 import { infiniteTable, scrollBox, tableCell, tableRow, tableRows } from "../support/table";
@@ -135,7 +136,7 @@ When("I edit the state JSON setting {string} to the JSON {string}", async ({ pag
 Then("the table selects no cells and opens no cell menu", async ({ page }) => {
   await expect(infiniteTable(page)).toHaveAttribute("data-cell-selection", "false");
   await expect(infiniteTable(page)).not.toHaveAttribute("data-selected");
-  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await expect(popupMenuItems(page)).toHaveCount(0);
 });
 
 /* ------------------------------- the order ------------------------------- */

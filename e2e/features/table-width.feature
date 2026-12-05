@@ -9,9 +9,10 @@ Feature: A table scrolls sideways when its box is narrower than its columns need
     # The id column and three more: 88 + 3 × 110.
     Then the table needs 418 pixels for its columns
     And the table fills its box without a sideways scroll
-    When the browser window is 440 pixels wide
+    # The window with the playground's menu in it, 240 pixels wide: 440 are left for the page.
+    When the browser window is 680 pixels wide
     Then the table scrolls sideways
-    When the browser window is 1280 pixels wide
+    When the browser window is 1520 pixels wide
     Then the table fills its box without a sideways scroll
 
   Scenario: The infinite list does the same, and a hidden column needs no room

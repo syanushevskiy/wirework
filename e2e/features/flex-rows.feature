@@ -56,14 +56,15 @@ Feature: Flex rows — a layout engine that speaks Tailwind's flex classes
     When I click the button "Clear"
     Then the cell "label-greeting" reads ""
     # Narrow the window and the card with it: the button that no longer fits goes to the next line of its row, and comes back with the room.
-    When the browser window is 600 pixels wide
+    # (The window's widths count the playground's menu in, 240 pixels: the page has 600, then 520, then 1280.)
+    When the browser window is 840 pixels wide
     Then the cells "button-name-alice, button-name-bob" sit side by side
     And the cell "button-name-clear" sits below the cell "button-name-alice"
     And the cell "input-profile-name" sits below the cell "button-name-clear"
-    When the browser window is 520 pixels wide
+    When the browser window is 760 pixels wide
     Then the cell "button-name-bob" sits below the cell "button-name-alice"
     And the cells "button-name-bob, button-name-clear" sit side by side
-    When the browser window is 1280 pixels wide
+    When the browser window is 1520 pixels wide
     Then the cells "button-name-alice, button-name-bob, button-name-clear" sit side by side
 
   Scenario: With the user overlay on, a cell's flex classes go into the user's own view, as a drag on a grid does

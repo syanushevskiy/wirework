@@ -2,6 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import { requests, type Console } from "../support/console";
+import { menuItem } from "../support/menu";
 import { live, PAGE_PATHS } from "../support/page";
 import { applyEditor, configurationEditor, editStateJson, stateJson } from "../support/state";
 
@@ -24,8 +25,21 @@ Given("I open the address {string}", async ({ page }, path: string) => {
 
 /** No reload: the menu — the page's own data starts over, the application's global state stays. */
 When("I switch to the {string} page", async ({ page }, name: string) => {
-  await page.getByTestId(`nav-${name}`).click();
+  await menuItem(page, name).click();
   await expect(page.getByTestId("page")).toHaveAttribute("data-page", name);
+});
+
+/** The browser's own reload: the application starts over; what the browser keeps (local storage) stays. */
+When("I reload the page", async ({ page }) => {
+  await page.reload();
+  await expect(page.getByTestId("page")).toBeVisible();
+});
+
+/** The WINDOW scrolled by the wheel, the pointer over the page's left column (no scroll box of a widget's own there). */
+When("I scroll the page down {int} pixels", async ({ page }, by: number) => {
+  await page.locator(".pg-side").hover({ position: { x: 20, y: 20 } });
+  await page.mouse.wheel(0, by);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
 Then("the {string} page is shown", async ({ page }, name: string) => {

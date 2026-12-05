@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import { closeDropdown, headerFilterDropdown, headerFilterTrigger, option } from "../support/antd";
 import { settledBox } from "../support/grid";
+import { popupMenuItems } from "../support/menu";
 import { live } from "../support/page";
 import { GRID_TABLE } from "../support/ag-grid";
 import {
@@ -362,7 +363,7 @@ When("I open the cell menu on {string} of the table row {string}", async ({ page
 });
 
 Then("the cell menu offers {string}", async ({ page }, labels: string) => {
-  await expect(page.getByRole("menuitem")).toHaveText(labels.split(", "));
+  await expect(popupMenuItems(page)).toHaveText(labels.split(", "));
 });
 
 /**
@@ -392,7 +393,7 @@ const copiedOn = (page: Page) =>
  * logged, a panel reprinted) left the menu open and chose nothing, so pressing again is still the one choice.
  */
 async function chooseInCellMenu(page: Page, label: string): Promise<void> {
-  const item = page.getByRole("menuitem", { name: label, exact: true });
+  const item = popupMenuItems(page, label);
   const open = page.locator('[data-testid="table-cell-menu"][data-open="true"]');
   await expect(async () => {
     await settledBox(item);
@@ -540,7 +541,7 @@ When("I hide every column of the table", async ({ page }) => {
 /** The three dots of a column's line: the pointer over them opens its actions (a menu outside the page). */
 const chooseColumnAction = async (page: Page, title: string, action: string) => {
   const dots = columnItem(page, title).getByRole("button", { name: `Actions of ${title}` });
-  const item = page.getByRole("menuitem", { name: action, exact: true });
+  const item = popupMenuItems(page, action);
   // The actions open under a pointer that ARRIVES at the dots. One that was resting there already — the line moved
   // under it when a column was pinned — opens nothing: the pointer goes away and comes back until they show.
   await expect(async () => {
@@ -559,10 +560,10 @@ Then("the actions of the column {string} are {string}", async ({ page }, title: 
   await columnItem(page, title)
     .getByRole("button", { name: `Actions of ${title}` })
     .hover();
-  await expect(page.getByRole("menuitem")).toHaveText(actions.split(", "));
+  await expect(popupMenuItems(page)).toHaveText(actions.split(", "));
   // The pointer away again: the actions close, and the next line's are not mistaken for these.
   await columnReset(page).hover();
-  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await expect(popupMenuItems(page)).toHaveCount(0);
 });
 
 When(/^I pin the column "([^"]*)" to the (left|right)$/, async ({ page }, title: string, edge: string) => {

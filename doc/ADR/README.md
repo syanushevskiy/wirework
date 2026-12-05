@@ -37,6 +37,7 @@ gets a new record that says which it supersedes.
 | [0022](0022-filters-menu.md)                  | The table's filters behind a button  | Proposed — not built                                                |
 | [0023](0023-application-structure.md)         | The structure of an application      | Proposed — not built                                                |
 | [0024](0024-ag-grid-table.md)                 | A table on AG Grid                   | Accepted — built                                                    |
+| [0025](0025-menu.md)                          | A menu whose width is the user's     | Accepted — built                                                    |
 
 ## Status
 
