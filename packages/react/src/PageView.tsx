@@ -21,7 +21,7 @@
  * NOTE: registries are treated as immutable after mount — register all
  * widgets and engines BEFORE rendering.
  */
-import type { ComponentType, ErrorInfo } from "react";
+import { useId, type ComponentType, type ErrorInfo } from "react";
 import type { EventBus, Store, UserViewModels, ViewModels } from "@wirework/schema";
 import type {
   ActionRegistry,
@@ -29,9 +29,11 @@ import type {
   LayoutEngineRegistry,
   Migrations,
   PredicateRegistry,
+  ResolvedCell,
   ResolvedPage,
   WidgetRegistry,
 } from "@wirework/engine";
+import { useCellFocus } from "./useCellFocus";
 import type { LayoutRendererProps } from "./layout";
 import { PageContext } from "./PageContext";
 import { PageReloadContext } from "./useAnnounce";
@@ -102,7 +104,16 @@ export interface PageViewProps {
   reloadKey?: string | number | undefined;
   /** A crash the page isolated (a widget, the layout renderer): report it — the placeholder is shown either way. */
   onError?: ((report: PageError) => void) | undefined;
+  /**
+   * ONE WIDGET ALONE (doc/ADR/0027-one-widget-alone.md): every cell of the page — not those inside a container —
+   * gets a small "Show alone" button at its top-right corner (seen when the cell is under the pointer or holds the
+   * keyboard's focus); pressed, the page shows that widget alone across its whole width, under a bar that names it
+   * and offers "Show all widgets" (Escape too). Never in edit mode. Off by default.
+   */
+  focusable?: boolean | undefined;
 }
+
+const NO_CELLS: readonly ResolvedCell[] = [];
 
 export function PageView({
   page,
@@ -127,6 +138,7 @@ export function PageView({
   resetLayout,
   reloadKey,
   onError,
+  focusable = false,
 }: PageViewProps) {
   // Render-only component: resolution lives in the hooks (guidelines).
   const plan = usePagePlan(
@@ -138,6 +150,8 @@ export function PageView({
   usePreload(plan, layoutEngines);
   // The page's own `load` event: what `viewModels.on.<page>.load` declares runs once per opening.
   usePageLoad(bus, store, page, reloadKey);
+  const exitId = useId();
+  const focus = useCellFocus(plan.problem === undefined ? plan.cells : NO_CELLS, focusable && !editable, exitId);
   const { cells, cellById, renderCell, renderChrome, scope } = usePageRenderers({
     plan,
     viewModels,
@@ -159,7 +173,9 @@ export function PageView({
     wrapCell,
     resetLayout,
     onError,
+    focus,
   });
+  const alone = focus?.focused;
 
   const overlayNote = plan.overlayProblem ? (
     <div role="status" className="ww-page-note" data-testid="overlay-ignored">
@@ -197,8 +213,29 @@ export function PageView({
       data-view={plan.view}
       data-engine={plan.engine}
       data-layout-mode={editable ? "edit" : "view"}
+      {...(alone === undefined ? {} : { "data-alone": alone.key })}
     >
       {overlayNote}
+      {alone !== undefined && focus !== undefined ? (
+        <div role="region" aria-label="One widget alone" className="ww-alone-bar" data-testid="alone-bar">
+          <span className="ww-alone-text">
+            Showing <strong>{alone.key}</strong> alone — the other widgets are hidden.
+          </span>
+          <button
+            type="button"
+            id={exitId}
+            className="ww-alone-exit"
+            data-testid="alone-exit"
+            aria-keyshortcuts="Escape"
+            onClick={focus.showAll}
+          >
+            Show all widgets
+          </button>
+          <kbd className="ww-alone-key" aria-hidden="true">
+            Esc
+          </kbd>
+        </div>
+      ) : null}
       {plan.warnings.length > 0 ? (
         <ul role="status" className="ww-page-note" data-testid="page-warnings">
           {plan.warnings.map((warning) => (
@@ -216,15 +253,23 @@ export function PageView({
         <PageReloadContext value={reloadKey}>
           {/* What the layouts inside this page's containers render with (NestedLayout). */}
           <PageContext value={scope}>
-            <Renderer
-              template={plan.template}
-              cells={cells}
-              cellById={cellById}
-              editable={editable}
-              onChange={onLayoutChange}
-              renderCell={renderCell}
-              renderChrome={renderChrome}
-            />
+            {alone === undefined ? (
+              <Renderer
+                template={plan.template}
+                cells={cells}
+                cellById={cellById}
+                editable={editable}
+                onChange={onLayoutChange}
+                renderCell={renderCell}
+                renderChrome={renderChrome}
+              />
+            ) : (
+              // The one widget across the page, out of the layout: the others are not drawn at all — their data
+              // stays in the store, and they ask for it again when the page shows whole (doc/ADR/0027).
+              <div className="ww-alone" data-testid="alone" data-cell={alone.key}>
+                {renderCell(alone)}
+              </div>
+            )}
           </PageContext>
         </PageReloadContext>
       </LayoutErrorBoundary>

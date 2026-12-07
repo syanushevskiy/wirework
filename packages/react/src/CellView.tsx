@@ -12,7 +12,7 @@
  * edited. A predicate that throws is a crash of this cell: the placeholder,
  * and a report to the host.
  */
-import { useMemo, type ComponentType, type ErrorInfo, type ReactNode } from "react";
+import { useMemo, type ComponentType, type ErrorInfo, type PointerEvent, type ReactNode } from "react";
 import type { Appearance, EventBus, Store, When, WidgetProps } from "@wirework/schema";
 import {
   readableStore,
@@ -39,6 +39,75 @@ export interface CellViewProps {
   editable?: boolean | undefined;
   /** The widget crashed (its placeholder is shown): for the host to report. */
   onError?: ((error: Error, info: ErrorInfo) => void) | undefined;
+  /**
+   * One widget alone (doc/ADR/0027-one-widget-alone.md): the cell's "Show alone" button — `alone` while it is the
+   * one shown, so the same button brings the others back. Absent: no button (edit mode, a layout inside a container).
+   */
+  focus?: { alone: boolean; toggle: () => void } | undefined;
+}
+
+/** Four corners outward, or inward while the cell is shown alone: the picture of the button's two states. */
+function FocusIcon({ alone }: { alone: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+      <path
+        d={alone ? "M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5" : "M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+    </svg>
+  );
+}
+
+/** What a widget lets the pointer press: where its own control is, the "Show alone" button steps aside. */
+const PRESSABLE =
+  "a[href], button, input, select, textarea, summary, label, [contenteditable='true'], [tabindex]:not([tabindex='-1'])," +
+  " [role='button'], [role='link'], [role='tab'], [role='checkbox'], [role='switch'], [role='slider'], [role='menuitem']," +
+  " [role='option'], [role='combobox'], [role='separator']";
+
+/**
+ * The button NEVER takes a press meant for the widget (doc/ADR/0027-one-widget-alone.md): it sits in the cell's
+ * corner — the grid engines clip anything outside a cell —, where a widget may have a control of its own (a
+ * pagination's Next). While the pointer is over the button's place and the widget has something pressable right
+ * under it, the button steps aside (`data-yield`): out of sight and out of the pointer's way. Set on the element at
+ * once, never through a render — the press follows the move within the same frame.
+ */
+function yieldToWidget(event: PointerEvent<HTMLDivElement>) {
+  const cell = event.currentTarget;
+  const button = cell.querySelector<HTMLElement>(":scope > .ww-cell-focus");
+  if (button === null) return;
+  const box = button.getBoundingClientRect();
+  const { clientX: x, clientY: y } = event;
+  const over = x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+  // The widget's own element under the pointer, beneath the button.
+  const under = over
+    ? document
+        .elementsFromPoint(x, y)
+        .find((element) => !button.contains(element) && element !== cell && cell.contains(element))
+    : undefined;
+  const control = under?.closest(PRESSABLE);
+  if (control != null && cell.contains(control)) button.setAttribute("data-yield", "true");
+  else button.removeAttribute("data-yield");
+}
+
+/** The cell's own button: shows it alone, or — shown alone — every widget again. */
+function FocusButton({ cellKey, alone, toggle }: { cellKey: string; alone: boolean; toggle: () => void }) {
+  const label = alone ? "Show all widgets" : `Show “${cellKey}” alone`;
+  return (
+    <button
+      type="button"
+      className="ww-cell-focus"
+      data-testid="cell-focus"
+      data-cell={cellKey}
+      aria-pressed={alone}
+      aria-label={label}
+      title={label}
+      onClick={toggle}
+    >
+      <FocusIcon alone={alone} />
+    </button>
+  );
 }
 
 function problemMessage(problem: CellProblem): string {
@@ -85,6 +154,7 @@ function WidgetCell({
   predicates,
   editable = false,
   onError,
+  focus,
 }: CellViewProps & { cell: ResolvedCellOk }) {
   const emit = useCellEmitter(bus, cell.definition, page, cell.key);
   const readable = useMemo(() => readableStore(store), [store]);
@@ -98,9 +168,12 @@ function WidgetCell({
   // A lazy widget's code on its way (doc/ADR/0018-lazy-widgets.md): the cell says so, and a failure reaches the host.
   const loading = useCellLoading(Widget, (failure) => onError?.(failure, { componentStack: null }));
   const hiddenNow = !shown && error === undefined;
+  // The button only where there is a widget to see: not over a hidden one, a crash or code on its way.
+  const focusable = focus !== undefined && showing.mounted && error === undefined && !loading;
+  const classes = ["ww-cell", hiddenNow && editable ? "ww-cell-hidden-now" : "", focusable ? "ww-cell-focusable" : ""];
   return (
     <div
-      className={hiddenNow && editable ? "ww-cell ww-cell-hidden-now" : "ww-cell"}
+      className={classes.filter(Boolean).join(" ")}
       data-testid="cell"
       data-cell={cell.key}
       data-widget={cell.widget}
@@ -110,7 +183,9 @@ function WidgetCell({
       {...(when === undefined ? {} : { "data-when": String(shown) })}
       {...(appear === undefined ? {} : { "data-appear": appear })}
       {...(disappear === undefined ? {} : { "data-disappear": disappear })}
+      {...(focusable ? { onPointerMove: yieldToWidget, onPointerOver: yieldToWidget } : {})}
     >
+      {focusable ? <FocusButton cellKey={cell.key} alone={focus.alone} toggle={focus.toggle} /> : null}
       {error ? (
         <WidgetCrash widgetType={cell.widget} error={error} />
       ) : !showing.mounted && !editable ? null : (

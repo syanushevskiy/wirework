@@ -243,4 +243,68 @@ describe("PageView", () => {
     expect(onEditCell).toHaveBeenCalledWith("c1");
     expect(screen.queryByTestId("cell-remove")).toBeNull();
   });
+
+  describe("one widget alone (doc/ADR/0027-one-widget-alone.md)", () => {
+    const twoCells = () => echoModels([cell(), cell({ id: "c2" })]);
+    const shown = () => screen.getAllByTestId("cell").map((element) => element.getAttribute("data-cell"));
+    const button = (key: string) => screen.getByRole("button", { name: `Show “${key}” alone` });
+
+    it("offers no button unless the host asks for it", () => {
+      renderPage({ viewModels: twoCells() });
+      expect(screen.queryByTestId("cell-focus")).toBeNull();
+    });
+
+    it("shows one widget alone under a bar, and every widget again by the bar, the same button or Escape", () => {
+      renderPage({ viewModels: twoCells(), focusable: true });
+      expect(shown()).toEqual(["c1", "c2"]);
+
+      fireEvent.click(button("c2"));
+      expect(shown()).toEqual(["c2"]);
+      expect(screen.getByTestId("page").getAttribute("data-alone")).toBe("c2");
+      expect(screen.getByTestId("alone-bar").textContent).toContain("Showing c2 alone");
+      // The keyboard goes to the way back.
+      expect(document.activeElement).toBe(screen.getByTestId("alone-exit"));
+      fireEvent.click(screen.getByTestId("alone-exit"));
+      expect(shown()).toEqual(["c1", "c2"]);
+      expect(screen.queryByTestId("alone-bar")).toBeNull();
+
+      fireEvent.click(button("c1"));
+      const pressed = screen.getByRole("button", { name: "Show all widgets", pressed: true });
+      fireEvent.click(pressed);
+      expect(shown()).toEqual(["c1", "c2"]);
+
+      fireEvent.click(button("c1"));
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(shown()).toEqual(["c1", "c2"]);
+    });
+
+    it("leaves Escape to a field of the widget", () => {
+      renderPage({ viewModels: twoCells(), focusable: true });
+      fireEvent.click(button("c1"));
+      const field = document.createElement("input");
+      document.body.append(field);
+      fireEvent.keyDown(field, { key: "Escape" });
+      expect(shown()).toEqual(["c1"]);
+      field.remove();
+    });
+
+    it("is not offered in edit mode, and an edit forgets which widget was shown alone", () => {
+      const { rerender } = renderPage({ viewModels: twoCells(), focusable: true });
+      fireEvent.click(button("c1"));
+      rerender({ viewModels: twoCells(), focusable: true, editable: true });
+      expect(shown()).toEqual(["c1", "c2"]);
+      expect(screen.queryByTestId("cell-focus")).toBeNull();
+
+      rerender({ viewModels: twoCells(), focusable: true, editable: false });
+      expect(shown()).toEqual(["c1", "c2"]);
+    });
+
+    it("shows the page whole when the widget shown alone is no longer on it", () => {
+      const { rerender } = renderPage({ viewModels: twoCells(), focusable: true });
+      fireEvent.click(button("c2"));
+      rerender({ viewModels: echoModels([cell()]), focusable: true });
+      expect(shown()).toEqual(["c1"]);
+      expect(screen.queryByTestId("alone-bar")).toBeNull();
+    });
+  });
 });

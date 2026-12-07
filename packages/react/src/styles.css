@@ -120,6 +120,120 @@
   margin-left: 0.25rem;
 }
 
+/* ---- one widget alone (doc/ADR/0027-one-widget-alone.md) ---- */
+
+/* The cell's corner holds its button: out of sight — and out of the pointer's way — until the cell is under the
+   pointer or the button holds the keyboard's focus; always in sight on the one widget shown alone. */
+.ww-cell-focusable {
+  position: relative;
+}
+
+.ww-cell-focus {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ww-color-muted, var(--ant-color-text-secondary, #4b5563));
+  background: var(--ww-color-preview, var(--ant-color-bg-container, #ffffff));
+  border: 1px solid var(--ww-color-border, var(--ant-color-border, #d1d5db));
+  border-radius: 0.25rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.ww-cell-focusable:hover > .ww-cell-focus,
+.ww-cell-focus:focus-visible,
+.ww-cell-focus[aria-pressed="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Over a control of the widget's own, the button steps aside (CellView's `yieldToWidget`). */
+.ww-cell-focusable:hover > .ww-cell-focus[data-yield="true"]:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ww-cell-focus:hover,
+.ww-cell-focus:focus-visible {
+  color: var(--ww-color-action-text, var(--ant-color-primary, #1d4ed8));
+  border-color: var(--ww-color-action-border, var(--ant-color-primary, #1d4ed8));
+}
+
+.ww-cell-focus:focus-visible {
+  outline: 2px solid var(--ww-color-action-border, var(--ant-color-primary, #1d4ed8));
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-cell-focus {
+    transition: none;
+  }
+}
+
+/* The bar over the one widget: what is shown, and the way back. */
+.ww-alone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ww-color-text, var(--ant-color-text, #111827));
+  background: var(--ww-color-action, var(--ant-color-primary-bg, #eff6ff));
+  border: 1px solid var(--ww-color-action-border, var(--ant-color-primary-border, #93c5fd));
+  border-radius: 0.375rem;
+}
+
+.ww-alone-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.ww-alone-exit {
+  cursor: pointer;
+  font: inherit;
+  padding: 0.125rem 0.625rem;
+  color: var(--ww-color-action-text, var(--ant-color-primary-text, #1e3a8a));
+  background: var(--ww-color-preview, var(--ant-color-bg-container, #ffffff));
+  border: 1px solid var(--ww-color-action-border, var(--ant-color-primary-border, #93c5fd));
+  border-radius: 0.25rem;
+}
+
+.ww-alone-exit:focus-visible {
+  outline: 2px solid var(--ww-color-action-border, var(--ant-color-primary, #1d4ed8));
+  outline-offset: 1px;
+}
+
+.ww-alone-key {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0 0.3rem;
+  color: var(--ww-color-muted, var(--ant-color-text-secondary, #4b5563));
+  border: 1px solid var(--ww-color-border, var(--ant-color-border, #d1d5db));
+  border-radius: 0.25rem;
+}
+
+/* The one widget, across the page's whole width and at least most of the window's height. */
+.ww-alone {
+  display: flex;
+  flex-direction: column;
+  min-height: 60vh;
+}
+
+.ww-alone > .ww-cell {
+  flex: 1 1 auto;
+}
+
 /* ---- edit-mode chrome (placed by each engine) ---- */
 
 .ww-cell-actions {

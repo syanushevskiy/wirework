@@ -204,6 +204,8 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
           /* After Add and after Save page the page loads again: its `load`
              event and its widgets' run by the new configuration. */
           reloadKey={reloadKey}
+          /* Every widget can be shown alone across the page (doc/ADR/0027-one-widget-alone.md). */
+          focusable
         />
       </div>
     </div>

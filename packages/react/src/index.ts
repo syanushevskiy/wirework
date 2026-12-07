@@ -26,6 +26,8 @@ export { WidgetMount } from "./WidgetMount";
 export type { WidgetMountProps } from "./WidgetMount";
 export { HOST_PAGE } from "./useWidgetMount";
 export { useAfterMount } from "./useAfterMount";
+export { useCellFocus } from "./useCellFocus";
+export type { CellFocus } from "./useCellFocus";
 export { useAnnounce } from "./useAnnounce";
 export { usePageLoad } from "./usePageLoad";
 export { usePagePlan } from "./usePagePlan";

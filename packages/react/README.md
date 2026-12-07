@@ -13,7 +13,10 @@ import "@wirework/react/styles.css";
 - `PageView` (`PageViewProps`) — renders a resolved page with its layout
   engine, binds its reactions and fires its load events; `editable` adds the
   cell chrome (`onEditCell`, `onRemoveCell`, `onLayoutChange`); `reloadKey`
-  makes the page load again in place; `onError` reports a `PageError` — a
+  makes the page load again in place; `focusable` gives every cell of the
+  page a "Show alone" button that shows that widget alone across the page,
+  under a bar with "Show all widgets" (Escape too; never in edit mode —
+  `useCellFocus`, doc/ADR/0027-one-widget-alone.md); `onError` reports a `PageError` — a
   widget's or the layout renderer's crash, or a predicate that threw — that
   the page isolated; `predicates` is the registry a cell's `when` may name
   (doc/ADR/0008-conditions.md). A cell whose condition does not hold keeps

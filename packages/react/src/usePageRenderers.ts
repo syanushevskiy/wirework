@@ -19,6 +19,7 @@ import {
 import { CellChrome, type ResetLayout, type WrapCell } from "./CellChrome";
 import { CellView } from "./CellView";
 import type { PageScope } from "./PageContext";
+import type { CellFocus } from "./useCellFocus";
 import type { PageError } from "./PageView";
 
 export interface PageRenderersInput {
@@ -42,6 +43,8 @@ export interface PageRenderersInput {
   wrapCell?: WrapCell | undefined;
   resetLayout?: ResetLayout | undefined;
   onError?: ((report: PageError) => void) | undefined;
+  /** One widget alone (useCellFocus): every cell gets its "Show alone" button. */
+  focus?: CellFocus | undefined;
 }
 
 export function usePageRenderers({
@@ -63,6 +66,7 @@ export function usePageRenderers({
   wrapCell,
   resetLayout,
   onError,
+  focus,
 }: PageRenderersInput) {
   // The host's reporter, read at the moment of a report: a callback written
   // inline is a new function every render, and the page scope below must
@@ -79,6 +83,8 @@ export function usePageRenderers({
   // Events are stamped with the PLAN's page — the page reactions are bound
   // to — never a separate prop that could name another page.
   const { page, view } = plan;
+  const toggle = focus?.toggle;
+  const alone = focus?.focused?.key;
   const renderCell = useCallback(
     (cell: ResolvedCell): ReactNode =>
       createElement(CellView, {
@@ -90,8 +96,9 @@ export function usePageRenderers({
         editable,
         onError: (error: Error, info: ErrorInfo) =>
           onError?.({ in: "widget", cell: cell.key, widget: cell.widget, error, info }),
+        focus: toggle === undefined ? undefined : { alone: alone === cell.key, toggle: () => toggle(cell.key) },
       }),
-    [page, store, bus, predicates, editable, onError],
+    [page, store, bus, predicates, editable, onError, toggle, alone],
   );
 
   const renderChrome = useMemo(
