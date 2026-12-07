@@ -12,12 +12,13 @@
  * definition, never the grid — its code is asked for by the pages that show
  * the table. Nothing imported here may reach `ag-grid-community`.
  */
+import { tablePieces, type ReplacingPiece } from "@wirework/antd-widgets/table-kit";
 import { implementContract, type ComponentLoader } from "@wirework/react";
-import type { ContractProps } from "@wirework/schema";
-import { gridTableContract } from "./contract";
-import type { AgGridTableOptions } from "./options";
+import { extensionOf, type ContractProps, type Piece } from "@wirework/schema";
+import { GRID_TABLE_KIND, gridTableContract, TABLE_MENU_FILTERS } from "./contract";
+import type { AgGridTableOptions, MenuFilterComponent } from "./options";
 
-export { gridTableContract, menuFilterSchema, MENU_FILTERS } from "./contract";
+export { GRID_TABLE_KIND, gridTableContract, menuFilterSchema, MENU_FILTERS, TABLE_MENU_FILTERS } from "./contract";
 export type { MenuFilter } from "./contract";
 export type { AgGridTableOptions, MenuFilterComponent, MenuFilterProps, MenuFilters } from "./options";
 // The standard filters of the filters menu, for a host that registers its own under a standard name and builds it
@@ -27,6 +28,27 @@ export { DatesMenuFilter, TextMenuFilter, ValuesMenuFilter } from "./grid/menu-f
 /** The registry name of the implementation. */
 export const AG_GRID_TABLE_TYPE = "ag-grid-table";
 
+const menuFilters = extensionOf<MenuFilterComponent>(TABLE_MENU_FILTERS);
+
+/** A filter of the application's own for the filters menu: `filtersMenu: [{ name, params }]`. */
+export const defineTableMenuFilter = ({
+  component,
+  ...piece
+}: ReplacingPiece<MenuFilterComponent>): Piece<MenuFilterComponent> =>
+  menuFilters.define({ ...piece, value: component });
+
+/** The options as the grid reads them: the application's pieces for this table, under the maps handed over by name. */
+function withPieces({ pieces, ...options }: AgGridTableOptions): AgGridTableOptions {
+  if (pieces === undefined) return options;
+  const made = tablePieces(pieces, GRID_TABLE_KIND);
+  return {
+    cells: { ...made.cells, ...options.cells },
+    toolbar: { ...made.toolbar, ...options.toolbar },
+    rowActions: { ...made.rowActions, ...options.rowActions },
+    filters: { ...menuFilters.byName(pieces, GRID_TABLE_KIND), ...options.filters },
+  };
+}
+
 /**
  * The loader of the table's component, made with the host's registries — for
  * a host that wraps the loading in something of its own (its request
@@ -35,7 +57,8 @@ export const AG_GRID_TABLE_TYPE = "ag-grid-table";
 export function loadAgGridTable(
   options: AgGridTableOptions = {},
 ): ComponentLoader<ContractProps<typeof gridTableContract>> {
-  return () => import("./grid/ag-grid-table").then((module) => ({ default: module.createAgGridTable(options) }));
+  const own = withPieces(options);
+  return () => import("./grid/ag-grid-table").then((module) => ({ default: module.createAgGridTable(own) }));
 }
 
 /** The table's definition, its component behind `load`: `createAgGridTableWidget({ cells, toolbar, rowActions, filters })`. */

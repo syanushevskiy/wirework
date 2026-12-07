@@ -7,7 +7,7 @@
  *   wirework.devtools()        "on" or "off"
  *
  * The choice lives in localStorage, so it survives reloads and applies to
- * every store the playground creates afterwards (boot.ts): the application's
+ * every store the playground creates afterwards (host/boot.ts): the application's
  * long-lived one ("wirework/app") and one per page visit ("wirework/runs",
  * "wirework/builder", …). Zustand's `devtools` middleware wraps the store
  * BEFORE `fromZustand` sees it — the Store contract's notifications derive

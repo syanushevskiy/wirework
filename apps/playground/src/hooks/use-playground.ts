@@ -7,17 +7,17 @@
  * toolbar offers), `usePageViews` (the page's prebuilt and own views) and
  * `useCommit` (the one write path) — composed here with what only this
  * application knows. One-time boot (registries, pages,
- * rejection proof) is `boot.ts`; this demo's own event wiring is
+ * rejection proof) is `host/boot.ts`; this demo's own event wiring is
  * use-demo-bridge.
  *
  * The hook serves ONE page visit, which the router's loader opened
- * (router.tsx, boot.ts): the visit's store and bus, from that page's
+ * (host/router.tsx, host/boot.ts): the visit's store and bus, from that page's
  * initial state, so the state inspector shows exactly what this page put
  * there, step by step. The component using it is keyed by the visit, so
  * all state here starts over with it. BOTH trees LIVE IN THE STORE —
  * "viewModels" and "userViewModels" — alongside the data: one
  * state-management tree (for a demo page, the application's global state
- * layered under the visit's own — `layerStores` in boot.ts). The state
+ * layered under the visit's own — `layerStores` in host/boot.ts). The state
  * inspector edits it, widgets write into it (through reactions), editors
  * save into it, and the page re-renders reactively from it.
  */
@@ -44,8 +44,8 @@ import {
   type SaveTrees,
 } from "@wirework/builder";
 import { DEMO_ROLES, samplePeople, type DemoRole } from "@wirework/view-data-models-examples";
-import type { PageVisit, Playground } from "../boot";
-import { PAGE_ROUTES } from "../routes";
+import type { PageVisit, Playground } from "../host/boot";
+import { PAGE_ROUTES } from "../host/routes";
 import { builderStateSections, demoStateSections } from "../state-sections";
 import { useDemoBridge } from "./use-demo-bridge";
 

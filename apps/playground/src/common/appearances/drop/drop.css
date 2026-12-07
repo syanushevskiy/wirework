@@ -1,0 +1,10 @@
+/* The appearance "drop": the adapter plays `ww-<name>` forward to appear and in reverse to disappear. */
+@keyframes ww-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) scale(0.96);
+  }
+  60% {
+    transform: translateY(0.2rem);
+  }
+}

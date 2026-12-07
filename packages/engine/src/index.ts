@@ -77,6 +77,25 @@ export type {
   UpgradeOptions,
   Upgraded,
 } from "./migrations";
+export {
+  actionsOf,
+  collectPieces,
+  defineAppearance,
+  definePieces,
+  definePredicate,
+  defineWidgetPiece,
+  only,
+  registerPieces,
+} from "./pieces";
+export type {
+  ActionPiece,
+  CollectOptions,
+  PieceList,
+  PieceNames,
+  PieceRegistries,
+  TemplatePiece,
+  WidgetPiece,
+} from "./pieces";
 export { validateViewModels } from "./validate";
 export type { ValidateInput, ValidationProblem, ValidationReport } from "./validate";
 export { createEmitter } from "./emitter";

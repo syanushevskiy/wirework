@@ -68,6 +68,7 @@ export type {
   ColumnPin,
   PeriodValues,
 } from "./table";
+export { MENU_ICONS, TABLE_CELLS, TABLE_ROW_ACTIONS, TABLE_TOOLBAR_ITEMS } from "./extension-points";
 export { tableCellSchema, appPathSchema, cellText, cellTone, cellHref } from "./table-cell";
 export type { TableCell, TableCellKind } from "./table-cell";
 export { filterBarContract, filterDefinitionSchema, filterValuesSchema } from "./filter-bar";

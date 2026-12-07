@@ -40,7 +40,7 @@
  * that clears what the menu's filters chose.
  */
 import { z } from "zod";
-import { defineContract, KEBAB_NAME } from "@wirework/schema";
+import { defineContract, defineExtensionPoint, KEBAB_NAME } from "@wirework/schema";
 import { infiniteTableContract, infiniteTableSettings } from "@wirework/widget-contracts";
 
 /**
@@ -58,8 +58,23 @@ export type MenuFilter = z.infer<typeof menuFilterSchema>;
 /** The menu filters every implementation has: one per kind of choice. */
 export const MENU_FILTERS = ["values", "text", "dates"] as const;
 
+/** The grid table's kind — what a piece made for this table alone names (`widgets: [GRID_TABLE_KIND]`). */
+export const GRID_TABLE_KIND = "grid-table";
+
+/**
+ * The filters menu as an EXTENSION POINT (doc/ADR/0029-client-pages-in-pieces.md): an application files its filters
+ * in `table/menu-filters/` and lists them under `extends.table`. The contract below takes the infinite table's
+ * settings, and with them the table's other points — cells, toolbar items, row actions.
+ */
+export const TABLE_MENU_FILTERS = defineExtensionPoint({
+  id: "table/menu-filters",
+  description: "A filter in the grid table's Filters menu",
+  acceptedBy: [GRID_TABLE_KIND],
+  standard: MENU_FILTERS,
+});
+
 export const gridTableContract = defineContract({
-  kind: "grid-table",
+  kind: GRID_TABLE_KIND,
   description:
     "A data grid: an infinite list with filters and sorting in its headers, a column menu, and a filters menu a host adds its own filters to",
   io: infiniteTableContract.io,

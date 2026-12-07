@@ -13,7 +13,7 @@
  * the page shows there is the server's to refuse.
  */
 import { menuLeaves, type MenuItem, type MenuLeaf } from "@wirework/widget-contracts";
-import { PAGE_ROUTES, type PageRoute } from "./routes";
+import { PAGE_ROUTES, type PageRoute } from "./host/routes";
 
 /** What an entry asks of the user: a role, and what a user without it gets instead of the item. */
 interface Needs {

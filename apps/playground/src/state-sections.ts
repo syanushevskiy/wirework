@@ -15,7 +15,7 @@
  *
  * A section PICKS its part of the store's tree and MERGES an edited part
  * back into the whole tree, which the inspector hands to `store.replace`:
- * the layered store routes every root to its layer (boot.ts, APP_ROOTS).
+ * the layered store routes every root to its layer (host/boot.ts, APP_ROOTS).
  */
 import {
   CONFIG_ROOTS,
@@ -31,7 +31,7 @@ import {
   type ViewModels,
 } from "@wirework/schema";
 import { cellsWithin, type LayoutEngineRegistry, type WidgetRegistry } from "@wirework/engine";
-import { APP_ROOTS } from "./boot";
+import { APP_ROOTS } from "./host/boot";
 
 export type StateObject = Record<string, unknown>;
 

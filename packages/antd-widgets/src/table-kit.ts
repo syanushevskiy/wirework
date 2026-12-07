@@ -55,6 +55,8 @@ export type {
 } from "./hooks/use-table-toolbar";
 export { useToolbarFilters } from "./hooks/use-toolbar-filters";
 export type { ToolbarFilterEntry } from "./hooks/use-toolbar-filters";
+export { tablePieces } from "./pieces";
+export type { ReplacingPiece } from "./pieces";
 export { headingOf, rowPosition, rowWindow, sliceRequest } from "./row-window";
 export type { Heading, RowWindow, SliceRequest } from "./row-window";
 export { CellMenu } from "./widgets/cell-menu";

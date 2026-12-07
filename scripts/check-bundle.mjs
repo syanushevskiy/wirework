@@ -13,7 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const DIST = "apps/playground/dist";
-/** A string only the editor's component holds (apps/playground/src/widgets/code-editor.tsx). */
+/** A string only the editor's component holds (apps/playground/src/pages/editor/widgets/code-editor/code-editor.tsx). */
 const MARK = "ww-demo-code-editor-chunk";
 /** What every visitor downloads, at most — today's entry plus room to breathe. Lower it when the entry shrinks. */
 const ENTRY_BUDGET_KB = 2400;

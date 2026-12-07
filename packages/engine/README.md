@@ -15,6 +15,35 @@ contract `kind` is checked against that contract, and the message names
 the departing port or event. `layoutEngineProblems` is the conformance
 check a layout-engine test runs.
 
+## Pieces
+
+An application's own things, registered one common way
+(doc/ADR/0029-client-pages-in-pieces.md). A PIECE is made in its own folder
+and registers nothing: `defineWidgetPiece({ contract, definition })`,
+`definePredicate`, `defineAppearance`, and `defineAction` — which an
+application makes once, typed for its services:
+`export const defineAction = actionsOf<Services>()`. An action says the
+services it `uses` and its handler is given exactly those. A LIST names one
+owner's pieces — `definePieces({ page: "invoices", pieces, extends })` or
+`{ common: true, … }` —, with what extends a widget under that widget
+(`extends: { table: [cell, filter] }`) and `only("manager", piece)` for a
+piece of one page template.
+
+```ts
+const pieces = collectPieces([common, ...pagePieces], { services, layout: 1, names });
+registerPieces(registries, pieces); // widgets with their contracts, actions, predicates, appearances
+createAntdWidgets({ pieces }); // a widget's factory reads the extension points it accepts
+```
+
+`collectPieces` throws a `RegistrationError` that names the piece: an owner
+listed twice, a piece in the wrong list, a name that is malformed, the
+library's (`antd-…`, `ag-grid-…`, `table-view-…`, `ww-…`), retired,
+without a namespace (`names`: `{ namespaces, retired, legacy }`) or used
+twice, a standard name taken without `replaces`, no description, a service
+the application has not. Its result knows every piece's scope
+(`scopeOf(sort, name)`); nothing reads the scope yet — validation and the
+builder treat every piece as everybody's.
+
 ## Resolution
 
 `resolvePage(input: ResolveInput): ResolvedPage` turns view models plus a

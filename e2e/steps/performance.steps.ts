@@ -38,7 +38,7 @@ type Metered = Window & { wireworkMeter?: { stop: () => Measured } };
 
 const measured = new WeakMap<Page, Measured>();
 
-/** Before opening a page: both fake servers hold that many runs (`window.wireworkListSize`, demo/install.ts). */
+/** Before opening a page: both fake servers hold that many runs (`window.wireworkListSize`, the playground's services.ts). */
 Given("the fake servers hold {int} runs", async ({ page }, size: number) => {
   await page.addInitScript((asked) => {
     (window as Console).wireworkListSize = asked;

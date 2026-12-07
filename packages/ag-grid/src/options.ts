@@ -5,6 +5,7 @@
  * the FILTERS MENU. Types only: nothing here reaches the grid's code.
  */
 import type { ComponentType } from "react";
+import type { Pieces } from "@wirework/schema";
 import type { TableCellRenderers, TableRowActions, TableToolbarItems } from "@wirework/antd-widgets";
 import type { ColumnChoice, FilterChoice } from "@wirework/antd-widgets/table-kit";
 
@@ -32,6 +33,11 @@ export type MenuFilterComponent = ComponentType<MenuFilterProps>;
 export type MenuFilters = Readonly<Record<string, MenuFilterComponent>>;
 
 export interface AgGridTableOptions {
+  /**
+   * The application's collected PIECES (doc/ADR/0029-client-pages-in-pieces.md): the table takes what was made for
+   * the points it reads — cells, toolbar items, row actions, menu filters. The maps below are laid over them.
+   */
+  pieces?: Pieces;
   /** Cell renderers the table offers by name (`cell: { kind: "custom", name }`). */
   cells?: TableCellRenderers;
   /** Toolbar items by name, over the standard `reset-filters` and `refresh`. */

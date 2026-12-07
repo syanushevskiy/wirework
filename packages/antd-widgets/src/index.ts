@@ -16,7 +16,9 @@
  * widgets.
  */
 import { z } from "zod";
-import type { AnyWidgetDefinition } from "@wirework/schema";
+import type { AnyWidgetDefinition, Pieces } from "@wirework/schema";
+import { descriptionsContract, infiniteTableContract, menuContract, tableContract } from "@wirework/widget-contracts";
+import { menuIconPieces, tablePieces } from "./pieces";
 import { antdAlert } from "./widgets/antd-alert";
 import { antdButton } from "./widgets/antd-button";
 import { antdCard } from "./widgets/antd-card";
@@ -110,6 +112,8 @@ export type { TableCellProps, TableCellRenderer, TableCellRenderers } from "./ho
 export type { TableToolbarItem, TableToolbarItemProps, TableToolbarItems } from "./hooks/use-table-toolbar";
 export { RefreshItem, ResetFiltersItem, STANDARD_TOOLBAR } from "./widgets/table-toolbar";
 export type { TableRowAction, TableRowActionProps, TableRowActions } from "./hooks/use-row-actions";
+export { defineMenuIcon, defineTableCell, defineTableRowAction, defineTableToolbarItem } from "./pieces";
+export type { ComponentPiece, ReplacingPiece } from "./pieces";
 export { FavoriteAction, STANDARD_ROW_ACTIONS } from "./widgets/row-actions";
 export { validate } from "./validation";
 export type { ValidationRule, ValidationResult } from "./validation";
@@ -138,6 +142,11 @@ export type { DialogEvents } from "./widgets/antd-dialog";
 export type { StepsEvents } from "./widgets/antd-steps";
 
 export interface AntdWidgetsOptions {
+  /**
+   * The application's collected PIECES (doc/ADR/0029-client-pages-in-pieces.md): the tables, the descriptions and the
+   * menu each take what was made for the points they read. The maps below, handed over by name, are laid over them.
+   */
+  pieces?: Pieces;
   /** Cell renderers the host's tables — and its descriptions — offer by name (see createAntdTable). */
   tableCells?: AntdTableOptions["cells"];
   /** Toolbar items the host's tables offer by name, over the standard `reset-filters` and `refresh` (see createAntdTable). */
@@ -150,26 +159,35 @@ export interface AntdWidgetsOptions {
 
 /** Every production widget, for a host to register at once — with the host's own table cells, toolbar items and row actions, if any. */
 export function createAntdWidgets({
+  pieces,
   tableCells,
   tableToolbar,
   tableRowActions,
   menuIcons,
 }: AntdWidgetsOptions = {}): AnyWidgetDefinition[] {
-  const own = tableCells !== undefined || tableToolbar !== undefined || tableRowActions !== undefined;
-  const tableOptions: AntdTableOptions = {
-    ...(tableCells === undefined ? {} : { cells: tableCells }),
-    ...(tableToolbar === undefined ? {} : { toolbar: tableToolbar }),
-    ...(tableRowActions === undefined ? {} : { rowActions: tableRowActions }),
+  const own =
+    pieces !== undefined || tableCells !== undefined || tableToolbar !== undefined || tableRowActions !== undefined;
+  /** What the widgets of one contract kind are given: the application's pieces for it, under the maps handed over by name. */
+  const tableOptions = (kind: string): Required<AntdTableOptions> => {
+    const made = pieces === undefined ? undefined : tablePieces(pieces, kind);
+    return {
+      cells: { ...made?.cells, ...tableCells },
+      toolbar: { ...made?.toolbar, ...tableToolbar },
+      rowActions: { ...made?.rowActions, ...tableRowActions },
+    };
   };
+  const icons = pieces === undefined ? menuIcons : { ...menuIconPieces(pieces, menuContract.kind), ...menuIcons };
   return [
     antdLabel,
     antdEcho,
     antdFilterBar,
     antdCounter,
-    own ? createAntdTable(tableOptions) : antdTable,
-    own ? createAntdInfiniteTable(tableOptions) : antdInfiniteTable,
+    own ? createAntdTable(tableOptions(tableContract.kind)) : antdTable,
+    own ? createAntdInfiniteTable(tableOptions(infiniteTableContract.kind)) : antdInfiniteTable,
     // A fact sheet shows the table's cells: the host's renderers serve it too.
-    tableCells === undefined ? antdDescriptions : createAntdDescriptions({ cells: tableCells }),
+    pieces === undefined && tableCells === undefined
+      ? antdDescriptions
+      : createAntdDescriptions({ cells: tableOptions(descriptionsContract.kind).cells }),
     antdButton,
     antdInput,
     antdPagination,
@@ -193,7 +211,7 @@ export function createAntdWidgets({
     antdResult,
     antdSteps,
     antdTimeline,
-    menuIcons === undefined ? antdMenu : createAntdMenu({ icons: menuIcons }),
+    icons === undefined ? antdMenu : createAntdMenu({ icons }),
     antdCard,
     antdTabs,
     antdCollapse,

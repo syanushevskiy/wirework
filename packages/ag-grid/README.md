@@ -29,6 +29,14 @@ Grid's code is asked for by the pages that show the table. A host that wraps
 the loading in something of its own (request tracking, a retry) takes
 `loadAgGridTable(options)` and calls `implementContract` itself.
 
+An application that keeps its own things as PIECES
+(doc/ADR/0029-client-pages-in-pieces.md) passes `{ pieces }` instead of the
+maps: the table takes what was made for the points it reads — the tables'
+cells, toolbar items and row actions, and its own `table/menu-filters`
+(`TABLE_MENU_FILTERS`), for which `defineTableMenuFilter({ name,
+description, component })` makes a piece. `GRID_TABLE_KIND` is what a piece
+for this table alone says in `widgets`.
+
 ## What it does
 
 Everything the `infinite-table` contract says — the same hooks decide (the

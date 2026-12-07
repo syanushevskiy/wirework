@@ -131,6 +131,15 @@ path>`), so it survives a reload. The `toolbar` setting lists the TOOLS
 - `validate` (`ValidationRule`, `ValidationResult`) — the input contract's
   rules as this package applies them; `LABEL_TONES` and `VALIDATION_RULES`
   re-exported for convenience.
+- PIECES (doc/ADR/0029-client-pages-in-pieces.md): `defineTableCell`,
+  `defineTableToolbarItem`, `defineTableRowAction` and `defineMenuIcon`
+  make an application's piece for one of the standard kinds' extension
+  points — `{ name, description, component }`; a toolbar item or a row
+  action may say `replaces` (a standard name it takes) and `widgets` (the
+  contract kinds it is for) — and `createAntdWidgets({ pieces })` hands the tables, the
+  descriptions and the menu what an application collected
+  (`collectPieces` of `@wirework/engine`); the maps by name
+  (`tableCells`…) are laid over them.
 - `antdTestWidgets` and `brokenWidgets` — widgets that exist to test a host
   (one always crashes, the others must be rejected at registration). Never
   register them for real users.

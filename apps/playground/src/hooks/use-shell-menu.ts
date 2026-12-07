@@ -12,7 +12,7 @@
  *    answered with — "Sign in as" changes them, and the menu with them).
  *
  * The widget's `selected` event is answered here, by the router: a menu
- * entry is a link, and the route's loader opens the page visit (router.tsx)
+ * entry is a link, and the route's loader opens the page visit (host/router.tsx)
  * — also when the page picked is the one already open.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -44,7 +44,7 @@ const VIEW_MODEL = {
   items: [],
 };
 
-/** A store as this hook reads it: something that answers `get` and `subscribe` — what a page visit holds (router.tsx). */
+/** A store as this hook reads it: something that answers `get` and `subscribe` — what a page visit holds (host/router.tsx). */
 const storeSchema = z.custom<ReadableStore>(
   (store) =>
     typeof store === "object" &&
