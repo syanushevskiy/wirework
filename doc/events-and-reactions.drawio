@@ -1,6 +1,6 @@
-<mxfile host="drawio-plugin" modified="2026-09-20T19:41:30.405Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" version="22.1.22" etag="LuW44chBBDhqSzW2Nv5f" type="embed" pages="2">
+<mxfile host="drawio-plugin" modified="2026-11-20T03:09:30.937Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" etag="moA2TDpcdwXihhhsBi-m" version="22.1.22" type="embed" pages="2">
   <diagram id="events-flow" name="1 · Events: from a click to the store">
-    <mxGraphModel dx="1154" dy="729" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1660" pageHeight="1000" math="0" shadow="0">
+    <mxGraphModel dx="829" dy="732" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1660" pageHeight="1000" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -127,7 +127,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="reaction-chain" name="2 · Reactions: how one event&#39;s chain runs">
-    <mxGraphModel dx="2814" dy="729" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1660" pageHeight="1019" math="0" shadow="0">
+    <mxGraphModel dx="2489" dy="732" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1660" pageHeight="1019" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
