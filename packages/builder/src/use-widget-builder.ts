@@ -18,7 +18,7 @@ import {
 import type { AddLock } from "./locks";
 import type { WidgetSettings } from "./form-drafts";
 import { useWidgetForm } from "./use-widget-form";
-import { useWidgetSearch } from "./use-widget-palette";
+import { useWidgetSearch, type TitleOf } from "./use-widget-palette";
 
 export interface WidgetGroup {
   /** Contract kind, or "other" for widgets implementing none. */
@@ -41,6 +41,8 @@ export interface WidgetBuilderInput {
   onAdd: (widgetType: string, bindings: WidgetBindings, settings: WidgetSettings) => void;
   /** Why the HOST is not accepting a widget right now; undefined when it is. */
   addLock?: AddLock | undefined;
+  /** A widget's name as a person reads it — the UI's words; the search matches it too. The type by default. */
+  titleOf?: TitleOf | undefined;
 }
 
 export function useWidgetBuilder({
@@ -53,6 +55,7 @@ export function useWidgetBuilder({
   page,
   onAdd,
   addLock,
+  titleOf,
 }: WidgetBuilderInput) {
   const [widgetType, setWidgetType] = useState<string>("");
   /** Registered widgets grouped by the contract kind they implement. */
@@ -79,7 +82,7 @@ export function useWidgetBuilder({
   // depend on what they use — not on objects rebuilt every render.
   const { reset: resetForm, collect, valid } = form;
   /** The palette's search and "Show widgets" state lives HERE: adding a widget starts it over. */
-  const search = useWidgetSearch(widgetGroups);
+  const search = useWidgetSearch(widgetGroups, titleOf);
   const { picked, clear } = search;
 
   /**
@@ -93,8 +96,10 @@ export function useWidgetBuilder({
    */
   const selectWidget = useCallback(
     (type: string) => {
-      setWidgetType(type);
       picked();
+      // Picked again — the same widget too — the form starts over: a removed widget may have freed a name, and
+      // the suggested paths are worked out anew.
+      setWidgetType(type);
       const chosen = registry.get(type);
       resetForm(
         chosen ? suggestedInputPaths(page, chosen, boundPaths(store.get<{ widgets?: unknown }>("viewModels"))) : {},
@@ -106,15 +111,17 @@ export function useWidgetBuilder({
   /**
    * After an add everything starts over: no widget chosen, an empty form, an
    * EMPTY search, the list closed. Gated HERE, not only on the button: a host
-   * that renders its own control gets the same refusal.
+   * that renders its own control gets the same refusal. Says whether it added —
+   * a confirmation follows only a widget that went in.
    */
-  const add = useCallback(() => {
-    if (!definition || !valid || addLock !== undefined) return;
+  const add = useCallback((): boolean => {
+    if (!definition || !valid || addLock !== undefined) return false;
     const { bindings, settings } = collect();
     onAdd(definition.type, bindings, settings);
     setWidgetType("");
     resetForm();
     clear();
+    return true;
   }, [definition, valid, collect, resetForm, clear, onAdd, addLock]);
 
   return {

@@ -52,12 +52,12 @@ Feature: Roles — one page, different for an admin and for everybody else
   Scenario: The admin's settings page has a Danger zone of its own; QA's is the page as it is, with no blank
     Given I open the "settings" page
     And the server has had time to answer
-    Then the page uses the "default" view, which is "prebuilt"
+    Then the page uses the "default" view, which is "Shared"
     And the page has 12 cells
     When I type "Sergey" into the input
     Then the state JSON contains '"displayName": "Sergey"'
     When I sign in as "admin"
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
     And the page has 13 cells
     And the container "card-danger" holds the cells "button-reset-settings"
     When I click the button "Reset every setting"
@@ -79,7 +79,7 @@ Feature: Roles — one page, different for an admin and for everybody else
     Then the first table row is "123457"
     And the cell "button-delete-run" is hidden
     When I switch to the "settings" page
-    Then the page uses the "wirework-admin" view, which is "role: wirework-admin"
+    Then the page uses the "wirework-admin" view, which is "Role: wirework-admin"
     And the page has 14 cells
     And the container "card-danger" holds the cells "button-reset-settings"
     And the container "card-sessions" holds the cells "table-sessions"
@@ -88,7 +88,7 @@ Feature: Roles — one page, different for an admin and for everybody else
     And the server was asked for "/api/v1/view/sessions"
     # Signed in as admin again, the Wirework admin's card is gone and the admin's page is as it was.
     When I sign in as "admin"
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
     And the page has 13 cells
 
   Scenario: The roles page is one card — everyone's template with the note, the admin's with a button and its echo as well
@@ -167,26 +167,26 @@ Feature: Roles — one page, different for an admin and for everybody else
     Given I open the "settings" page
     And the server has had time to answer
     When I save the view as "my-settings"
-    Then the page uses the "my-settings" view, which is "mine"
+    Then the page uses the "my-settings" view, which is "Personal"
     # An admin starts with the overlay off — their edits are their role's — and has their own views with it on.
     When I sign in as "admin"
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
     When I enable the user overlay
-    Then the page uses the "my-settings" view, which is "mine"
-    And the view list offers "admin" as "role: admin"
+    Then the page uses the "my-settings" view, which is "Personal"
+    And the view list offers "admin" as "Role: admin"
     When I delete the view
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
 
   Scenario: The builder grants two roles from the start, and a builder adds the roles the application has
     Given I open the "builder" page
     When I edit for the role "app-user"
-    Then the edit target is "role: app-user"
+    Then the edit target is "Role: app-user"
     When I edit for the role "admin"
-    Then the edit target is "role: admin"
+    Then the edit target is "Role: admin"
     When I edit for everyone
     And I add the role "reviewer"
     And I edit for the role "reviewer"
-    Then the edit target is "role: reviewer"
+    Then the edit target is "Role: reviewer"
     And the state JSON contains '"reviewer"'
     # A role name is kebab-case, like the actions' and the predicates' — and never twice.
     When I add the role "App User"
@@ -206,13 +206,13 @@ Feature: Roles — one page, different for an admin and for everybody else
     And I add the widget
     # The admin's page: the shared input and the echo, in a view of the admin's own made from the shared layout.
     Then the page has 2 cells
-    And the page uses the "admin" view, which is "role: admin"
+    And the page uses the "admin" view, which is "Role: admin"
     And I see a widget "antd-echo"
     And the state JSON contains '"custom-2"'
     # Everyone else: the page as it was.
     When I edit for everyone
     Then the page has 1 cell
-    And the page uses the "default" view, which is "prebuilt"
+    And the page uses the "default" view, which is "Shared"
 
   Scenario: On a demo page an admin adds a widget for a role, in edit mode — the role's page has it, everyone else's is as it was
     Given I open the "settings" page
@@ -241,7 +241,7 @@ Feature: Roles — one page, different for an admin and for everybody else
     And the cell "counter-main" is placed at x 0 y 0 w 6 h 2
     When I cancel the page edit
     Then the page has 14 cells
-    And the page uses the "admin" view, which is "role: admin"
+    And the page uses the "admin" view, which is "Role: admin"
     And widgets cannot be added to the page
     # The file another admin imports carries it: the role's view and the widget's template.
     When I export the page
@@ -268,9 +268,9 @@ Feature: Roles — one page, different for an admin and for everybody else
     And I add the widget
     Then the page has 2 cells
     When I edit for the role "admin"
-    Then the edit target is "role: admin"
+    Then the edit target is "Role: admin"
     When I save the view as "admin"
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
     And the state JSON contains '"roles": {'
     When I edit the page
     And I remove the cell "custom-1"
@@ -278,8 +278,8 @@ Feature: Roles — one page, different for an admin and for everybody else
     Then the page has 1 cell
     And the cell "custom-2" reads "Admins too"
     When I edit for everyone
-    Then the edit target is "everyone"
-    And the page uses the "default" view, which is "prebuilt"
+    Then the edit target is "Everyone"
+    And the page uses the "default" view, which is "Shared"
     And the page has 2 cells
 
   Scenario: Editing for a role, a widget's template is the role's choice; the shared page keeps its own
@@ -303,7 +303,7 @@ Feature: Roles — one page, different for an admin and for everybody else
     And the server has had time to answer
     When I sign in as "admin"
     And the server has had time to answer
-    Then the edit target is "role: admin"
+    Then the edit target is "Role: admin"
     And the user overlay is available and off
     When I edit the page
     And I edit the cell "echo-counter"
@@ -315,19 +315,19 @@ Feature: Roles — one page, different for an admin and for everybody else
     # A QA, whose edits are their own view, sees the rewired widget too: the template is everyone's.
     When I sign in as "qa"
     And the server has had time to answer
-    Then the edit target is "me"
+    Then the edit target is "Only me"
     And the state editor "views" contains '"value": "app.settings.note"'
 
   Scenario: An admin seeing the admin's view with the overlay on edits it as their own copy — the shared page and the role's view untouched
     Given I open the "settings" page
     And the server has had time to answer
     When I sign in as "admin"
-    Then the page uses the "admin" view, which is "role: admin"
+    Then the page uses the "admin" view, which is "Role: admin"
     When I enable the user overlay
     And I edit the page
     And I remove the cell "echo-permissions"
     And I save the page
-    Then the page uses the "my-own" view, which is "mine"
+    Then the page uses the "my-own" view, which is "Personal"
     And the page has 12 cells
     And the container "card-danger" holds the cells "button-reset-settings"
     When I choose the view "admin"

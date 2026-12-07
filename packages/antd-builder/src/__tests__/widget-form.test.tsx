@@ -55,7 +55,9 @@ describe("WidgetForm", () => {
 
   it("marks what is required and describes what has a description", () => {
     render(<Harness />);
-    expect(screen.getByText(/input: value/).textContent).toContain("*");
+    // The data it reads, under its section: the port's name, marked as required.
+    expect(screen.getByText("Data it reads")).toBeTruthy();
+    expect(document.querySelector(`label[for="port-input-value"]`)?.textContent).toMatch(/^value \*/);
     expect(screen.getByText(/a number/)).toBeTruthy();
     expect(screen.getByText(/Shown above the number/)).toBeTruthy();
     expect(screen.getByText(/on changed:/).textContent).toContain("*");

@@ -13,9 +13,15 @@ import { useCallback, useMemo, useState, type FocusEvent, type KeyboardEvent } f
 import type { AnyWidgetDefinition } from "@wirework/schema";
 import type { WidgetGroup } from "./use-widget-builder";
 
+/** A widget's name as a person reads it — the UI's words (antd-builder's `widgetTitle`); the type itself by default. */
+export type TitleOf = (type: string) => string;
+const typeItself: TitleOf = (type) => type;
+
 /** One palette card: a widget, plus the contract kind it implements. */
 export interface PaletteItem {
   type: string;
+  /** Its name as a person reads it (the builder's `titleOf`). */
+  title: string;
   description?: string | undefined;
   definition: AnyWidgetDefinition;
   kind: string;
@@ -37,7 +43,7 @@ export function usePalettePress(onSelect: (type: string) => void) {
   );
 }
 
-export function useWidgetSearch(groups: WidgetGroup[]) {
+export function useWidgetSearch(groups: WidgetGroup[], titleOf: TitleOf = typeItself) {
   const [query, setQuery] = useState("");
   /** The catalog is a PICKER: it opens with the search and closes after it. */
   const [focused, setFocused] = useState(false);
@@ -50,13 +56,13 @@ export function useWidgetSearch(groups: WidgetGroup[]) {
     if (needle === "") return groups;
     return groups.flatMap((group) => {
       const widgets = group.widgets.filter((widget) =>
-        [widget.type, widget.description ?? "", group.kind, group.label].some((text) =>
+        [widget.type, titleOf(widget.type), widget.description ?? "", group.kind, group.label].some((text) =>
           text.toLowerCase().includes(needle),
         ),
       );
       return widgets.length === 0 ? [] : [{ ...group, widgets }];
     });
-  }, [groups, query]);
+  }, [groups, query, titleOf]);
 
   /**
    * ONE list, kind-ordered: a card grid fills its rows whatever a kind's
@@ -68,13 +74,14 @@ export function useWidgetSearch(groups: WidgetGroup[]) {
       matching.flatMap((group) =>
         group.widgets.map((widget) => ({
           ...widget,
+          title: titleOf(widget.type),
           kind: group.kind,
           // "other" is no contract at all, and a kind the type already
           // spells out would only repeat itself.
           ...(group.kind === "other" || group.kind === widget.type ? {} : { kindTag: group.kind }),
         })),
       ),
-    [matching],
+    [matching, titleOf],
   );
 
   /** Suggestions are exactly what the cards below show. */
@@ -121,13 +128,22 @@ export function useWidgetSearch(groups: WidgetGroup[]) {
   }, [open, clear]);
 
   /**
-   * A widget was picked: browsing is over. The catalog stays while the
-   * picked card has the focus (it shows as pressed) and closes when the user
-   * moves on to the form — exactly like the search.
+   * A widget was picked: browsing and searching are over. The catalog stays while the picked card has the focus
+   * (it shows as pressed) and closes when the user moves on to the form — a query left behind would hold it open
+   * over the form.
    */
-  const picked = useCallback(() => setBrowsing(false), []);
+  const picked = useCallback(() => {
+    setBrowsing(false);
+    setQuery("");
+  }, []);
 
-  return { query, setQuery, options, items, total, open, focusProps, clear, toggleBrowsing, picked };
+  /** "Change": the whole list again, whatever was typed before — it OPENS, never closes, the catalog. */
+  const browse = useCallback(() => {
+    setQuery("");
+    setBrowsing(true);
+  }, []);
+
+  return { query, setQuery, options, items, total, open, focusProps, clear, toggleBrowsing, browse, picked };
 }
 
 export type WidgetSearch = ReturnType<typeof useWidgetSearch>;

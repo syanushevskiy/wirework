@@ -25,7 +25,7 @@ Feature: Pages as code — the whole page as a file
     Given I open the "settings" page
     And the server has had time to answer
     When I save the view as "mine-only"
-    Then the page uses the "mine-only" view, which is "mine"
+    Then the page uses the "mine-only" view, which is "Personal"
     When I export the page
     Then the exported page JSON contains '"kind": "wirework-page"'
     And the exported page JSON contains '"page": "settings"'
@@ -107,7 +107,7 @@ Feature: Pages as code — the whole page as a file
     And I see a widget "antd-input"
     When I edit for the role "admin"
     Then the page has 2 cells
-    And the page uses the "admin" view, which is "role: admin"
+    And the page uses the "admin" view, which is "Role: admin"
     And I see a widget "antd-echo"
 
   Scenario: A page file is somebody else's — one of another page, or one that writes more than a page, is refused

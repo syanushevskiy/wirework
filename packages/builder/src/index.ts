@@ -51,8 +51,8 @@ export type { PageEditingInput, SaveOutcome, TemplateChoice } from "./use-page-e
 
 export { useLayoutNavigation } from "./use-layout-navigation";
 export type { LayoutNavigation, LayoutNavigationInput } from "./use-layout-navigation";
-export { roleNameProblem, usePageToolbar } from "./use-page-toolbar";
-export type { LayoutCrumb, PageToolbarInput, PageToolbarState } from "./use-page-toolbar";
+export { audienceOf, roleNameProblem, usePageToolbar } from "./use-page-toolbar";
+export type { Audience, AudienceOption, LayoutCrumb, PageToolbarInput, PageToolbarState } from "./use-page-toolbar";
 
 export {
   PAGE_VIEW_FILE_KIND,
@@ -66,7 +66,7 @@ export {
 } from "./page-views";
 export type { PageViewChoice, PageViewFile, PageViewKind, ViewFileDoor } from "./page-views";
 export { usePageViews } from "./use-page-views";
-export type { PageViewPanel, PageViewPanelKind, PageViewsInput, PageViewsState } from "./use-page-views";
+export type { PageViewDone, PageViewPanel, PageViewPanelKind, PageViewsInput, PageViewsState } from "./use-page-views";
 
 export { downloadTextFile, usePageExport } from "./use-page-export";
 export type { PageExportInput, PageExportPanel, PageExportState } from "./use-page-export";
@@ -75,7 +75,7 @@ export { usePageImport } from "./use-page-import";
 export type { PageImportHookInput, PageImportPanel, PageImportState, PageImportSummary } from "./use-page-import";
 
 export { useWidgetForm } from "./use-widget-form";
-export type { WidgetFormInput, WidgetFormState } from "./use-widget-form";
+export type { FormGap, WidgetFormInput, WidgetFormState } from "./use-widget-form";
 export { EMPTY_FORM, templateOf, valuesFromViewModel } from "./form-drafts";
 export type {
   Choice,
@@ -109,7 +109,7 @@ export { useWidgetBuilder } from "./use-widget-builder";
 export type { WidgetBuilderInput, WidgetGroup } from "./use-widget-builder";
 
 export { usePalettePress, useWidgetSearch } from "./use-widget-palette";
-export type { PaletteItem, WidgetSearch } from "./use-widget-palette";
+export type { PaletteItem, TitleOf, WidgetSearch } from "./use-widget-palette";
 
 export { useWidgetEditor } from "./use-widget-editor";
 export type { EditableCell, WidgetEditorInput } from "./use-widget-editor";

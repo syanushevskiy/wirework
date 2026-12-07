@@ -135,76 +135,206 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* ---- page toolbar ---- */
-
-.ww-builder-toolbar {
-  margin-bottom: 0.5rem;
-}
-
-.ww-builder-toolbar-target {
-  margin-left: auto;
-}
-
-/* The way back up from a layout inside a container: the page, then a crumb per container (doc/ADR/0009-containers.md). */
-.ww-builder-crumbs {
-  flex: 1 0 100%;
-}
-
-.ww-builder-crumb.ant-btn {
-  padding: 0;
-  height: auto;
-}
-
-/* ---- page views ---- */
-
-.ww-builder-views {
+/*
+ * ---- the customize bar (doc/ADR/0026-customization-ux.md) ----
+ *
+ * One card above the page: the view on the left, who it is for and Edit layout on the right, the banner of an
+ * open edit under them. Quiet labels, one primary button at a time — Edit layout, or Save in the banner.
+ */
+.ww-customize {
   display: grid;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  border-radius: 0.5rem;
+  background: var(--ant-color-bg-container, #ffffff);
 }
 
-/* ---- page export: the whole page as a file (doc/ADR/0011-pages-as-code.md) ---- */
-
-.ww-builder-export {
-  display: grid;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  justify-items: start;
+.ww-customize-row {
+  row-gap: 0.5rem;
 }
 
-.ww-builder-export > .ww-builder-view-panel {
-  justify-self: stretch;
+.ww-customize-spacer {
+  flex: 1 1 0;
 }
 
-/* Export and Import side by side (a host wraps the two): the buttons on one row, the open panel across under them. */
-.ww-builder-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+.ww-customize-label {
+  margin-inline-end: 0.5rem;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
 }
 
-.ww-builder-files > .ww-builder-export {
-  display: contents;
-}
-
-.ww-builder-files > .ww-builder-export > .ww-builder-view-panel {
-  order: 1;
-  flex: 1 0 100%;
-}
-
-.ww-builder-view-option {
+.ww-customize-views,
+.ww-customize-audience,
+.ww-customize-engine {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-/* The kind tag sits inside a select option: no trailing margin of its own. */
-.ww-builder-view-kind.ww-builder-view-kind {
+.ww-customize-views > .ww-customize-label,
+.ww-customize-audience > .ww-customize-label,
+.ww-customize-engine > .ww-customize-label {
   margin-inline-end: 0;
 }
 
-.ww-builder-view-field {
+.ww-customize-view-select.ww-customize-view-select {
+  min-width: 12rem;
+}
+
+.ww-customize-audience-select.ww-customize-audience-select {
+  min-width: 9rem;
+}
+
+.ww-customize-engine-select.ww-customize-engine-select {
+  min-width: 11rem;
+}
+
+/*
+ * Quiet text that still MEANS something — a hint, a count, a reason — is the theme's secondary colour (0.65 black,
+ * about 5.7:1 on white and 5:1 on the banner's blue), never antd's description grey (0.45), which falls under AA.
+ */
+.ww-customize-quiet {
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+.ww-customize-engine-name {
+  font-size: 0.85em;
+}
+
+.ww-customize-edit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ww-customize-lock {
+  font-size: 0.85em;
+}
+
+/* Said to a screen reader, not shown. */
+.ww-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ww-customize-kind.ww-customize-kind {
+  margin-inline-end: 0;
+}
+
+/* An option of the view list: the name, its kind at the right. */
+.ww-customize-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* An option of the audience list: the name over a line that says what choosing it means. */
+.ww-customize-option-block {
+  display: grid;
+  max-width: 18rem;
+  white-space: normal;
+}
+
+.ww-customize-hint {
+  font-size: 0.85em;
+  line-height: 1.35;
+}
+
+/* A menu action: its words, and — when it cannot be used — why, in a quieter line under them. */
+.ww-customize-action {
+  display: grid;
+  max-width: 20rem;
+  white-space: normal;
+}
+
+/* A locked action's reason keeps a readable colour inside the faded, disabled item. */
+.ww-customize-action-reason {
+  font-size: 0.85em;
+  line-height: 1.35;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+.ww-customize-popup-divider.ww-customize-popup-divider {
+  margin: 0.25rem 0;
+}
+
+.ww-customize-add-role {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+
+/* The way back up from a layout inside a container: the page, then a crumb per container (doc/ADR/0009-containers.md). */
+.ww-customize-crumb.ant-btn {
+  padding: 0;
+  height: auto;
+}
+
+/* While the layout is edited: a band in the theme's accent, Save and Discard at its end. */
+.ww-customize-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ant-color-primary-border, #91caff);
+  border-radius: 0.5rem;
+  background: var(--ant-color-primary-bg, #e6f4ff);
+}
+
+.ww-customize-banner-icon {
+  color: var(--ant-color-primary, #1677ff);
+}
+
+.ww-customize-banner-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* The count of unsaved changes is the banner's news: full text colour. */
+.ww-customize-banner-count {
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+}
+
+.ww-customize-banner-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+/* "Saving keeps your changes as a new view of its own": a line of its own under the rest. */
+.ww-customize-banner-note {
+  flex: 1 0 100%;
+  font-size: 0.85em;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+}
+
+.ww-customize-banner:focus-visible {
+  outline: 2px solid var(--ant-color-primary, #1677ff);
+  outline-offset: 2px;
+}
+
+/* A dialog's body: its parts one under another. */
+.ww-customize-dialog {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ww-customize-dialog .ant-typography {
+  margin-bottom: 0;
+}
+
+.ww-customize-field {
   display: grid;
   gap: 0.25rem;
 }
@@ -238,9 +368,68 @@
 }
 
 /* The one line under a card's name: 10px at the browser's 16px default, scaling with it. */
-.ww-builder-palette-description.ww-builder-palette-description {
-  font-size: 0.625rem;
+/* A card: the name in plain words first, the developer's type quieter under it, what it does at the readable size. */
+.ww-builder-palette-title {
+  font-size: 0.875rem;
+}
+
+.ww-builder-palette-type.ww-builder-palette-type {
+  font-size: 0.75rem;
+}
+
+.ww-builder-palette-description {
+  font-size: 0.75rem;
   line-height: 1.4;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+/* ---- add a widget (doc/ADR/0026-customization-ux.md "Adding a widget") ---- */
+
+.ww-add-step {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* The card's title and the steps' are headings — quiet-sized ones. */
+.ww-add-title.ww-add-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ww-add-step-title.ww-add-step-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.ww-add-chosen-text {
+  flex: 1 1 14rem;
+}
+
+.ww-add-chosen-icon {
+  color: var(--ant-color-success, #52c41a);
+}
+
+/* A confirmation toast only tells: the pointer passes through it to what is under it (`TOAST` in widget-words.ts). */
+.ant-message .ant-message-notice-wrapper:has(.ww-toast),
+.ant-message .ant-message-notice-wrapper .ww-toast,
+.ant-message .ant-message-notice-wrapper:has(.ww-toast) * {
+  pointer-events: none;
+}
+
+/* Quiet words that still mean something: the theme's secondary colour, readable on white. */
+.ww-add-quiet {
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+/* The foot of the card: what is still needed, then Add. A line above it says the form is over. */
+.ww-add-footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ant-color-split, rgba(5, 5, 5, 0.06));
+}
+
+/* Each section of the form a block of its own, a little apart from the next. */
+.ww-form-section {
+  padding-top: 0.25rem;
 }
 
 /* ---- widget form ---- */

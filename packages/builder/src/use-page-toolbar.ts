@@ -22,6 +22,25 @@ export function roleNameProblem(name: string, known: readonly string[]): string 
   return undefined;
 }
 
+/**
+ * WHO THE PAGE IS CUSTOMIZED FOR — one choice in place of the overlay switch and the role choice (doc/ADR/0026):
+ * `me` (the user's own overlay), `everyone` (the shared page) or a role. The value of a role is `role:<name>`.
+ */
+export type Audience = "me" | "everyone" | `role:${string}`;
+
+export interface AudienceOption {
+  value: Audience;
+  kind: "me" | "everyone" | "role";
+  /** The role, for a role's option. */
+  role?: string;
+  /** Why it cannot be chosen now: the overlay's lock, for `me`. */
+  lock?: OverlayLock;
+}
+
+/** The audience the edit target is. */
+export const audienceOf = (target: EditTarget): Audience =>
+  target === "user" ? "me" : target === "base" ? "everyone" : `role:${target.role}`;
+
 /** One step of the breadcrumb from the page down to the layout shown: the page, then a container per step. */
 export interface LayoutCrumb {
   label: string;
@@ -109,9 +128,35 @@ export function usePageToolbar({
           at: step.at,
         }))),
   ];
+  // The role edited for is always on offer — also one the host no longer lists: the list shows what is chosen.
+  const chosenRole = roleOf(target);
+  const roleOptions =
+    onSelectRole === undefined
+      ? []
+      : chosenRole === undefined || known.includes(chosenRole)
+        ? known
+        : [...known, chosenRole];
+  const audienceOptions: AudienceOption[] = [
+    { value: "me", kind: "me", ...(overlayLock === undefined ? {} : { lock: overlayLock }) },
+    { value: "everyone", kind: "everyone" },
+    ...roleOptions.map((role): AudienceOption => ({ value: `role:${role}`, kind: "role", role })),
+  ];
+  /** Choose the audience: the overlay on for me; off, and no role, for everyone; the role's for a role. */
+  const chooseAudience = (value: Audience) => {
+    const option = audienceOptions.find((candidate) => candidate.value === value);
+    if (option === undefined || option.lock !== undefined) return;
+    if (option.kind === "me") onToggleOverlay(true);
+    else if (option.kind === "role") onSelectRole?.(option.role);
+    else {
+      onSelectRole?.(undefined);
+      onToggleOverlay(false);
+    }
+  };
   return {
     crumbs,
     goTo: onGoTo,
+    /** Who the page is customized for: the one choice a person makes, in place of the overlay and the role (ADR-0026). */
+    audience: { value: audienceOf(target), options: audienceOptions, choose: chooseAudience },
     /** The engine is still a free choice: the names to offer and the one chosen so far. Absent once locked. */
     engineChoice: engineLock === undefined ? { engines, chosen: engine } : undefined,
     engine,

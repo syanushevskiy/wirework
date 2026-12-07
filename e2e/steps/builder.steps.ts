@@ -10,6 +10,7 @@ import {
   settingFieldId,
 } from "@wirework/antd-builder/ids";
 import { chooseOption, dropdown, isSelect, option } from "../support/antd";
+import { AUDIENCE } from "../support/customize";
 import { cell, live } from "../support/page";
 
 const { When, Then } = createBdd();
@@ -202,12 +203,61 @@ Then("the add widget button is enabled", async ({ page }) => {
 
 Then("adding widgets waits for the page edit to end", async ({ page }) => {
   await expect(page.getByTestId("add-widget")).toBeDisabled();
-  await expect(page.getByTestId("add-widget-locked")).toContainText("page edit");
+  await expect(page.getByTestId("add-widget-locked")).toContainText("the layout you are editing");
+  // The lock is the button's description: a screen reader reaching the disabled button hears why.
+  const described = await page.getByTestId("add-widget").getAttribute("aria-describedby");
+  await expect(page.getByTestId("add-widget-locked")).toHaveAttribute("id", described ?? "(none)");
 });
 
+/** Customizing for "Only me": a new widget goes on the shared page — the lock says to choose "Everyone". */
 Then("adding widgets waits for the user overlay to be turned off", async ({ page }) => {
   await expect(page.getByTestId("add-widget")).toBeDisabled();
-  await expect(page.getByTestId("add-widget-locked")).toContainText("turn the user overlay off");
+  await expect(page.getByTestId("add-widget-locked")).toContainText("Choose “Everyone” under Customizing for");
+});
+
+/** Add cannot be pressed, and says what is still needed — in words. */
+Then("adding the widget still needs {string}", async ({ page }, gap: string) => {
+  await expect(page.getByTestId("add-widget")).toBeDisabled();
+  await expect(page.getByTestId("add-widget-missing")).toContainText(gap);
+});
+
+Then("adding a widget first needs one to be chosen", async ({ page }) => {
+  await expect(page.getByTestId("add-widget")).toBeDisabled();
+  await expect(page.getByTestId("add-widget-missing")).toHaveText("Choose a widget first.");
+});
+
+/** The widget chosen, as a card in step 2: its name in plain words, and its type. */
+Then("the chosen widget is {string}, {string}", async ({ page }, title: string, type: string) => {
+  const chosen = page.getByTestId("widget-selected");
+  await expect(chosen).toHaveAttribute("data-widget", type);
+  await expect(chosen).toContainText(title);
+});
+
+/** A card of the catalog names its widget in plain words. */
+Then("the catalog names {string} {string}", async ({ page }, type: string, title: string) => {
+  await expect(widgetCard(page, type)).toHaveAttribute("aria-label", `${title} — ${type}`);
+  // …and SHOWS it: the name in plain words is the card's own visible text, not only its accessible name.
+  await expect(widgetCard(page, type).getByText(title, { exact: true })).toBeVisible();
+});
+
+Then("the widget catalog is open", async ({ page }) => {
+  await expect(page.getByTestId("widget-palette")).toHaveAttribute("data-state", "open");
+  await expect(page.getByTestId("widget-card").first()).toBeVisible();
+});
+
+/** The widget editor's Save cannot be pressed, and says what is still needed. */
+Then("saving the widget still needs {string}", async ({ page }, gap: string) => {
+  await expect(page.getByTestId("widget-save")).toBeDisabled();
+  await expect(page.getByTestId("widget-save-missing")).toContainText(gap);
+});
+
+When("I change the chosen widget", async ({ page }) => {
+  await page.getByTestId("widget-change").click();
+  await expect(page.getByTestId("widget-palette")).toHaveAttribute("data-state", "open");
+});
+
+Then("a toast says {string}", async ({ page }, text: string) => {
+  await expect(page.locator(".ant-message").getByText(text)).toBeVisible();
 });
 
 /* ------------------------------ settings ------------------------------ */
@@ -554,8 +604,9 @@ Then("the cell {string} shows the problem {string}", async ({ page }, id: string
 
 /* --------------------------- editing / target --------------------------- */
 
+/** Who the page is customized for, as the bar says it: "Only me", "Everyone", "Role: admin". */
 Then("the edit target is {string}", async ({ page }, target: string) => {
-  await expect(page.getByTestId("edit-target")).toHaveText(`edits → ${target}`);
+  await expect(page.getByTestId(AUDIENCE)).toHaveText(target);
 });
 
 When("I edit the cell {string}", async ({ page }, id: string) => {

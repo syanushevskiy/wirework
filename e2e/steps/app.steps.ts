@@ -2,6 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import { requests, type Console } from "../support/console";
+import { audienceOption, chooseAudience, closeDropdown } from "../support/customize";
 import { menuItem } from "../support/menu";
 import { live, PAGE_PATHS } from "../support/page";
 import { applyEditor, configurationEditor, editStateJson, stateJson } from "../support/state";
@@ -108,25 +109,34 @@ async function signedIn(page: Page): Promise<void> {
   if ((await signIn.count()) > 0) await expect(signIn).not.toHaveAttribute("data-person", "");
 }
 
+/**
+ * The user's own overlay OFF: the page is customized for "Everyone" — the shared page (doc/ADR/0026: one choice,
+ * "Customizing for", in place of the overlay switch and the role).
+ */
 When("I disable the user overlay", async ({ page }) => {
   await signedIn(page);
-  await page.getByTestId("toggle-user-overlay").uncheck();
+  await chooseAudience(page, "Everyone");
 });
 
 When("I enable the user overlay", async ({ page }) => {
   await signedIn(page);
-  await page.getByTestId("toggle-user-overlay").check();
+  await chooseAudience(page, "Only me");
 });
 
-/** Nothing to personalise yet: the toggle is there, but off and out of reach. */
+/** Nothing to personalise yet: "Only me" is offered, out of reach, and says why; the page is everyone's. */
 Then("the user overlay is not available", async ({ page }) => {
-  await expect(page.getByTestId("toggle-user-overlay")).toBeDisabled();
-  await expect(page.getByTestId("toggle-user-overlay")).not.toBeChecked();
+  await expect(page.getByTestId("edit-target")).not.toHaveAttribute("data-audience", "me");
+  const me = await audienceOption(page, "Only me");
+  await expect(me).toHaveAttribute("aria-disabled", "true");
+  await expect(me).toContainText("Add a widget first");
+  await closeDropdown(page);
 });
 
 Then("the user overlay is available and off", async ({ page }) => {
-  await expect(page.getByTestId("toggle-user-overlay")).toBeEnabled();
-  await expect(page.getByTestId("toggle-user-overlay")).not.toBeChecked();
+  await expect(page.getByTestId("edit-target")).not.toHaveAttribute("data-audience", "me");
+  const me = await audienceOption(page, "Only me");
+  await expect(me).not.toHaveAttribute("aria-disabled", "true");
+  await closeDropdown(page);
 });
 
 Then("the page can be edited", async ({ page }) => {

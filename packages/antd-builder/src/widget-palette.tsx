@@ -7,7 +7,7 @@
  * contract kind, the type and the description, flowing into as many
  * columns as the panel is wide.
  */
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { AutoComplete, Button, Card, Flex, Tag, Typography } from "antd";
 import { WidgetPreview } from "@wirework/react";
 import { usePalettePress, type WidgetSearch } from "@wirework/builder";
@@ -23,6 +23,7 @@ export interface WidgetPaletteProps {
 
 export function WidgetPalette({ search, selected, onSelect, action }: WidgetPaletteProps) {
   const press = usePalettePress(onSelect);
+  const baseId = useId();
   const { query, setQuery, options, items, total, open, focusProps, toggleBrowsing } = search;
 
   return (
@@ -38,7 +39,7 @@ export function WidgetPalette({ search, selected, onSelect, action }: WidgetPale
           data-testid="widget-search"
           className="ww-builder-palette-search"
           aria-label="Search widgets"
-          placeholder="search widgets…"
+          placeholder="Search widgets — a name, a kind, what it does…"
           size="small"
           allowClear
           value={query}
@@ -66,7 +67,7 @@ export function WidgetPalette({ search, selected, onSelect, action }: WidgetPale
         </Typography.Text>
       ) : (
         <div className="ww-builder-palette-cards" id="widget-catalog">
-          {items.map(({ type, description, definition, kind, kindTag }) => (
+          {items.map(({ type, title, description, definition, kind, kindTag }) => (
             <Card
               key={type}
               size="small"
@@ -78,6 +79,10 @@ export function WidgetPalette({ search, selected, onSelect, action }: WidgetPale
               role="button"
               tabIndex={0}
               aria-pressed={selected === type}
+              // Its name in plain words, and the type a developer searches for: "Label — antd-label"; what it does
+              // stays its description, which tells two widgets apart.
+              aria-label={`${title} — ${type}`}
+              {...(description ? { "aria-describedby": `${baseId}-${type}` } : {})}
               {...press(type)}
             >
               <Flex vertical gap={4} align="start">
@@ -85,23 +90,27 @@ export function WidgetPalette({ search, selected, onSelect, action }: WidgetPale
                     small widget fills it instead of sitting in a corner,
                     and a big one shows its top-left part. */}
                 <WidgetPreview definition={definition} width={120} height={55} scale={0.6} />
+                {/* Its name in plain words; the type a developer names it by, quieter, under it. */}
+                <strong className="ww-builder-palette-title">{title}</strong>
                 <Flex gap={4} wrap align="center">
-                  <Typography.Text code>{type}</Typography.Text>
+                  <Typography.Text code className="ww-builder-palette-type">
+                    {type}
+                  </Typography.Text>
                   {/* The contract this widget implements — unless the
                       widget's own name already says it. */}
                   {kindTag ? <Tag>{kindTag}</Tag> : null}
                 </Flex>
                 {description ? (
-                  <Typography.Text type="secondary" className="ww-builder-palette-description">
+                  <span id={`${baseId}-${type}`} className="ww-builder-palette-description">
                     {description}
-                  </Typography.Text>
+                  </span>
                 ) : null}
               </Flex>
             </Card>
           ))}
         </div>
       )}
-      {open ? <Typography.Text type="secondary">Previews show sample data.</Typography.Text> : null}
+      {open ? <span className="ww-add-quiet">Previews show sample data. Pick one to set it up.</span> : null}
     </div>
   );
 }

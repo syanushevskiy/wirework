@@ -1,7 +1,8 @@
 # @wirework/antd-builder
 
-The Wirework page builder as Ant Design components: the page toolbar, the
-page's views, a palette of live widget previews, the shared widget form
+The Wirework page builder as Ant Design components: the customize bar (the
+page's views, who it is customized for, Edit layout and the page as a
+file), a palette of live widget previews, the shared widget form
 (input ports, settings, per event the write-back it does by default and
 its list of reactions, each with the chosen action's parameters, and the
 "Show when" rows of the condition under which the widget shows), and a
@@ -9,41 +10,47 @@ panel that edits a placed widget. Render-only throughout — every piece of
 state comes from `@wirework/builder`'s hooks, which this package is the
 reference implementation of.
 
-Peers: `react`, `antd`. Depends on `@wirework/builder`, `@wirework/react`,
-`@wirework/engine`, `@wirework/schema`.
+Peers: `react`, `antd`, `@ant-design/icons`. Depends on `@wirework/builder`,
+`@wirework/react`, `@wirework/engine`, `@wirework/schema`.
 
 ```ts
 import "@wirework/antd-builder/styles.css"; // after antd's reset and @wirework/react/styles.css
-import { PageToolbar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
+import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
 ```
 
-- `PageToolbar` takes what `usePageToolbar` returns (`toolbar`) and,
-  optionally, `texts` — the words for the lock codes and the edit targets
-  (`DEFAULT_PAGE_TOOLBAR_TEXTS` is English: edits go to "everyone", "me"
-  or "role: {role}"). With roles to edit for (doc/ADR/0012-roles.md) it
-  shows the choice "for everyone / a role" (`edit-role`).
-- `PageViews` takes what `usePageViews` returns (`views`) and, optionally,
-  `texts` (`DEFAULT_PAGE_VIEW_TEXTS`): the page's views in one list grouped
-  into _prebuilt_, the held roles' (_role: admin_) and _mine_, the shown one
-  chosen, and Save as / Rename / Delete / Share / Import, with a panel under
-  the row for the name or the JSON (`viewProblemText` says a refusal in
-  words).
-- `PageExport` takes what `usePageExport` returns (`export`) and, optionally,
-  `texts` (`DEFAULT_PAGE_EXPORT_TEXTS`): the button "Export page…" and a
-  panel with the whole shared page as JSON, read-only, Close and "Download
-  `<page>.page.json`" (doc/ADR/0011-pages-as-code.md).
-- `PageImport` takes what `usePageImport` returns (`import`) and,
-  optionally, `texts` (`DEFAULT_PAGE_IMPORT_TEXTS`): the button "Import
-  page…" and a panel with a field for the page file (pasted, or read from
-  "Choose a file…"), what the file holds or why it is refused, Close and
-  Import. Wrap `PageExport` and `PageImport` in an element with the class
-  `ww-builder-files` to have the two buttons on one row, the open panel
-  across under them.
+- `CustomizeBar` (doc/ADR/0026-customization-ux.md) takes what
+  `usePageToolbar` returns (`toolbar`) and, optionally, what `usePageViews`
+  (`views`), `usePageExport` (`exporting`) and `usePageImport`
+  (`importing`) return, and `texts` over `DEFAULT_CUSTOMIZE_TEXTS`. One bar
+  above the page: **View** — the list grouped into Shared, role and Personal
+  views with their kinds as chips, and an **Actions** menu (Save as a new
+  view, Rename, Share as a file, Import a view, Delete view, each locked one
+  saying why under its name) —; **Customizing for** — Only me, Everyone or a
+  role, each with a line saying what it means, and "Add a role…" at its
+  foot —; the layout engine; **Edit layout**; and a **⋯** menu with the page
+  as a file (export, import). While editing, a banner under it says what is
+  edited, for whom and how many changes are unsaved, with Discard and Save.
+  Every action asks in a dialog, every success is a toast, and nothing that
+  would throw changes away happens without asking.
+- `useDiscardGuard(toolbar, texts)` is that question on its own, for what
+  ends an edit from OUTSIDE the bar — a host's sign-in, its router leaving
+  the page: `guarded(action)` asks before running it while changes are
+  unsaved, `ask(discard, keep)` says which was answered, `holder` is
+  rendered once; while changes are unsaved the browser asks before the page
+  is reloaded or closed.
 - `WidgetBuilder` takes the registries, the store, the actions, the
   predicates a condition may pick (optional: the standard ones alone), the
   page name, `addLock` (why adding is not offered right now, or
   `undefined`), `lockTexts` (its words, `DEFAULT_ADD_LOCK_TEXTS` unless you
-  say otherwise) and `onAdd`.
+  say otherwise) and `onAdd`. One card, "Add a widget": **1 · Choose a
+  widget** (the catalog, each widget named in plain words), **2 · Set it
+  up** (the chosen widget as a card with Change, the form in sections), and
+  **Add to page** at the foot — while it cannot be pressed it says what is
+  still needed (`stillNeeded` / `gapText` word the form's `missing`, and the
+  line is Add's description); an added widget is a toast. `widgetTitle`
+  names a widget in plain words ("Infinite table") — exported with
+  `gapText` and `stillNeeded` for a host's own UI. `WidgetEditor` says what
+  Save still needs the same way (`widget-save-missing`).
 - `WidgetEditor` takes the cell, the store, the actions, the predicates,
   `bindingsLocked`, optionally `templates` (the builder's `TemplateChoice`:
   the cell's widget templates to pick from when editing for a role, shown
@@ -56,19 +63,26 @@ The edit session and where pages are saved are the host's — see
 ## The test-id contract
 
 These components expose `data-testid`s that a suite drives the builder
-through: `layout-toolbar`, `engine-select`, `engine`, `page-edit`,
-`page-save`, `page-cancel`, `page-mode`, `pending-changes`,
-`toggle-user-overlay`, `edit-role`, `edit-target`, `page-views`, `page-view-select` (with
-`data-kind`), `page-view-kind`, `view-save-as`, `view-rename`, `view-delete`,
-`view-share`, `view-import`, `page-view-panel` (with `data-panel`),
-`view-name`, `view-json`, `view-problem`, `view-apply`, `view-cancel`,
-`page-export`, `page-export-open`, `page-export-panel`, `page-export-json`,
-`page-export-download`, `page-export-close`, `page-import`,
-`page-import-open`, `page-import-panel`, `page-import-json`,
+through: `layout-toolbar` (with `data-mode`), `layout-crumbs`,
+`layout-crumb`, `engine-select`, `engine`, `page-edit`, `edit-lock-reason`
+(its reason when locked, the button's `aria-describedby`), `edit-banner`,
+`edit-banner-note`, `page-save`, `page-cancel`, `pending-changes`,
+`edit-target` (with `data-audience`), `edit-audience`, `audience-option`
+(with `data-audience`), `add-role`, `add-role-problem`, `page-views`, `page-view-select` (with
+`data-kind`), `page-view-kind`, `view-actions` and the actions in its menu
+`view-save-as`, `view-rename`, `view-share`, `view-import`, `view-delete`
+(a locked one's reason `<id>-reason`), `page-view-panel` (with
+`data-panel`), `view-name`, `view-audience`, `view-json`, `view-drop`,
+`view-copy`, `view-download`, `view-problem`, `view-apply`, `view-cancel`,
+`page-actions` and the actions in its menu `page-export-open`,
+`page-import-open` (each with `<id>-reason`), `page-export-panel`,
+`page-export-json`, `page-export-copy`, `page-export-download`,
+`page-export-close`, `page-import-panel`, `page-import-json`,
 `page-import-summary`, `page-import-problem`, `page-import-warnings`,
 `page-import-choose`, `page-import-apply`, `page-import-close`,
 `widget-builder`, `add-widget`,
-`add-widget-locked`, `widget-selected`, `widget-palette`, `widget-search`,
+`add-widget-locked`, `add-widget-missing`, `widget-selected` (with
+`data-widget`), `widget-change`, `widget-inputs`, `widget-palette`, `widget-search`,
 `widget-browse`, `widget-card`, `widget-editor`, `cell-template`, `widget-save`,
 `widget-cancel`, `bindings-locked`, `widget-conditions`,
 `widget-conditions-always`, `widget-condition` (with `data-index`), and per

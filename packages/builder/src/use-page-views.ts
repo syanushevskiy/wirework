@@ -59,6 +59,16 @@ export interface PageViewPanel {
   problem?: ViewProblem;
 }
 
+/**
+ * What the last action that SUCCEEDED did, for a host to confirm it ("View “tight” saved"): its kind, the view's
+ * name, and a number that grows with every success — the same action twice is two confirmations.
+ */
+export interface PageViewDone {
+  kind: "save-as" | "rename" | "import" | "delete";
+  name: string;
+  seq: number;
+}
+
 export interface PageViewsInput {
   /** THE write path (use-commit): every change of a view commits through it. */
   commit: Commit;
@@ -142,6 +152,11 @@ export function usePageViews({
 
   const [panel, setPanel] = useState<PageViewPanel | undefined>(undefined);
   const close = useCallback(() => setPanel(undefined), []);
+  const [done, setDone] = useState<PageViewDone | undefined>(undefined);
+  const succeeded = useCallback((kind: PageViewDone["kind"], name: string) => {
+    setPanel(undefined);
+    setDone((last) => ({ kind, name, seq: (last?.seq ?? 0) + 1 }));
+  }, []);
 
   /** Commit a change of the target's overlay — the user's own, or the role's entry. The locks above keep the shared page out. */
   const commitOverlay = useCallback(
@@ -213,7 +228,7 @@ export function usePageViews({
       const problem = templateNameProblem(name, taken);
       if (problem) return refuse(problem);
       commitOverlay((entry) => renameUserPageTemplate(entry, page, shown, name));
-      return close();
+      return succeeded("rename", name);
     }
     if (panel.kind === "save-as") {
       if (shownTemplate === undefined) return refuse({ kind: "no-view" });
@@ -221,7 +236,7 @@ export function usePageViews({
       if (problem) return refuse(problem);
       cancelEditing();
       commit(put(name, shownTemplate, shownCells));
-      return close();
+      return succeeded("save-as", name);
     }
     const parsed = parsePageViewFile(panel.text, layoutEngines, door);
     if ("problem" in parsed) return refuse(parsed.problem);
@@ -231,10 +246,11 @@ export function usePageViews({
     if (problem) return refuse(problem);
     cancelEditing();
     commit(put(imported, parsed.file.template));
-    return close();
+    return succeeded("import", imported);
   }, [
     panel,
     close,
+    succeeded,
     canManage,
     canRename,
     shown,
@@ -254,9 +270,9 @@ export function usePageViews({
   const remove = useCallback(() => {
     if (!canRemove || shown === undefined) return;
     cancelEditing();
-    setPanel(undefined);
     commitOverlay((entry) => removeUserPageTemplate(entry, page, shown));
-  }, [canRemove, shown, commitOverlay, page, cancelEditing]);
+    succeeded("delete", shown);
+  }, [canRemove, shown, commitOverlay, page, cancelEditing, succeeded]);
 
   return {
     views,
@@ -278,6 +294,10 @@ export function usePageViews({
     submit,
     remove,
     close,
+    /** The last action that succeeded, to confirm it to the user. */
+    done,
+    /** The page the views are of: a shared view's file is named after it. */
+    page,
   };
 }
 

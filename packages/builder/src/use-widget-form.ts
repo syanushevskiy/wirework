@@ -88,6 +88,15 @@ import {
   type TreeEdit,
 } from "./form-when";
 
+/**
+ * One thing the form still needs: a required SETTING, a named list's ENTRIES, a required INPUT, a REACTION a
+ * required event must have, an ACTION's parameters on an event, or an unfinished CONDITION (no name).
+ */
+export interface FormGap {
+  kind: "setting" | "items" | "input" | "reaction" | "action" | "condition";
+  name: string;
+}
+
 export interface WidgetFormInput {
   /** The widget the form is for — none while nothing is chosen. */
   definition: AnyWidgetDefinition | undefined;
@@ -386,31 +395,54 @@ export function useWidgetForm({
     [definition, store],
   );
 
-  const valid =
-    definition !== undefined &&
-    fields.every((field) => !field.required || field.value.trim() !== "") &&
-    events.every((event) => !event.required || event.reactions.some((reaction) => reaction.filled)) &&
-    // A chosen action must get what it asks for: required parameters, readable drafts.
-    events.every((event) =>
-      event.reactions.every(
-        (reaction) =>
-          reaction.kind !== "call" ||
-          reaction.call === "" ||
-          (reaction.argumentsError === undefined &&
-            reaction.params.every((param) => !param.error && !(param.required && isBlank(param.value)))),
+  /**
+   * WHAT IS STILL NEEDED before the widget can be added or saved — each gap by kind and name, for the UI to say in
+   * words ("Still needed: the setting “text”"), never only a disabled button.
+   */
+  const missing = useMemo<FormGap[]>(
+    () => [
+      // In the order the form shows them: a setting's own gap, or — a named list — its entries'.
+      ...settings.flatMap((setting): FormGap[] => {
+        // A named list keeps at least one entry, each with a label: the widget's schema asks for both.
+        if (setting.items !== undefined) {
+          return setting.items.length === 0 || setting.items.some((item) => item.label.trim() === "")
+            ? [{ kind: "items", name: setting.name }]
+            : [];
+        }
+        return setting.required && isBlank(settingValues[setting.name])
+          ? [{ kind: "setting", name: setting.name }]
+          : [];
+      }),
+      ...fields.flatMap((field): FormGap[] =>
+        field.required && field.value.trim() === "" ? [{ kind: "input", name: field.name }] : [],
       ),
-    ) &&
-    settings.every((setting) => !setting.required || !isBlank(settingValues[setting.name])) &&
-    // A named list keeps at least one entry, each with a label: the widget's schema asks for both.
-    settings.every(
-      (setting) =>
-        setting.items === undefined ||
-        (setting.items.length > 0 && setting.items.every((item) => item.label.trim() !== "")),
-    ) &&
-    // A condition row either saves something or is blank; one with only a path, only a check, a refused value or unreadable words is unfinished.
-    conditions.every(
-      (condition) => condition.saves !== undefined || (condition.path.trim() === "" && condition.is === ""),
-    );
+      ...events.flatMap((event): FormGap[] =>
+        event.required && !event.reactions.some((reaction) => reaction.filled)
+          ? [{ kind: "reaction", name: event.name }]
+          : [],
+      ),
+      // A chosen action must get what it asks for: required parameters, readable drafts.
+      ...events.flatMap((event): FormGap[] =>
+        event.reactions.some(
+          (reaction) =>
+            reaction.kind === "call" &&
+            reaction.call !== "" &&
+            (reaction.argumentsError !== undefined ||
+              reaction.params.some((param) => param.error !== undefined || (param.required && isBlank(param.value)))),
+        )
+          ? [{ kind: "action", name: event.name }]
+          : [],
+      ),
+      // A condition row either saves something or is blank; one with only a path, only a check, a refused value or unreadable words is unfinished.
+      ...(conditions.every(
+        (condition) => condition.saves !== undefined || (condition.path.trim() === "" && condition.is === ""),
+      )
+        ? []
+        : [{ kind: "condition" as const, name: "" }]),
+    ],
+    [settings, settingValues, fields, events, conditions],
+  );
+  const valid = definition !== undefined && missing.length === 0;
 
   /** Drafts -> bindings + settings. Blank rows and settings are omitted so defaults apply. */
   const collect = useCallback((): { bindings: WidgetBindings; settings: WidgetSettings } => {
@@ -493,6 +525,8 @@ export function useWidgetForm({
     editConstructor,
     conditionPaths,
     suggestionsFor,
+    /** What is still needed, by kind and name — empty when the widget is complete. */
+    missing,
     valid,
     collect,
     reset,

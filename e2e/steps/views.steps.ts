@@ -6,13 +6,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
-import { chooseOption, closeDropdown, confirmButton, dropdown, option } from "../support/antd";
+import { chooseOption, closeDropdown, dropdown, option } from "../support/antd";
+import { discardingChanges, keepPage, keptPage, lockedAction, pageAction, viewAction } from "../support/customize";
 
 const { Given, When, Then } = createBdd();
 
 /* ------------- views saved under another data format (doc/ADR/0017-versioning-and-upgrades.md) ------------- */
 
-/** What the server "has stored" as the user's views, put there before the application starts (demo/pages.ts). */
+/** What the server "has stored" as the user's views, put there before the application starts (host/app-state.ts). */
 const savedViews = (page: Page, document: unknown) =>
   page.addInitScript((saved) => {
     (window as Window & { wireworkSavedViews?: unknown }).wireworkSavedViews = saved;
@@ -32,20 +33,25 @@ Then("the page says my own views were not applied: {string}", async ({ page }, r
   await expect(page.getByTestId("overlay-ignored")).toContainText(reason);
 });
 
+/** Locked, and saying why IN SIGHT beside the button — the text a screen reader reads as its description. */
 Then("the page cannot be edited because {string}", async ({ page }, reason: string) => {
-  await expect(page.getByTestId("page-edit")).toBeDisabled();
-  await expect(page.getByTestId("page-edit")).toHaveAttribute("title", new RegExp(reason));
+  const edit = page.getByTestId("page-edit");
+  await expect(edit).toBeDisabled();
+  await expect(page.getByTestId("edit-lock-reason")).toBeVisible();
+  await expect(page.getByTestId("edit-lock-reason")).toHaveText(new RegExp(reason));
+  const described = await edit.getAttribute("aria-describedby");
+  await expect(page.getByTestId("edit-lock-reason")).toHaveAttribute("id", described ?? "(no aria-describedby)");
 });
 
 /** The choice is made in the list; whether the page follows is for the next step to say. */
 When("I try to choose the view {string}", async ({ page }, name: string) => {
-  await chooseOption(page, "page-view-select", name);
+  await discardingChanges(page, () => chooseOption(page, "page-view-select", name));
 });
 
 /* ------------------------------- the list ------------------------------- */
 
 When("I choose the view {string}", async ({ page }, name: string) => {
-  await chooseOption(page, "page-view-select", name);
+  await discardingChanges(page, () => chooseOption(page, "page-view-select", name));
   await expect(page.getByTestId("page")).toHaveAttribute("data-view", name);
 });
 
@@ -70,43 +76,78 @@ Then("the page uses the {string} view, which is {string}", async ({ page }, name
   await expect(page.getByTestId("page-view-kind")).toHaveText(kind);
 });
 
+/** The list is out of reach, and says why: the page is everyone's, and shows its default. */
 Then("no view can be chosen", async ({ page }) => {
   await expect(page.getByTestId("page-view-select")).toHaveClass(/disabled/);
+  await expect(page.locator('[data-testid="page-views"] [data-reason]')).toHaveAttribute(
+    "data-reason",
+    /customizing for everyone/,
+  );
 });
 
 Then("views cannot be saved", async ({ page }) => {
-  await expect(page.getByTestId("view-save-as")).toBeDisabled();
-  await expect(page.getByTestId("view-import")).toBeDisabled();
+  await lockedAction(page, "view-actions", "view-save-as", /permissions/);
+  await lockedAction(page, "view-actions", "view-import", /permissions/);
 });
 
-/* ------------------------------- the panel ------------------------------- */
+/* ------------------------------- the dialog ------------------------------- */
 
-/** Type the name and press the panel's button; a refusal leaves the panel open (see "the view panel says"). */
+/** Type the name and press the dialog's button; a refusal leaves it open (see "the view panel says"). */
 async function nameAndApply(page: Page, name: string) {
   await page.getByTestId("view-name").fill(name);
   await page.getByTestId("view-apply").click();
 }
 
+/** What a view action opened: its dialog, of its kind. */
+const dialogOf = (page: Page, kind: string) =>
+  expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", kind);
+
+/**
+ * Open the view dialog of this kind — or, when it is OPEN already (a name was refused, and the dialog said why),
+ * go on in it, as a person retypes in the field in front of them. A dialog of another kind is cancelled first.
+ */
+async function viewDialog(page: Page, kind: string, action: string): Promise<void> {
+  const open = page.getByTestId("page-view-panel");
+  if ((await open.count()) > 0) {
+    if ((await open.getAttribute("data-panel")) === kind) return;
+    await page.keyboard.press("Escape");
+    await expect(open).toHaveCount(0);
+  }
+  await viewAction(page, action);
+  await dialogOf(page, kind);
+}
+
+/** Done: the dialog closes, and a toast says what was done. */
+const confirmed = async (page: Page, text: string) => {
+  await expect(page.getByTestId("page-view-panel")).toHaveCount(0);
+  await expect(page.locator(".ant-message").getByText(text)).toBeVisible();
+};
+
 When("I save the view as {string}", async ({ page }, name: string) => {
-  await page.getByTestId("view-save-as").click();
-  await expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", "save-as");
+  await viewDialog(page, "save-as", "view-save-as");
   await nameAndApply(page, name);
 });
 
 When("I rename the view to {string}", async ({ page }, name: string) => {
-  await page.getByTestId("view-rename").click();
-  await expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", "rename");
+  await viewDialog(page, "rename", "view-rename");
   await nameAndApply(page, name);
 });
 
+/** Delete asks first, naming the view; the step confirms, and a toast says it is gone. */
 When("I delete the view", async ({ page }) => {
-  await page.getByTestId("view-delete").click();
-  await confirmButton(page, "Delete view").click();
+  await viewAction(page, "view-delete");
+  const dialog = page.getByRole("dialog").filter({ hasText: "Delete the view" });
+  await expect(dialog).toContainText("cannot be undone");
+  await dialog.getByRole("button", { name: "Delete view" }).click();
+  await expect(page.locator(".ant-message").getByText(/^Deleted the view/)).toBeVisible();
 });
 
 When("I share the view", async ({ page }) => {
-  await page.getByTestId("view-share").click();
-  await expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", "share");
+  await viewDialog(page, "share", "view-share");
+});
+
+Then("a toast confirms {string}", async ({ page }, text: string) => {
+  await confirmed(page, text);
 });
 
 const literally = (fragment: string) => new RegExp(fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -122,16 +163,14 @@ Then("the shared view JSON does not contain {string}", async ({ page }, fragment
 
 /** Paste a view file (the step's doc string) and import it under the file's own name. */
 When("I import the view:", async ({ page }, json: string) => {
-  await page.getByTestId("view-import").click();
-  await expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", "import");
+  await viewDialog(page, "import", "view-import");
   await page.getByTestId("view-json").fill(json);
   await page.getByTestId("view-apply").click();
 });
 
 /** The same, under a name of my own. */
 When("I import the view as {string}:", async ({ page }, name: string, json: string) => {
-  await page.getByTestId("view-import").click();
-  await expect(page.getByTestId("page-view-panel")).toHaveAttribute("data-panel", "import");
+  await viewDialog(page, "import", "view-import");
   await page.getByTestId("view-json").fill(json);
   await nameAndApply(page, name);
 });
@@ -147,7 +186,7 @@ Then("the view panel is closed", async ({ page }) => {
 /* ------------------------------- export ------------------------------- */
 
 When("I export the page", async ({ page }) => {
-  await page.getByTestId("page-export-open").click();
+  await pageAction(page, "page-export-open");
   await expect(page.getByTestId("page-export-panel")).toBeVisible();
 });
 
@@ -196,22 +235,25 @@ Then("the export panel is closed", async ({ page }) => {
 
 /* ------------------------------- import ------------------------------- */
 
-/** The exported file as text, kept through the scenario: a fresh opening of a page is another admin's browser. */
-const kept = new WeakMap<Page, string>();
-
+/** Copied, as a person takes it away — and the dialog closed, as they would close it. */
 When("I keep the exported page", async ({ page }) => {
-  kept.set(page, await page.getByTestId("page-export-json").inputValue());
+  keepPage(page, await page.getByTestId("page-export-json").inputValue());
+  await page.getByTestId("page-export-close").click();
+  await expect(page.getByTestId("page-export-panel")).toHaveCount(0);
 });
 
 /** Paste a page file into the import panel; what the panel makes of it is for the next step to say. */
 async function pasteToImport(page: Page, text: string) {
-  await page.getByTestId("page-import-open").click();
+  // A file refused leaves the dialog open, saying why: the next one is pasted into it.
+  if ((await page.getByTestId("page-import-panel").count()) === 0) {
+    await discardingChanges(page, () => pageAction(page, "page-import-open"));
+  }
   await expect(page.getByTestId("page-import-panel")).toBeVisible();
   await page.getByTestId("page-import-json").fill(text);
 }
 
 When("I try to import the kept page", async ({ page }) => {
-  await pasteToImport(page, kept.get(page) ?? "");
+  await pasteToImport(page, await keptPage(page));
 });
 
 When("I try to import the page:", async ({ page }, json: string) => {
@@ -235,13 +277,11 @@ When("I import the page", async ({ page }) => {
   await expect(page.getByTestId("page-import-panel")).toHaveCount(0);
 });
 
+/** Locked, and saying why in the line under the action. */
 Then("the page cannot be imported", async ({ page }) => {
-  await expect(page.getByTestId("page-import-open")).toBeDisabled();
-  await expect(page.getByTestId("page-import-open").locator("xpath=..")).toHaveAttribute("title", /permissions/);
+  await lockedAction(page, "page-actions", "page-import-open", /permissions/);
 });
 
-/** Locked, and saying why on hover (the title on the button's wrapper, as the toolbar's locks do). */
 Then("the page cannot be exported", async ({ page }) => {
-  await expect(page.getByTestId("page-export-open")).toBeDisabled();
-  await expect(page.getByTestId("page-export-open").locator("xpath=..")).toHaveAttribute("title", /permissions/);
+  await lockedAction(page, "page-actions", "page-export-open", /permissions/);
 });

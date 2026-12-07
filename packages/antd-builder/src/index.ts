@@ -23,17 +23,14 @@
 export { DEFAULT_ADD_LOCK_TEXTS, WidgetBuilder } from "./widget-builder";
 export type { WidgetBuilderProps } from "./widget-builder";
 
-export { DEFAULT_PAGE_TOOLBAR_TEXTS, PageToolbar } from "./page-toolbar";
-export type { PageToolbarProps, PageToolbarTexts } from "./page-toolbar";
-
-export { DEFAULT_PAGE_VIEW_TEXTS, PageViews, viewProblemText } from "./page-views";
-export type { PageViewsProps, PageViewTexts } from "./page-views";
-
-export { DEFAULT_PAGE_EXPORT_TEXTS, PageExport } from "./page-export";
-export type { PageExportProps, PageExportTexts } from "./page-export";
-
-export { DEFAULT_PAGE_IMPORT_TEXTS, PageImport } from "./page-import";
-export type { PageImportProps, PageImportTexts } from "./page-import";
+// The page's customization in one bar: views, who it is for, Edit layout, the page file (doc/ADR/0026).
+export { CustomizeBar } from "./customize-bar";
+export type { CustomizeBarProps } from "./customize-bar";
+export { DEFAULT_CUSTOMIZE_TEXTS, textsOf, viewProblemText } from "./customize-texts";
+export type { CustomizeTexts, CustomizeTextsInput } from "./customize-texts";
+// The question before unsaved changes are lost — for what ends an edit from outside the bar (a host's sign-in, its router).
+export { useDiscardGuard } from "./use-customize-ui";
+export type { DiscardGuard } from "./use-customize-ui";
 
 export { WidgetPalette } from "./widget-palette";
 export type { WidgetPaletteProps } from "./widget-palette";
@@ -49,6 +46,8 @@ export {
 export type { WidgetFormProps } from "./widget-form";
 
 export { WidgetEditor } from "./widget-editor";
+// A widget's name in plain words, and what a form still needs in words.
+export { gapText, stillNeeded, widgetTitle } from "./widget-words";
 export type { WidgetEditorProps } from "./widget-editor";
 
 export { PathCombobox } from "./path-combobox";

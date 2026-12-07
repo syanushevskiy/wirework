@@ -1,11 +1,14 @@
 /**
- * Widget builder panel — ONLY presentation (logic in use-widget-builder).
- * A palette of live previews (grouped by contract kind) on top of the
- * shared widget form; "Add" reports the collected bindings + settings. A
- * lock the host reports as a code is said here in words — the defaults
- * below, or the host's own.
+ * ADD A WIDGET — render-only (logic in use-widget-builder; doc/ADR/0026-customization-ux.md "Adding a widget"). One
+ * card, two steps read top to bottom: **1 · Choose a widget** — a catalog searched or shown whole, each card a live
+ * preview under the widget's name in plain words —, then **2 · Set it up** — the chosen widget as a card with
+ * Change, and the form in plain sections. At the foot, **Add to page**: while it cannot be pressed the line beside
+ * it says what is still needed (and is its description), a lock is an alert at the top in words, and an added
+ * widget is confirmed in a toast.
  */
-import { Button, Card, Flex, Form, Typography } from "antd";
+import { useId } from "react";
+import { CheckCircleOutlined, PlusOutlined, SwapOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Flex, Form, message, Tag, Typography } from "antd";
 import type { Store, WidgetBindings } from "@wirework/schema";
 import type {
   ActionRegistry,
@@ -15,13 +18,16 @@ import type {
   WidgetRegistry,
 } from "@wirework/engine";
 import { useWidgetBuilder, type AddLock, type WidgetSettings } from "@wirework/builder";
+import { WidgetPreview } from "@wirework/react";
 import { WidgetForm } from "./widget-form";
 import { WidgetPalette } from "./widget-palette";
+import { stillNeeded, TOAST, widgetTitle } from "./widget-words";
 
 export const DEFAULT_ADD_LOCK_TEXTS: Record<AddLock, string> = {
-  permission: "You may not change pages.",
-  editing: "Save or cancel the page edit to add widgets.",
-  "user-view": "Adding a widget changes the shared page — turn the user overlay off to add one.",
+  permission: "Your permissions do not include changing pages.",
+  editing: "Save or discard the layout you are editing to add widgets.",
+  "user-view":
+    "You are customizing for “Only me” — a new widget goes on the shared page. Choose “Everyone” under Customizing for to add one.",
 };
 
 export interface WidgetBuilderProps {
@@ -40,6 +46,15 @@ export interface WidgetBuilderProps {
   /** The words for the lock codes; the defaults are English. */
   lockTexts?: Partial<Record<AddLock, string>> | undefined;
   onAdd: (widgetType: string, bindings: WidgetBindings, settings: WidgetSettings) => void;
+}
+
+/** A step's title: a heading a screen reader's heading keys find, under the card's own. */
+function StepTitle({ id, children }: { id: string; children: string }) {
+  return (
+    <Typography.Title level={5} id={id} className="ww-add-step-title">
+      {children}
+    </Typography.Title>
+  );
 }
 
 export function WidgetBuilder({
@@ -64,43 +79,93 @@ export function WidgetBuilder({
     page,
     onAdd,
     addLock,
+    titleOf: widgetTitle,
   });
+  const [toast, toastHolder] = message.useMessage();
+  const chooseId = useId();
+  const setupId = useId();
+  const neededId = useId();
+  const lockId = useId();
   const lockText = addLock === undefined ? undefined : (lockTexts?.[addLock] ?? DEFAULT_ADD_LOCK_TEXTS[addLock]);
+  const chosen = widgetType === "" ? undefined : registry.get(widgetType);
+  const title = widgetTitle(widgetType);
+  /** Why Add cannot be pressed, in one line — the first thing to do about it; the lock says its own. */
+  const needed =
+    addLock !== undefined ? undefined : chosen === undefined ? "Choose a widget first." : stillNeeded(form.missing);
 
   return (
-    <Card size="small" className="ww-builder" data-testid="widget-builder">
+    <Card
+      size="small"
+      className="ww-builder ww-add"
+      data-testid="widget-builder"
+      title={
+        <Typography.Title level={4} className="ww-add-title">
+          Add a widget
+        </Typography.Title>
+      }
+    >
+      {toastHolder}
       <Form layout="vertical" component="div" size="small">
-        <Flex vertical gap="small">
-          {/* Search, then "Add", then the catalog: the whole flow in one column. */}
-          <WidgetPalette
-            search={search}
-            selected={widgetType}
-            onSelect={selectWidget}
-            action={
-              <Button
-                type="primary"
-                size="small"
-                data-testid="add-widget"
-                disabled={addDisabled}
-                {...(lockText === undefined ? {} : { title: lockText })}
-                onClick={add}
-              >
-                Add widget
-              </Button>
-            }
-          />
-          {lockText !== undefined ? (
-            <Typography.Text type="secondary" data-testid="add-widget-locked">
-              {lockText}
-            </Typography.Text>
-          ) : null}
-          {widgetType !== "" ? (
-            <Typography.Text data-testid="widget-selected">
-              Selected: <Typography.Text code>{widgetType}</Typography.Text>
-            </Typography.Text>
-          ) : null}
+        <Flex vertical gap="middle">
+          {lockText === undefined ? null : (
+            <Alert id={lockId} type="info" showIcon data-testid="add-widget-locked" title={lockText} />
+          )}
 
-          <WidgetForm form={form} />
+          <section className="ww-add-step" aria-labelledby={chooseId}>
+            <StepTitle id={chooseId}>1 · Choose a widget</StepTitle>
+            <WidgetPalette search={search} selected={widgetType} onSelect={selectWidget} />
+          </section>
+
+          <section className="ww-add-step" aria-labelledby={setupId}>
+            <StepTitle id={setupId}>2 · Set it up</StepTitle>
+            {chosen === undefined ? (
+              <span className="ww-add-quiet" data-testid="widget-setup-empty">
+                Choose a widget above — what it needs is asked here.
+              </span>
+            ) : (
+              <>
+                {/* The widget chosen, as a card: what it is, what it looks like — and the way to choose another. */}
+                <Card size="small" className="ww-add-chosen" data-testid="widget-selected" data-widget={widgetType}>
+                  <Flex gap="middle" align="center" wrap>
+                    <WidgetPreview definition={chosen} width={120} height={55} scale={0.6} />
+                    <Flex vertical gap={2} className="ww-add-chosen-text">
+                      <span>
+                        <CheckCircleOutlined className="ww-add-chosen-icon" /> <strong>{title}</strong>{" "}
+                        <Typography.Text code>{widgetType}</Typography.Text>{" "}
+                        {chosen.kind === undefined || chosen.kind === widgetType ? null : <Tag>{chosen.kind}</Tag>}
+                      </span>
+                      {chosen.description ? <span className="ww-add-quiet">{chosen.description}</span> : null}
+                    </Flex>
+                    <Button icon={<SwapOutlined />} data-testid="widget-change" onClick={search.browse}>
+                      Change
+                    </Button>
+                  </Flex>
+                </Card>
+                <WidgetForm form={form} />
+              </>
+            )}
+          </section>
+
+          {/* The foot: what is still needed — always there, so a change of it is announced — and Add, which it
+              describes: a disabled button takes no focus, so its reason must be its description. */}
+          <Flex gap="small" align="center" justify="end" wrap className="ww-add-footer">
+            <span id={neededId} className="ww-add-quiet" data-testid="add-widget-missing" aria-live="polite">
+              {needed ?? ""}
+            </span>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              data-testid="add-widget"
+              disabled={addDisabled}
+              // Its reason: the lock, when there is one — else what is still needed.
+              aria-describedby={lockText === undefined ? neededId : lockId}
+              onClick={() => {
+                if (add()) void toast.success({ content: `Added “${title}” to the page`, className: TOAST });
+              }}
+            >
+              Add to page
+            </Button>
+          </Flex>
         </Flex>
       </Form>
     </Card>

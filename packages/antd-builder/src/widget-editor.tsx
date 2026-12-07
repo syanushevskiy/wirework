@@ -8,11 +8,13 @@
  * (doc/ADR/0012-roles.md) the hook offers the widget's TEMPLATES to pick
  * from: how a role's table gets its own wiring without touching wiring.
  */
+import { useId } from "react";
 import { Button, Card, Flex, Form, Select, Typography } from "antd";
 import type { Store, WidgetBindings } from "@wirework/schema";
 import type { ActionRegistry, AppearanceRegistry, PredicateRegistry } from "@wirework/engine";
 import { useWidgetEditor, type EditableCell, type TemplateChoice, type WidgetSettings } from "@wirework/builder";
 import { WidgetForm } from "./widget-form";
+import { stillNeeded, widgetTitle } from "./widget-words";
 
 export interface WidgetEditorProps {
   cell: EditableCell;
@@ -42,6 +44,8 @@ export function WidgetEditor({
   onCancel,
 }: WidgetEditorProps) {
   const { form, canSave, save } = useWidgetEditor({ cell, store, actions, predicates, appearances, onSave });
+  const neededId = useId();
+  const needed = stillNeeded(form.missing);
 
   return (
     <Card
@@ -50,13 +54,13 @@ export function WidgetEditor({
       data-testid="widget-editor"
       data-cell={cell.key}
       title={
-        <>
-          Edit cell <Typography.Text code>{cell.key}</Typography.Text>
-        </>
+        <Typography.Title level={4} className="ww-add-title">
+          Edit {widgetTitle(cell.widget)} <Typography.Text code>{cell.key}</Typography.Text>
+        </Typography.Title>
       }
     >
-      <Typography.Paragraph type="secondary">
-        {cell.widget} — changes join the page edit session; save the page to keep them.
+      <Typography.Paragraph className="ww-add-quiet">
+        Your changes join the layout you are editing — save the layout to keep them.
       </Typography.Paragraph>
       <Form layout="vertical" component="div" size="small">
         <Flex vertical gap="middle">
@@ -72,11 +76,21 @@ export function WidgetEditor({
             </Form.Item>
           ) : null}
           <WidgetForm form={form} bindingsLocked={bindingsLocked} />
-          <Flex gap="small" justify="end">
+          {/* What is still needed — always there, so a change of it is announced, and Save's description. */}
+          <Flex gap="small" justify="end" align="center" wrap className="ww-add-footer">
+            <span id={neededId} className="ww-add-quiet" data-testid="widget-save-missing" aria-live="polite">
+              {needed ?? ""}
+            </span>
             <Button data-testid="widget-cancel" onClick={onCancel}>
               Cancel
             </Button>
-            <Button type="primary" data-testid="widget-save" disabled={!canSave} onClick={save}>
+            <Button
+              type="primary"
+              data-testid="widget-save"
+              disabled={!canSave}
+              aria-describedby={neededId}
+              onClick={save}
+            >
               Save widget
             </Button>
           </Flex>

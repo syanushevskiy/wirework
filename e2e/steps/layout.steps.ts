@@ -1,6 +1,7 @@
 /** Page layout: the engine and view in use, cells and their placement, the edit session (drag, resize, save, cancel). */
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
+import { discardingChanges } from "../support/customize";
 import { dragBetween, dragOnto, dragToPart, gridItem, settledBox } from "../support/grid";
 import { cell, live } from "../support/page";
 
@@ -299,7 +300,7 @@ Then("there are at least {int} pending change(s)", async ({ page }, count: numbe
 });
 
 Then("the page mode is {string}", async ({ page }, mode: string) => {
-  await expect(page.getByTestId("page-mode")).toHaveText(mode);
+  await expect(page.getByTestId("layout-toolbar")).toHaveAttribute("data-mode", mode);
 });
 
 Then("there are no drag handles", async ({ page }) => {
@@ -308,19 +309,22 @@ Then("there are no drag handles", async ({ page }) => {
   await expect(page.getByTestId("grid-handle")).toHaveCount(0);
 });
 
+/** "Edit layout": the banner under the bar says what is edited, and Save and Discard are in it. */
 When("I edit the page", async ({ page }) => {
   await page.getByTestId("page-edit").click();
-  await expect(page.getByTestId("page-mode")).toHaveText("editing");
+  await expect(page.getByTestId("layout-toolbar")).toHaveAttribute("data-mode", "editing");
+  await expect(page.getByTestId("edit-banner")).toBeVisible();
 });
 
 When("I save the page", async ({ page }) => {
   await page.getByTestId("page-save").click();
-  await expect(page.getByTestId("page-mode")).toHaveText("view");
+  await expect(page.getByTestId("layout-toolbar")).toHaveAttribute("data-mode", "view");
 });
 
+/** Discard: with unsaved changes the bar asks first, and the step agrees. */
 When("I cancel the page edit", async ({ page }) => {
-  await page.getByTestId("page-cancel").click();
-  await expect(page.getByTestId("page-mode")).toHaveText("view");
+  await discardingChanges(page, () => page.getByTestId("page-cancel").click());
+  await expect(page.getByTestId("layout-toolbar")).toHaveAttribute("data-mode", "view");
 });
 
 /**

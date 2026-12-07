@@ -655,55 +655,11 @@ export function WidgetForm({ form, bindingsLocked = false }: WidgetFormProps) {
           type="info"
           showIcon
           data-testid="bindings-locked"
-          title="Your view changes settings only. Inputs, reactions and conditions belong to the shared page — turn the user overlay off to change them."
+          title="You are customizing for “Only me”: you change this widget's settings. What it reads, what happens and when it shows belong to the shared page — choose “Everyone” under Customizing for to change them."
         />
       ) : null}
-      {fields.map((field) => {
-        const fieldId = portFieldId(field.name);
-        return (
-          <Form.Item
-            key={field.name}
-            htmlFor={fieldId}
-            label={
-              <>
-                input: {field.name}
-                {field.required ? " *" : ""}
-                {field.description ? (
-                  <Typography.Text type="secondary">&nbsp;— {field.description}</Typography.Text>
-                ) : null}
-                {field.defaultValue !== undefined ? (
-                  <Typography.Text type="secondary">
-                    &nbsp;(empty path shows {JSON.stringify(field.defaultValue)})
-                  </Typography.Text>
-                ) : null}
-              </>
-            }
-            // A builder starts every port from a generated path; say so while it is untouched.
-            extra={
-              field.untouched ? (
-                <span data-testid={`${fieldId}-suggested`}>
-                  suggested path — keep it, change it, or pick existing data from the list
-                </span>
-              ) : undefined
-            }
-          >
-            {/* Inputs read EXISTING data: autocomplete offers current
-                store paths compatible with the port's declared type. */}
-            <PathCombobox
-              id={fieldId}
-              testId={fieldId}
-              disabled={bindingsLocked}
-              value={field.value}
-              suggested={field.suggested}
-              suggestions={() => suggestionsFor(field)}
-              onSelect={(path) => setPortPath(field.name, path)}
-            />
-          </Form.Item>
-        );
-      })}
-
       {settings.length > 0 ? (
-        <Flex vertical gap="small" data-testid="widget-settings">
+        <Flex vertical gap="small" data-testid="widget-settings" className="ww-form-section">
           <Typography.Text strong>Settings</Typography.Text>
           {settings.map((setting) => {
             const fieldId = settingFieldId(setting.name);
@@ -715,9 +671,7 @@ export function WidgetForm({ form, bindingsLocked = false }: WidgetFormProps) {
                   <>
                     {setting.name}
                     {setting.required ? " *" : ""}
-                    {setting.description ? (
-                      <Typography.Text type="secondary">&nbsp;— {setting.description}</Typography.Text>
-                    ) : null}
+                    {setting.description ? <span className="ww-add-quiet">&nbsp;— {setting.description}</span> : null}
                   </>
                 }
               >
@@ -737,8 +691,61 @@ export function WidgetForm({ form, bindingsLocked = false }: WidgetFormProps) {
         </Flex>
       ) : null}
 
-      <Flex vertical gap="small">
-        <Typography.Text strong>Emits</Typography.Text>
+      {fields.length === 0 ? null : (
+        <Flex vertical gap="small" className="ww-form-section" data-testid="widget-inputs">
+          <Typography.Text strong>Data it reads</Typography.Text>
+          <span className="ww-add-quiet">
+            Where on the page each value comes from. A suggested place is filled in — keep it, or pick data that is
+            already there.
+          </span>
+          {fields.map((field) => {
+            const fieldId = portFieldId(field.name);
+            return (
+              <Form.Item
+                key={field.name}
+                htmlFor={fieldId}
+                label={
+                  <>
+                    {field.name}
+                    {field.required ? " *" : ""}
+                    {field.description ? (
+                      <Typography.Text type="secondary">&nbsp;— {field.description}</Typography.Text>
+                    ) : null}
+                    {field.defaultValue !== undefined ? (
+                      <Typography.Text type="secondary">
+                        &nbsp;(empty path shows {JSON.stringify(field.defaultValue)})
+                      </Typography.Text>
+                    ) : null}
+                  </>
+                }
+                // A builder starts every port from a generated path; say so while it is untouched.
+                extra={
+                  field.untouched ? (
+                    <span data-testid={`${fieldId}-suggested`}>
+                      suggested path — keep it, change it, or pick existing data from the list
+                    </span>
+                  ) : undefined
+                }
+              >
+                {/* Inputs read EXISTING data: autocomplete offers current
+                store paths compatible with the port's declared type. */}
+                <PathCombobox
+                  id={fieldId}
+                  testId={fieldId}
+                  disabled={bindingsLocked}
+                  value={field.value}
+                  suggested={field.suggested}
+                  suggestions={() => suggestionsFor(field)}
+                  onSelect={(path) => setPortPath(field.name, path)}
+                />
+              </Form.Item>
+            );
+          })}
+        </Flex>
+      )}
+
+      <Flex vertical gap="small" className="ww-form-section">
+        <Typography.Text strong>What happens when it…</Typography.Text>
         {events.length === 0 ? (
           <Typography.Text type="secondary" data-testid="widget-events-empty">
             This widget emits no events.
@@ -817,7 +824,7 @@ export function WidgetForm({ form, bindingsLocked = false }: WidgetFormProps) {
       {/* The CONDITION (doc/ADR/0008-conditions.md): rows that must all hold
           for the widget to show, saved as the template's `when`. Wiring,
           like ports and reactions: read-only in a user's own view. */}
-      <Flex vertical gap="small" data-testid="widget-conditions">
+      <Flex vertical gap="small" data-testid="widget-conditions" className="ww-form-section">
         <Typography.Text strong>Show when</Typography.Text>
         {conditions.length === 0 ? (
           <Typography.Text type="secondary" data-testid="widget-conditions-always">

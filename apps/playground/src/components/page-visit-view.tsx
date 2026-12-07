@@ -8,8 +8,9 @@
  */
 import { Flex, Select, Typography } from "antd";
 import { PageView } from "@wirework/react";
-import { PageExport, PageImport, PageToolbar, PageViews, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
+import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
 import type { PageVisit, Playground } from "../boot";
+import { useLeaveGuard } from "../hooks/use-leave-guard";
 import { BUILDER_PAGE, usePlayground } from "../hooks/use-playground";
 import { CollapsibleCard } from "./collapsible-card";
 import { EventLog } from "./event-log";
@@ -65,6 +66,8 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
     plan,
     reloadKey,
   } = usePlayground(playground, visit);
+  // Leaving the page, or signing in as somebody else, with unsaved changes asks first (doc/ADR/0026).
+  const leave = useLeaveGuard(toolbar);
 
   return (
     /* Left: state tree (editable) + collapsed diagnostics. Right: the live app. */
@@ -125,21 +128,15 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
               className="pg-sign-in-select"
               size="small"
               {...(person === undefined ? { placeholder: "signing in…" } : { value: person })}
-              onChange={signInAs}
+              onChange={(next: string) => leave.guarded(() => signInAs(next))}
               options={people}
             />
           </Flex>
         ) : null}
-        {/* Page toolbar: engine of the shown template, the edit session, the edit target. */}
-        <PageToolbar toolbar={toolbar} />
-        {/* The page's views: prebuilt and the user's own, chosen, saved, shared as JSON. */}
-        <PageViews views={views} />
-        {/* The whole shared page as a file (doc/ADR/0011-pages-as-code.md): exported for a developer or another admin,
-            and imported — what another admin exported takes the shared page's place. One row for the two. */}
-        <div className="ww-builder-files">
-          <PageExport export={exporting} />
-          <PageImport import={importing} />
-        </div>
+        {/* The page's customization in one bar (doc/ADR/0026-customization-ux.md): its views, who it is customized
+            for, Edit layout — and, in its menu, the whole shared page as a file (doc/ADR/0011-pages-as-code.md). */}
+        {leave.holder}
+        <CustomizeBar toolbar={toolbar} views={views} exporting={exporting} importing={importing} />
         <Typography.Paragraph type="secondary" data-testid="visit-note" className="pg-note">
           {page === BUILDER_PAGE
             ? "Opening this page starts it from its initial state: no data at all."

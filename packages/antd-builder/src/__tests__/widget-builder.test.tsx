@@ -10,6 +10,7 @@ import type { AddLock } from "@wirework/builder";
 import { createStore } from "@wirework/store";
 import { WidgetBuilder, type WidgetBuilderProps } from "../widget-builder";
 import { portFieldId, reactionFieldId } from "../widget-form";
+import { gapText, stillNeeded, widgetTitle } from "../widget-words";
 import { actions, contracts, counter, registryWith } from "./fixtures";
 
 function renderBuilder(addLock?: AddLock, lockTexts?: WidgetBuilderProps["lockTexts"]) {
@@ -28,6 +29,26 @@ function renderBuilder(addLock?: AddLock, lockTexts?: WidgetBuilderProps["lockTe
   );
   return { onAdd, add: () => screen.getByTestId<HTMLButtonElement>("add-widget") };
 }
+
+describe("widgetTitle and gapText — the words a person reads", () => {
+  it("names a widget as a person reads it", () => {
+    expect(widgetTitle("antd-infinite-table")).toBe("Infinite table");
+    expect(widgetTitle("status-badge")).toBe("Status badge");
+    expect(widgetTitle("counter")).toBe("Counter");
+  });
+
+  it("says each gap of a form where to fill it, and the whole line only when there is one", () => {
+    expect(gapText({ kind: "input", name: "value" })).toBe("where “value” comes from (Data it reads)");
+    expect(gapText({ kind: "items", name: "tabs" })).toBe("named entries for “tabs”");
+    expect(stillNeeded([])).toBeUndefined();
+    expect(
+      stillNeeded([
+        { kind: "setting", name: "text" },
+        { kind: "reaction", name: "refresh" },
+      ]),
+    ).toBe("Still needed: the setting “text”, what happens on “refresh”.");
+  });
+});
 
 describe("WidgetBuilder", () => {
   it("opens the catalog on Show widgets, with a card per registered widget", () => {
@@ -66,7 +87,9 @@ describe("WidgetBuilder", () => {
 
   it("says the host's lock in words and keeps Add disabled while it holds", () => {
     const { add } = renderBuilder("editing");
-    expect(screen.getByTestId("add-widget-locked").textContent).toBe("Save or cancel the page edit to add widgets.");
+    expect(screen.getByTestId("add-widget-locked").textContent).toBe(
+      "Save or discard the layout you are editing to add widgets.",
+    );
     fireEvent.click(screen.getByTestId("widget-browse"));
     fireEvent.click(screen.getByTestId("widget-card"));
     fireEvent.change(screen.getByTestId(reactionFieldId("changed", "set")), {

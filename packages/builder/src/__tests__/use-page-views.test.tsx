@@ -128,14 +128,18 @@ describe("usePageViews — for a ROLE (doc/ADR/0012-roles.md)", () => {
     expect(committedRole(commit)).toMatchObject({ view: "compact" });
 
     commit.mockClear();
+    expect(result.current.done).toBeUndefined();
     act(() => result.current.openSaveAs());
     act(() => result.current.setName("wide"));
     act(() => result.current.submit());
     expect(committedRole(commit)).toEqual({ view: "wide", templates: { admin, wide: admin } });
+    // What succeeded, to confirm it — once per success.
+    expect(result.current.done).toEqual({ kind: "save-as", name: "wide", seq: 1 });
 
     commit.mockClear();
     act(() => result.current.remove());
     expect(committedRole(commit)).toEqual({ templates: {} });
+    expect(result.current.done).toEqual({ kind: "delete", name: "admin", seq: 2 });
     // The user's overlay is never touched when editing for a role.
     const { userViewModels } = treesWithRole();
     expect(

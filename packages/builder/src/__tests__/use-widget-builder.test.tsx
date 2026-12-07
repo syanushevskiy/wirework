@@ -12,6 +12,7 @@ import type { AnyWidgetDefinition } from "@wirework/schema";
 import { createStore } from "@wirework/store";
 import type { AddLock } from "../locks";
 import { useWidgetBuilder } from "../use-widget-builder";
+import { useWidgetSearch } from "../use-widget-palette";
 import { actions, contracts, counter, dial, registryWith } from "./fixtures";
 
 function setup(addLock?: AddLock, widgets: AnyWidgetDefinition[] = [counter]) {
@@ -40,6 +41,32 @@ function setup(addLock?: AddLock, widgets: AnyWidgetDefinition[] = [counter]) {
   return { onAdd, ...hook };
 }
 
+describe("useWidgetSearch — a widget's title", () => {
+  const groups = [{ kind: "other", label: "other widgets", widgets: [{ type: "antd-tally", definition: counter }] }];
+
+  it("is the type itself unless the UI gives its own words — the headless hook makes none", () => {
+    expect(renderHook(() => useWidgetSearch(groups)).result.current.items[0]?.title).toBe("antd-tally");
+  });
+
+  it("is the UI's words when given, and the search finds a widget by them", () => {
+    const { result } = renderHook(() => useWidgetSearch(groups, () => "Tally of clicks"));
+    expect(result.current.items[0]?.title).toBe("Tally of clicks");
+    act(() => result.current.setQuery("clicks"));
+    expect(result.current.items.map((item) => item.type)).toEqual(["antd-tally"]);
+  });
+
+  it("Change opens the whole list again, whatever was typed; a pick clears the search", () => {
+    const { result } = renderHook(() => useWidgetSearch(groups));
+    act(() => result.current.setQuery("nothing-matches"));
+    act(() => result.current.browse());
+    expect(result.current.query).toBe("");
+    expect(result.current.open).toBe(true);
+    act(() => result.current.setQuery("tally"));
+    act(() => result.current.picked());
+    expect(result.current.query).toBe("");
+  });
+});
+
 describe("useWidgetBuilder", () => {
   it("groups the registered widgets by contract kind, widgets of no contract last", () => {
     const { result } = setup();
@@ -56,13 +83,15 @@ describe("useWidgetBuilder", () => {
     expect(result.current.form.fields.map((field) => [field.name, field.value, field.untouched])).toEqual([
       ["value", "builder.counter.value", true],
     ]);
-    // The required `changed` event has no reaction yet.
+    // The required `changed` event has no reaction yet — and the form says that is what is still needed.
     expect(result.current.canAdd).toBe(false);
+    expect(result.current.form.missing).toEqual([{ kind: "reaction", name: "changed" }]);
     act(() => result.current.add());
     expect(onAdd).not.toHaveBeenCalled();
 
     act(() => result.current.form.setReaction("changed", 0, "set", "builder.counter.value"));
     expect(result.current.canAdd).toBe(true);
+    expect(result.current.form.missing).toEqual([]);
     act(() => result.current.add());
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd.mock.calls[0]).toEqual([

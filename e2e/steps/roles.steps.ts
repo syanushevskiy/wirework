@@ -4,10 +4,11 @@
  * builder — the role choice in the toolbar and a cell's template chosen for
  * the role.
  */
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import { samplePeople, type DemoRole } from "@wirework/view-data-models-examples";
-import { chooseOption } from "../support/antd";
+import { chooseOption, dropdown } from "../support/antd";
+import { AUDIENCE, chooseAudience } from "../support/customize";
 import { requests } from "../support/console";
 import { editStateJson } from "../support/state";
 
@@ -53,28 +54,40 @@ Given("the shared runs table is made to ask for the admin's view", async ({ page
 
 /* ------------------------------ the builder ------------------------------ */
 
-/** The toolbar's role choice: edits go to the role's configuration, and the page shows as the role sees it. */
+/** "Customizing for" a role: edits go to the role's configuration, and the page shows as the role sees it. */
 When("I edit for the role {string}", async ({ page }, role: string) => {
-  await chooseOption(page, "edit-role", role);
-  await expect(page.getByTestId("edit-target")).toHaveText(`edits → role: ${role}`);
+  await chooseAudience(page, `Role: ${role}`);
+  await expect(page.getByTestId("edit-target")).toHaveAttribute("data-audience", `role:${role}`);
 });
 
 When("I edit for everyone", async ({ page }) => {
-  await chooseOption(page, "edit-role", "everyone");
-  await expect(page.getByTestId("edit-target")).toHaveText("edits → everyone");
+  await chooseAudience(page, "Everyone");
+  await expect(page.getByTestId("edit-target")).toHaveAttribute("data-audience", "everyone");
 });
 
-/** "Add a role" in the toolbar: the name typed, Enter adds it to the roles the application grants (app.lists.roles). */
+/** "Add a role…" at the foot of the "Customizing for" list: the name typed, Enter adds it (app.lists.roles). */
 When("I add the role {string}", async ({ page }, role: string) => {
+  await page.getByTestId(AUDIENCE).click();
   const field = page.getByTestId("add-role");
   await field.fill(role);
   await field.press("Enter");
+  // Taken, the field is emptied for the next one and the list is closed; refused, it stays open to say why.
+  if ((await field.inputValue()) === "") await closeAudienceList(page);
 });
 
-/** A name that is not a role name, or a role already there: the field says so and nothing is added. */
+/** A name that is not a role name, or a role already there: the field says so — in words — and nothing is added. */
 Then("the new role name is refused", async ({ page }) => {
   await expect(page.getByTestId("add-role")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByTestId("add-role-problem")).not.toBeEmpty();
+  await page.getByTestId("add-role").fill("");
+  await closeAudienceList(page);
 });
+
+/** The list closed by a press on its own box, as a person closes it after typing in it. */
+async function closeAudienceList(page: Page): Promise<void> {
+  await page.getByTestId(AUDIENCE).click();
+  await expect(dropdown(page)).toHaveCount(0);
+}
 
 /** In the widget editor of a role's cell: the widget's templates on offer, one chosen as the role's view for the cell. */
 When("I choose the template {string} for the cell", async ({ page }, name: string) => {

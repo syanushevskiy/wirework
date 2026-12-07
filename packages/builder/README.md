@@ -155,8 +155,17 @@ are kept.
   `when`, `appear`, `disappear`) and settings, the default never among
   them, and `templateOf` writes them into a template.
 - `useWidgetBuilder` — a widget choice with generated input paths on top of
-  the form; `add` hands the result to the host.
-- `useWidgetSearch`, `usePalettePress` — the palette's search and card presses.
+  the form; `add` hands the result to the host and says whether it added.
+  `titleOf` (`TitleOf`) is the UI's name for a widget — the palette shows
+  it and the search matches it; this package makes no words, so the type
+  itself by default.
+- `useWidgetSearch`, `usePalettePress` — the palette's search and card
+  presses; `browse` opens the whole catalog whatever was typed (a "Change"
+  button), and a pick clears the search.
+- `useWidgetForm`'s `missing` — what is still needed before Add or Save, each
+  gap by kind (`setting`, `items`, `input`, `reaction`, `action`,
+  `condition`) and name, in the order the form shows them; `valid` is
+  `missing` empty. A UI says it in words (antd-builder's `stillNeeded`).
 - `useWidgetEditor` — the form prefilled from a placed widget.
 - `usePageEditing` — the edit session: layout changes, widget edits and
   removals as pure ops replayed over the live trees, committed on Save;

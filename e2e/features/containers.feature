@@ -158,7 +158,7 @@ Feature: Containers — a card that holds other widgets
     And I save the view as "mine"
     Then the cell "label-greeting" has the flex classes "w-full order-first"
     When I follow the breadcrumb "flexlayout"
-    Then the page uses the "mine" view, which is "mine"
+    Then the page uses the "mine" view, which is "Personal"
     And the cell "label-greeting" has the flex classes "w-full order-first"
     # The card's layout belongs to the view: the prebuilt one shows the card as it was, mine as I left it.
     When I choose the view "default"
@@ -172,7 +172,7 @@ Feature: Containers — a card that holds other widgets
     When I reset the content of the cell "card-profile" to the original
     And I save the page
     Then the cell "label-greeting" has the flex classes "w-full"
-    And the page uses the "mine" view, which is "mine"
+    And the page uses the "mine" view, which is "Personal"
 
   Scenario: A card's content may run on another layout engine, chosen while it is empty
     Given I open the "builder" page

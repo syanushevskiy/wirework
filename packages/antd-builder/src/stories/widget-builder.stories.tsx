@@ -45,10 +45,12 @@ export const AddsAButton: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Show widgets" }));
     await userEvent.click(canvas.getByRole("button", { name: /antd-button/ }));
     await expect(canvas.getByTestId("widget-selected")).toHaveTextContent("antd-button");
-    await userEvent.click(canvas.getByRole("button", { name: "Add widget" }));
+    await userEvent.click(canvas.getByRole("button", { name: /Add to page/ }));
     await expect(args.onAdd).toHaveBeenCalledWith("antd-button", expect.anything(), expect.anything());
-    // Everything starts over.
+    // Confirmed, and everything starts over.
+    await expect(await screen.findByText("Added “Button” to the page")).toBeInTheDocument();
     await expect(canvas.queryByTestId("widget-selected")).toBeNull();
+    await expect(canvas.getByTestId("add-widget-missing")).toHaveTextContent("Choose a widget first.");
   },
 };
 
@@ -64,7 +66,7 @@ export const WritesBackByDefault: Story = {
     const fallback = canvas.getByTestId("reaction-incremented-default");
     await expect(fallback).toHaveAttribute("data-path", "builder.counter.value");
     await expect(canvas.queryByTestId("reaction-incremented-set")).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Add widget" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: /Add to page/ })).toBeEnabled();
     await userEvent.click(canvas.getByTestId("reaction-incremented-add"));
     await expect(canvas.getByText("then:")).toBeVisible();
     await userEvent.type(canvas.getByTestId("reaction-incremented-set"), "demo.log");
@@ -77,13 +79,14 @@ export const WaitsForTheWiring: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show widgets" }));
     await userEvent.click(canvas.getByRole("button", { name: /antd-refresher/ }));
-    const add = canvas.getByRole("button", { name: "Add widget" });
-    // `changed` writes the schedule back by default; `refresh` has nothing to do yet.
+    const add = canvas.getByRole("button", { name: /Add to page/ });
+    // `changed` writes the schedule back by default; `refresh` has nothing to do yet — and the foot says so.
     await expect(canvas.getByTestId("reaction-changed-default")).toHaveAttribute(
       "data-path",
       "builder.refresher.schedule",
     );
     await expect(add).toBeDisabled();
+    await expect(canvas.getByTestId("add-widget-missing")).toHaveTextContent("what happens on “refresh”");
     await userEvent.type(canvas.getByTestId("reaction-refresh-set"), "demo.refreshed");
     await expect(add).toBeEnabled();
   },
@@ -111,11 +114,12 @@ export const ShowsWhen: Story = {
     await userEvent.click(await screen.findByTitle("is greater than"));
     await userEvent.type(canvas.getByTestId("condition-to"), "ten");
     await expect(canvas.getByTestId("condition-problem")).toHaveTextContent("not a number");
-    await expect(canvas.getByRole("button", { name: "Add widget" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: /Add to page/ })).toBeDisabled();
+    await expect(canvas.getByTestId("add-widget-missing")).toHaveTextContent("a condition that is not finished");
     await userEvent.clear(canvas.getByTestId("condition-to"));
     await userEvent.type(canvas.getByTestId("condition-to"), "10");
     await expect(canvas.getByTestId("condition-sentence")).toHaveTextContent("when demo.count is greater than 10");
-    const add = canvas.getByRole("button", { name: "Add widget" });
+    const add = canvas.getByRole("button", { name: /Add to page/ });
     await expect(add).toBeEnabled();
     await userEvent.click(add);
     await expect(args.onAdd).toHaveBeenCalledTimes(1);
@@ -147,7 +151,7 @@ export const LongDescriptions: Story = {
     for (const label of labels) {
       const box = label.getBoundingClientRect();
       // The text inside is no taller than the label that holds it…
-      for (const text of label.querySelectorAll<HTMLElement>(".ant-typography")) {
+      for (const text of label.querySelectorAll<HTMLElement>(".ww-add-quiet")) {
         const lines = text.getBoundingClientRect();
         await expect(lines.top).toBeGreaterThanOrEqual(box.top - 1);
         await expect(lines.bottom).toBeLessThanOrEqual(box.bottom + 1);
@@ -164,7 +168,9 @@ export const LongDescriptions: Story = {
 export const Locked: Story = {
   args: { addLock: "editing" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByTestId("add-widget-locked")).toHaveTextContent("Save or cancel the page edit");
-    await expect(canvas.getByRole("button", { name: "Add widget" })).toBeDisabled();
+    await expect(canvas.getByTestId("add-widget-locked")).toHaveTextContent(
+      "Save or discard the layout you are editing",
+    );
+    await expect(canvas.getByRole("button", { name: /Add to page/ })).toBeDisabled();
   },
 };

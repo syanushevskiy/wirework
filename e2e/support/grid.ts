@@ -34,11 +34,24 @@ export async function settledBox(locator: Locator): Promise<Box> {
  * Grab `from` at its centre and drop so that its TOP-LEFT lands on the
  * top-left of `to` (the grab offset is preserved), whatever their sizes.
  */
+/**
+ * Both ends of a drag on screen, and away from the window's edges: a drag that starts at an edge makes a grid
+ * library scroll the window (gridstack does), and the drop lands somewhere else. The dragged one goes to the middle
+ * of the window; when the one dropped on is then out of sight, the page's top goes to the window's top instead.
+ */
+async function inView(page: Page, from: Locator, to: Locator): Promise<void> {
+  await from.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const height = page.viewportSize()?.height ?? 0;
+  const b = await to.boundingBox();
+  if (b !== null && b.y >= 0 && b.y + b.height <= height) return;
+  await page.getByTestId("page").evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await from.scrollIntoViewIfNeeded();
+}
+
 export async function dragBetween(page: Page, from: Locator, to: Locator) {
   // Bounding boxes are viewport-relative and the palette sits above the
   // grid: bring the grid on screen or the pointer lands outside the window.
-  await page.getByTestId("page").scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
+  await inView(page, from, to);
   const a = await settledBox(from);
   const b = await settledBox(to);
   const grabX = a.width / 2;
@@ -65,8 +78,7 @@ export async function dragOnto(page: Page, from: Locator, to: Locator) {
  * quarter puts the dragged one beside it, its middle swaps the two).
  */
 export async function dragToPart(page: Page, from: Locator, to: Locator, across: number, down: number) {
-  await page.getByTestId("page").scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
+  await inView(page, from, to);
   const a = await settledBox(from);
   const b = await settledBox(to);
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
