@@ -14,15 +14,43 @@ stored application gets proposals, never writes. Proposed; not built.
 
 ## 2. Problem
 
-Asked: how an MCP server can be of use — how it helps to work with
-Wirework.
+**Goal.** We want to know, in numbers, whether an MCP server would make
+AI assistants better at building Wirework pages — faster, cheaper, right
+more often — before we spend time building one.
 
-A Model Context Protocol server offers an AI client three things: TOOLS
-(functions with a typed input the model calls), RESOURCES (documents by
-address the client reads) and PROMPTS (named instructions a person
-picks). A local one is a process the client starts; a remote one is an
-address a person signs in to. Claude Code, the desktop assistants and the
-editors' assistants all speak it.
+**Context.** MCP (Model Context Protocol) is a standard way to give an
+AI assistant extra abilities:
+
+- **tools** — functions it can call, such as "check this page";
+- **resources** — documents it can read;
+- **prompts** — ready-made instructions a person can pick.
+
+A server runs on the developer's machine or on the internet, and most AI
+assistants can use one.
+
+Today an assistant working with Wirework can only read files and run
+commands. To learn which widgets exist it reads the library's source
+code — about fifty thousand tokens before it writes anything. To check a
+page it has to start the application. An MCP server sounds like the
+answer. It is also one more thing to build and to maintain, so the
+question is what it really adds.
+
+**Scope.**
+
+- In: what an MCP server could offer; how much it saves, measured; who
+  benefits; what has to come first; security.
+- Not in: building it. This record is the investigation and a proposal.
+
+**Acceptance criteria.**
+
+- The record says in numbers how much an assistant has to read with such
+  help and without it.
+- It separates what comes from the server itself from what a plain
+  command gives just as well.
+- It says who needs the server and who does not.
+- It lists what the server would offer, and what it must never be
+  allowed to do.
+- It names the measurement that decides whether to build it.
 
 What an agent has today when it works with Wirework:
 

@@ -14,11 +14,36 @@ repeater — a layout per record — is a design of its own, not yet made.
 
 ## 2. Problem
 
-The ask: which widgets to create next, based on more of Ant Design's
-components. The standard kinds covered labels, buttons, choice controls,
-tables and the containers; a new one is routine work — a contract, a hook
-holding the logic, a render-only component, a conformance set by role, a
-story, a scenario.
+**Goal.** A page builder makes a complete "details of one record" page
+and a complete form without asking a developer for a missing widget. We
+build next the widgets real pages lack — not everything the UI library
+has.
+
+**Context.** Ant Design, the UI library we draw with, has about sixty
+components. Turning one into a widget is routine work. But every widget
+must then be kept working for years, so building all sixty would be a
+large cost with no page that needs them. Our own demo pages showed what
+was really missing: we were faking a fact sheet, a progress line and a
+history out of plain text labels.
+
+**Scope.**
+
+- In: choosing which components become widgets or settings now; proving
+  each on a demo page.
+- Not in: the others, until a real page needs one; a block repeated for
+  each record of a list — that needs a design of its own.
+
+**Acceptance criteria.**
+
+- A "details of one record" page is built from widgets alone: a fact
+  sheet, the steps of a process, a history of events, a result message
+  with one button, a dialog that asks before something is done.
+- A form takes a number, a date, a range of dates and a long text.
+- A dangerous button can ask "Are you sure?" first.
+- Every new widget has automated tests and is used on a demo page.
+- A date is saved as text a server understands; how it is shown is a
+  setting.
+- What we chose not to build is listed, with the reason.
 
 Most of antd's components are not widgets:
 

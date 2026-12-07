@@ -15,22 +15,44 @@ conditions on row actions and input validation from code are not.
 
 ## 2. Problem
 
-A page could not say "show this only when…". Every widget decided its own
-emptiness (a label with no text, a tag with no value) — not configurable, and
-useless for a button, a table or an input.
+**Goal.** A page shows each person only what is useful right now. A
+"Delete" button only for those allowed to delete. An error message only
+when there is an error. A record's details only once the record has
+loaded. The person who builds the page sets this up in plain words,
+without code.
 
-The ask: conditional rendering from configuration, with predefined checks —
-equal, contains for text, true/false for booleans, greater and less for
-numbers — and a way for an application to register checks of its own. Three
-needs are behind it: hide a control from users who may not use it; show an
-error or a "nothing here" line only when there is something to say; show a
-record's details only once it has loaded.
+**Context.** A page could not say "show this only when…". Each widget
+decided for itself when to look empty, and for a button or a table that
+is no use. The result is pages full of buttons that do nothing and
+messages that say nothing — and users learn to ignore them.
 
-Two earlier lines stood against it: "reactions never transform" and "no
-conditionals or formats ever enter a cell's configuration"
-(doc/ADR/0002-widget-events.md). This record says how far that line moves: it
-stands against EXPRESSIONS over values (arithmetic, two paths compared), not
-against a closed set of named comparisons the engine owns.
+Earlier records decided that a page's configuration holds no formulas
+(ADR-0002). That still stands. A condition here is not a formula: it is
+one simple, named check on one value, such as "is empty" or "equals
+admin".
+
+**Scope.**
+
+- In: a condition on any widget; a fixed set of ready checks (equals,
+  contains, is true, is false, greater than, less than, is empty, is one
+  of); checks a customer's team adds; a small animation when a widget
+  appears or disappears.
+- Not in: arithmetic; comparing two values with each other; conditions
+  on what a click does.
+
+**Acceptance criteria.**
+
+- A widget is shown only while its condition is true.
+- A hidden widget keeps its place, so the rest of the page does not
+  jump.
+- In the builder a condition is put together in words, with "and", "or",
+  "not" and brackets. Opened again later, it reads as it was written.
+- A check added by a customer's team is offered in the builder beside
+  the standard ones.
+- If a condition uses a check that does not exist, only that one widget
+  shows a problem; the rest of the page works.
+- While somebody edits the page, hidden widgets stay in sight, marked,
+  with the reason — so they can still be edited.
 
 ## 3. Details
 

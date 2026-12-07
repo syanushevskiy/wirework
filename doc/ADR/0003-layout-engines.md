@@ -14,10 +14,36 @@ edit target. Built and tested; three limitations wait for decisions.
 
 ## 2. Problem
 
-A dashboard needs free placement (drag, resize), and the layout library is a
-choice, not a constant: react-grid-layout today, gridstack or FlexLayout
-tomorrow. This record says where a page's layout lives, how a layout library
-is plugged in, how a page is edited, and where its edits are written.
+**Goal.** Different pages need different layouts. A dashboard wants tiles
+you drag and resize. A form wants rows. A work screen wants panels you
+dock. We want all of these — and we do not want to be stuck with one
+layout library for ever.
+
+**Context.** There are many layout libraries, and each is good at one
+thing. Teams replace them more often than any other part of the screen,
+and each library saves a page in a format of its own. If our core knew
+one library, replacing it would mean rewriting every page and every
+widget.
+
+**Scope.**
+
+- In: where a page's layout is stored; how a layout library is added as
+  a plugin; how a page is edited (drag, resize) and saved.
+- Not in: converting an existing page from one layout library to
+  another; layouts inside a card (ADR-0009).
+
+**Acceptance criteria.**
+
+- Each page says which layout engine it uses.
+- A new layout engine is added as a separate package, with no change to
+  the core or to any widget.
+- Every widget works in every layout engine.
+- Editing a page is safe: nothing is saved until the user presses Save,
+  and Cancel puts everything back.
+- A change is saved for whom the editor chose: everybody, one role, or
+  only themselves.
+- If a page's layout cannot be read, the user sees a message that says
+  why — not an empty screen.
 
 ## 3. Details
 

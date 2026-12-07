@@ -18,11 +18,37 @@
 
 ## 2. Problem
 
-The ask: a layout engine on CSS grid's TEMPLATE AREAS. The page is a grid
-of areas, every widget has an id of its own, and the builder fills the
-areas with widgets in a form whose fields can hold only what exists. The
-owner then asked whether the picture can be DRAWN by drag and drop, with
-the sizes typed. It can.
+**Goal.** Some pages have a fixed skeleton: a header across the top, a
+side column, a main part, a footer. The person building the page draws
+that skeleton with the mouse, and the saved page reads like the same
+picture.
+
+**Context.** Our drag-and-resize grids let you put a tile anywhere, but
+they have no skeleton. Our row layout has rows, but nothing that spans
+several rows and columns. CSS has a feature for exactly this — named
+areas of a grid. Written by hand it is fragile: one wrong word and the
+browser ignores the whole picture without a message.
+
+**Scope.**
+
+- In: a new layout engine on that CSS feature; drawing the layout by
+  dragging; a small table as a second way to fill it in; typing the
+  sizes of rows and columns.
+- Not in: another picture for narrow screens; converting a page from
+  another layout engine.
+
+**Acceptance criteria.**
+
+- A widget is dragged into a slot of the grid, and stretched over
+  several slots by its corner or an edge.
+- Before the mouse is released, the user sees what will happen.
+- No move is refused. A widget dropped onto another swaps places with
+  it. A widget that loses its place is not deleted: it waits in a tray
+  under the grid, with a warning, until it is placed again.
+- A layout the browser would ignore (an area that is not a rectangle) is
+  pointed out in the builder and on the page, and the page still shows.
+- The sizes of rows and columns are typed as a number with a unit.
+- The engine is a separate package, and it works inside a card too.
 
 What there was:
 
@@ -295,7 +321,7 @@ builder fills rather than a string they type?
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **A. Named areas and a mapping** — areas named `header`, `main`; each cell carries an `area`      | Dropped: two names for one thing. A cell already has an id; a second name must be invented, kept unique and kept in step. A skeleton without widgets is a page view's job (doc/ADR/0006-page-views.md). Kept as a possible superset. |
 | **B. The cell's id IS its area** — `areas` as CSS's own strings, tokens the cells' ids            | Chosen. Nothing to map, nothing to mistype, a JSON a reader sees as the page.                                                                                                                                                        |
-| **C. Tailwind's grid classes on flex-rows** — `grid grid-cols-3` on a row, `col-span-2` on a cell | Not a replacement: a row-grid cannot span ACROSS rows, and the ask is a form, not a class string. Both engines keep their jobs.                                                                                                      |
+| **C. Tailwind's grid classes on flex-rows** — `grid grid-cols-3` on a row, `col-span-2` on a cell | Not a replacement: a row-grid cannot span ACROSS rows, and the need is a form, not a class string. Both engines keep their jobs.                                                                                                     |
 | **D. Drag and drop** — on a separate canvas of slots, or on the rendered grid                     | The canvas is dropped: what is drawn there is not what the page shows once columns differ in size. Drag ON THE RENDERED GRID is chosen: a placement is a rectangle of slots and so is an area. Drag cannot say a track's SIZE.       |
 | **E. A form generated from the engine's schema** (`settingFields`)                                | Dropped for this engine: right for the track fields, but `areas` holds the page's cell ids, which no schema knows — it would come out as a JSON field.                                                                               |
 

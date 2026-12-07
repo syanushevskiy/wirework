@@ -15,11 +15,47 @@ and the builder, looks, the tool.
 
 ## 2. Problem
 
-Asked: how an AI creates CLIENT-SPECIFIC Wirework pages — how the folders
-are organised; how a page registers its own widgets, table cells, toolbar
-items, filters, actions and styles; for one template of the page or for
-all of them; everything split into small pieces of one responsibility,
-organised into packages, registered one common way.
+**Goal.** A customer wants a new page, or a change to one, and an AI
+assistant does most of the work. For that to be quick and safe, the
+project is organised so that the assistant — or a new developer — always
+knows where a new thing goes, adds it in one small place, and cannot
+break other pages while doing it.
+
+**Context.** A page is mostly configuration. But nearly every customer's
+page also needs a little code of its own: a special table cell, a button
+on a row, a piece of logic for a click. Until now all such code, for all
+pages, was switched on in one big file, and the code of one page was
+spread over many folders.
+
+A person can live with that. An AI assistant cannot: it edits the shared
+files, copies instead of reusing, and has no way to know what it forgot.
+And a mistake in a shared file breaks every page.
+
+**Scope.**
+
+- In: how the folders of a customer's application are organised; how a
+  page adds its own widgets, table cells, toolbar buttons, filters,
+  logic and styles; things that belong to one page, to one layout of a
+  page, or to all pages; one common way to switch all of it on; the
+  steps and rules an AI assistant follows.
+- Not in: the JSON of a page itself (ADR-0014 says how that is written);
+  the outer shell of the application — its menu and addresses
+  (ADR-0023).
+
+**Acceptance criteria.**
+
+- Each custom thing is one small folder with one job and one name.
+- Adding one means: make the folder, add one line to that page's list.
+  No shared file is edited.
+- Things that extend a widget — a table's cells and toolbar buttons, for
+  example — are kept together under that widget.
+- The folder shows whether a thing belongs to one page or to all pages,
+  and moving it from one to the other does not rename it.
+- If something is wrong — a name used twice, a thing in the wrong list —
+  the application refuses to start and says exactly what.
+- Our demo application is organised this way, so there is a working
+  example to copy.
+- Customers who do not work this way are not affected.
 
 What the decision answers:
 
@@ -1202,8 +1238,8 @@ Still to change:
 
 ### For the owner to decide
 
-1. **A template's pieces.** Kept as a rule of the source (proposed,
-   because it was asked for) — or dropped, as every reviewer advised: it
+1. **A template's pieces.** Kept as a rule of the source (proposed: a
+   template's own things stay together) — or dropped, as every reviewer advised: it
    is one more folder tree and protects nothing. The look stays either
    way.
 2. **Names**: a prefix in each sort's own grammar, with namespaces
@@ -1211,7 +1247,7 @@ Still to change:
    change to stored names' rules, and an appearance's name is a CSS
    identifier.
 3. **The list**: extensions under their widget, `extends.table`
-   (proposed, as asked: the registration reads as the folders do) — or
+   (proposed: the registration reads as the folders do) — or
    one flat list, each piece saying its own point, and the check
    printing the grouped view. The maintainer's review advised flat: a
    key is a second place to be wrong.

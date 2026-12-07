@@ -14,12 +14,38 @@ The standard action is `favorite`, a star. Built; one point is open.
 
 ## 2. Problem
 
-The owner: "I need a custom rendered on hover to mark row favorite. So on
-hover the star should appear for row and invoke custom event."
+**Goal.** A user acts on one row right where the row is: marks it as a
+favourite, archives it, pins it. And a customer's team adds row buttons
+of their own without us changing the table.
 
-Three things are asked for at once: something a HOST renders, that appears
-when the pointer is over a ROW, and that tells the page something
-happened.
+**Context.** Acting on a single row is the commonest thing people do in
+a table. A permanent column of buttons takes width from every row, and
+is noise on every row but the one the user cares about. And every
+application has its own row actions, so we cannot build a setting for
+each.
+
+**Scope.**
+
+- In: a small button (or several) on each row, drawn by the application;
+  in sight when the mouse is over the row or the keyboard reaches it; a
+  way for it to tell the page what happened; one ready-made example, a
+  favourite star.
+- Not in: an action shown only for some rows; a drop-down menu of
+  actions; acting on several selected rows at once.
+
+**Acceptance criteria.**
+
+- A row's buttons are hidden until the mouse is over that row or the
+  keyboard reaches it.
+- A button that is "on" — a filled star — stays in sight all the time.
+- Pressing a button tells the page which button, which row and what was
+  wanted. The page's configuration decides what happens next.
+- Pressing a row's button does not also count as clicking the row.
+- A customer's team adds a button of their own under a name, and can
+  replace our star with theirs.
+- These buttons are not data: they are not in the column chooser, in
+  copied cells or in the exported CSV.
+- Moving the mouse over rows does not slow the table down.
 
 What the tables already had:
 
@@ -209,7 +235,7 @@ Where does the star live, and how does its click reach the page?
 | A. The host's renderer does it itself (a custom cell calls an API) | Rejected. Works with no change, but the wiring is invisible: no event in the log, no reaction a page author can read or change, a second way for things to happen.                                                                                      |
 | B. Give custom cells `emit`; the star is a column                  | Rejected. The star is not DATA: as a column it would be in the column menu, selectable, copied and exported as an empty cell, and every renderer would reimplement "on hover". Five exceptions are a second concept wearing the first one's name.       |
 | C. Row actions as their own list, registered by name               | CHOSEN. The toolbar is "tools of the table"; this is "tools of a row": the same registration, the same `{ name, params? }`, the same warning for an unknown name. One place renders them, so hover, focus, placement and "never data" are decided once. |
-| D. A built-in `favorite` setting, no registry                      | Rejected. The owner asked for a custom renderer, and the next request (pin, archive, open in a new tab) would be a setting each. It survives as the standard item of C.                                                                                 |
+| D. A built-in `favorite` setting, no registry                      | Rejected. Every application has row actions of its own, and each next one (pin, archive, open in a new tab) would be a setting. It survives as the standard item of C.                                                                                  |
 | E. Events named by the page (`on: { "favorite": […] }`)            | Rejected. The cleanest page JSON and the most expensive: a contract's events would depend on a widget's settings, which the schema, validation, the builder's form and the page file all assume they do not.                                            |
 
 Why C: the table already has two registries — cells that SHOW and tools

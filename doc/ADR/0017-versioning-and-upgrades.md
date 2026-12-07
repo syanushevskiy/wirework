@@ -15,16 +15,48 @@ chain. Not built: the release tooling. Five points for the owner are open.
 
 ## 2. Problem
 
-Wirework is published as packages, sits on third-party libraries (antd,
-FlexLayout, gridstack, react-grid-layout, zod, React) and its users STORE
-what they build with it. A host upgrades the packages; the data was
-written by whatever version was installed that day. Three questions:
+**Goal.** A customer upgrades Wirework without worrying. A page somebody
+built two years ago, a year ago or last week opens after the upgrade
+looking as it did. Nothing anyone saved is lost or quietly changed.
 
-1. How are the packages versioned, and what counts as a breaking change?
-2. How are the libraries underneath updated without the update reaching
-   what people stored?
-3. A template made two years ago, a year ago, a week ago: what happens to
-   each when the application is upgraded?
+**Context.** People save what they build with Wirework: pages, their own
+layouts, files they send each other. That data was written by whichever
+version was installed on that day. Later the customer installs a new
+version — and the new code has to read the old data.
+
+If an upgrade can break saved pages, customers stop upgrading. We then
+have to fix bugs in many old versions at once, which is slow and
+expensive.
+
+The same care is needed for the libraries under us (the UI library, the
+layout libraries, React): when we update one, what people saved must not
+change.
+
+**Scope.**
+
+- In:
+  1. how our packages are numbered, and what counts as a change that can
+     break a customer;
+  2. how the libraries under us are updated without touching saved data;
+  3. what happens to saved data of any age when the application is
+     upgraded.
+- Not in: where an application keeps its data; converting all saved data
+  in one go (ADR-0028 covers that for a whole application).
+
+**Acceptance criteria.**
+
+- Data saved in any format we still support opens after an upgrade and
+  shows what it showed before.
+- Data saved by a NEWER version than the one running is left alone: not
+  guessed at, not overwritten. The user sees the shared page, cannot
+  edit, and is told why.
+- A change that could break saved data comes with a small conversion
+  step, and with a saved sample of the old data that proves the step
+  works.
+- Adding a new optional setting needs no conversion and changes no saved
+  page.
+- A library under us can be replaced without the format of saved data
+  changing.
 
 What is stored, and how old it gets:
 

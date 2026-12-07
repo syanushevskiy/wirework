@@ -18,16 +18,41 @@
 
 ## 2. Problem
 
-A reaction in a view model has two verbs (doc/ADR/0002-widget-events.md):
-`set` writes the store, and `call` is for everything that is not a store
-write — fetch the runs, go to a page, open a dialog. This record says
-what a `call` names: how business logic is written once by developers and
-reused by users who never write code, how it is registered and checked,
-and how a server request and what follows it are expressed.
+**Goal.** A programmer writes a piece of business logic once: "load the
+runs", "open this run", "delete the selected run". After that, people
+who build pages use it as often as they like by picking it from a list.
+They never write code.
 
-It also says what an application with hundreds of actions needs on top —
-the builder's picker is one flat select labelled `name — description` —
-and what a third party whose "user" is an AI model needs.
+**Context.** A page can already say "when this button is clicked, write
+a value" (ADR-0002). Everything else — calling a server, going to
+another page, opening a dialog — needs real code. That code has to live
+somewhere, have a name, and be offered in the builder. As an application
+grows, two problems appear:
+
+- With hundreds of such pieces, one long list is useless. People cannot
+  find what exists, and write it again.
+- An AI assistant building a page needs the same list in a form it can
+  read.
+
+**Scope.**
+
+- In: how a piece of logic (an "action") is named, described and
+  registered; how a page calls it and passes values; what happens when
+  several run after one click; how to find one among hundreds.
+- Not in: writing logic inside the builder.
+
+**Acceptance criteria.**
+
+- Every action has a name, a one-line description and a list of the
+  values it accepts. The builder shows a form field for each value.
+- If a page calls an action with wrong values, the application says so
+  when it starts — not when a user clicks.
+- When one click triggers several things, they run in the order written,
+  and a slow one (a server call) finishes before the next begins.
+- An action shows its result by writing data; widgets then display it.
+- In an application with hundreds of actions a page builder finds the
+  right one by ordinary words, with the most common ready-made choices
+  first.
 
 ## 3. Details
 

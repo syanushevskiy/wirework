@@ -15,12 +15,41 @@ Not built: cells that name a kind.
 
 ## 2. Problem
 
-A widget is a declaration (input ports, events, settings) plus a component.
-Pages, the builder, reactions and tests depend on the declaration; the
-component is one rendering of it. This record says how the two are kept apart,
-so several implementations — antd (`@wirework/antd-widgets`), another design
-system, plain HTML — share ports, events, settings, builder forms and
-conformance tests.
+**Goal.** A customer has their own design system: their own buttons,
+tables and colours. They can use it with Wirework and keep everything
+else — the pages already built, the builder, the tests.
+
+**Context.** A widget is really two things:
+
+1. a description — what data it needs, what it reports, which settings
+   it has;
+2. the code that draws it.
+
+Pages, the builder and the tests only care about the description. If the
+two are glued together, supporting a second design system means writing
+and testing every widget again. Over time the two versions start to
+behave differently, and nobody notices.
+
+**Scope.**
+
+- In: describing a widget without its drawing code (a "contract");
+  several drawings sharing one contract; checking that a drawing really
+  follows its contract.
+- Not in: a page saying only "a button" and the application choosing
+  which drawing to use.
+
+**Acceptance criteria.**
+
+- A kind of widget ("button", "table") is described once.
+- A second design system adds only drawing code; it describes nothing
+  again.
+- A drawing that does not match its contract — a missing input, an extra
+  event — is refused when the application starts, with a message that
+  says what differs.
+- The builder's form for a widget is the same whichever design system
+  draws it.
+- One set of tests per kind runs against every drawing of it.
+- A customer's team describes new kinds of their own in the same way.
 
 ## 3. Details
 

@@ -14,11 +14,39 @@ Structure 2 (the page as a slice) is declined at any size.
 
 ## 2. Problem
 
-The owner asked for the structure of a project that USES the library, with
-the demo as its reference implementation: how a page is laid out as a
-folder; where the actions, widgets and styles of one page go and where
-those shared between pages go; what the menu and the routing look like.
-The project may be big — forty pages.
+**Goal.** A team that starts using Wirework knows how to organise their
+project: which folder is for what. The structure still works when the
+application has forty pages and several teams. Our demo application is
+the example they copy.
+
+**Context.** Whether we plan it or not, customers copy the structure of
+our demo. The demo grew one page at a time. One file sets everything up
+for all pages, and the parts of a single page are spread over six
+folders. With eight pages nobody notices. With forty pages and three
+teams it means conflicts in the same files every day, and nobody knows
+where a new thing belongs.
+
+**Scope.**
+
+- In: what a page's folder holds; where the logic, the widgets and the
+  styles of one page go, and where shared ones go; how the menu and the
+  pages' addresses are defined; what a large application needs from us
+  on top.
+- Not in: the structure of the library itself; the exact way a page's
+  own code is switched on (ADR-0029).
+
+**Acceptance criteria.**
+
+- For every kind of thing an application has there is exactly one place,
+  and a new developer finds it without asking.
+- Adding a page means working in that page's folder and adding one line
+  to one list.
+- What two teams share lives in one clearly named place, and an
+  automatic rule checks who may use what.
+- The demo follows the chosen structure, and all its automated tests
+  pass.
+- There is advice for a small application (about fifteen pages) and for
+  a large one (forty).
 
 Five questions follow — the page's folder, actions, widgets, styles, menu
 and routing — each with three answers. They are not independent (where

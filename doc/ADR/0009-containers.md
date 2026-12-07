@@ -14,12 +14,36 @@ shared as one. Built: the card, tabs and collapse with the builder's part
 
 ## 2. Problem
 
-Every widget was a LEAF: it reads ports, emits events, shows one thing,
-and a page is leaves placed by a layout engine. A page builder asks next
-for a widget that holds OTHER widgets — a `Card` with a title around a
-table and its filter, `Tabs` with a layout per tab, `Collapse` panels, a
-`Drawer` that opens a form — added in the builder like any widget, with
-widgets then put inside it.
+**Goal.** People read a page in groups: a title with the things under
+it, tabs, sections that fold. A page builder makes such groups in the
+builder — puts widgets inside a card or inside tabs — and the result is
+still one page.
+
+**Context.** Every widget stood alone: one widget shows one thing, and a
+page is a flat set of them. With more than about a dozen widgets a flat
+page is hard to read. The natural next step is a widget that holds other
+widgets: a card with a title around a table and its filter, tabs with
+different content in each, panels that fold, a side panel with a form.
+
+**Scope.**
+
+- In: a card, tabs and folding panels, added in the builder; putting
+  widgets inside them; choosing a layout inside each.
+- Not in: a dialog opened by a click with content of its own; a block
+  that repeats once per record of a list.
+
+**Acceptance criteria.**
+
+- A card (or tabs, or folding panels) is added from the same list as any
+  other widget, and widgets are then added inside it.
+- What is inside is arranged with the same tools as a page, with an
+  obvious way back to the page.
+- A page with cards is still saved, shared and exported as ONE page.
+- Everything that works on a page works inside a card: the checks at
+  start-up, clicks and what they do, conditions, a person's own
+  arrangement.
+- When a person rearranges the inside of a card for themselves, nobody
+  else's page changes.
 
 A container needs what a leaf does not:
 

@@ -24,9 +24,44 @@ headless hooks keep their logic and gain two facts.
 
 ## 2. Problem
 
-The owner asked for the customization flow — saving, exporting, changing,
-listing, editing, sharing and importing views, choosing a view and setting
-the overlay — to be redesigned to the quality of claude.ai's own.
+**Goal.** Any user — not only the person who built the application —
+adjusts a page to their work and trusts what happens. They see what they
+are changing, and for whom. Nothing is thrown away without a question.
+Every action is confirmed.
+
+**Context.** Letting people adjust pages is what makes Wirework
+different. It was also the part that felt least finished: it worked, but
+it looked like a tool for developers. It used our internal words ("user
+overlay", "prebuilt"), showed about fifteen controls in four rows, lost
+unsaved changes without a warning, and never said that something had
+succeeded.
+
+People who are not sure what a button will do to everybody's page do not
+press it. So the feature is not used — or it is used once, somebody
+loses their work, and they never trust it again.
+
+**Scope.**
+
+- In: choosing a layout of a page (a "view"); saving, renaming, sharing,
+  importing and deleting one; choosing whether a change is for me, for
+  everybody or for a role; editing the layout; exporting and importing a
+  whole page; adding a widget.
+- Not in: how views and personal changes are stored — that stays as it
+  is; the form for one widget's settings.
+
+**Acceptance criteria.**
+
+- Everything about a page's layout is in one bar, in everyday words.
+- One control answers "who am I changing this page for?": only me,
+  everyone, or a role.
+- While the layout is edited, the page says what is being edited, for
+  whom, and how many changes are not saved yet.
+- Anything that would throw unsaved changes away asks first.
+- Every success is confirmed with a short message.
+- A control that cannot be used says why, in sight and for screen
+  readers.
+- Dialogs open over the page instead of pushing it down.
+- Everything works with the keyboard.
 
 What a UX review of the existing controls found:
 
@@ -168,7 +203,7 @@ changes as a new view, and the banner says so before it happens.
 
 ### Adding a widget
 
-The owner asked for the same for adding widgets. The review found the same
+Adding a widget is part of the same work, and the review found the same
 faults there: an "Add widget" button beside the search before anything was
 chosen, disabled without a word of why; widgets named by their types
 (`antd-infinite-table`); "Selected: antd-label" as code; one long column of

@@ -2,8 +2,9 @@
 
 One record per decision that shapes Wirework. Every record has the same
 four sections: the DECISION in a few lines a reader can stop after, the
-PROBLEM — what was asked and why —, the DETAILS of the decision as it
-stands now, and the OPTIONS WEIGHED on the way to it.
+PROBLEM — who needs what and why, as a product owner would explain it to
+a new member of the team —, the DETAILS of the decision as it stands now,
+and the OPTIONS WEIGHED on the way to it.
 
 A record says what IS. It carries no dates and no history: when a
 decision changes, its record is rewritten to say the decision as it now
@@ -68,8 +69,22 @@ proposed) and how much of it is built.
 
 ## 2. Problem
 
-What was asked for and why, and as much of what the code did before as
-the decision needs. Short.
+**Goal.** Who needs what, and what it is worth to them. Two or three
+plain sentences.
+
+**Context.** What happens today and why it hurts, with an example.
+Explain any word a new developer would not know.
+
+**Scope.**
+
+- In: what this record decides.
+- Not in: what it leaves out, and where that is decided.
+
+**Acceptance criteria.**
+
+- What a person can see or do when it is done — each one checkable.
+
+Then, only if the decision needs it: what the code did before.
 
 ## 3. Details
 
@@ -87,6 +102,10 @@ chosen; the measurements and trade-offs that still explain the decision.
 Rules for every record:
 
 - These four sections and no other `##` heading.
+- The Problem is written in plain words, short sentences, for a reader
+  who is new to the project: the goal, the context, the scope, the
+  acceptance criteria. It says who needs a thing and why — never who
+  asked for it or in which words.
 - No dates, and no "amended", "built on", "it was … before": change the
   text to say what is true now.
 - Say a thing once. Lists of e2e steps and of what the demo's pages show

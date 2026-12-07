@@ -15,16 +15,60 @@ stored documents are data: capped, checked, never trusted. Not built.
 
 ## 2. Problem
 
-Asked: export, import, migration, versioning and rollback of a MULTIPAGE
-application, for people who save a custom application in a browser or in
-a database and come back to it for years — with no bug in production
-during a migration, and with security.
+**Goal.** People build whole applications with Wirework and keep them
+for years — in their browser or in a database. Every upgrade of our
+product leaves their application as they built it. Their work is never
+lost and never changed behind their back. And they can take it out as a
+file and bring it back in.
 
-| Asked for                       | What there is                                                                                                  |
+**Context.** What a customer builds is worth more to them than the tool
+they built it with. One upgrade that damages somebody's application is
+remembered longer than any new feature. And helping a user whose
+application was saved three years ago, by a version nobody runs any
+more, is the most expensive kind of support.
+
+Today saving simply writes over the only copy. There is no history and
+no way back, and a failed upgrade is saved along with everything else.
+
+**Scope.**
+
+- In: a whole multi-page application treated as one thing; keeping it
+  safely for years; upgrading it; going back to the previous version of
+  our product; getting an application back as it was; two browser tabs
+  or two people saving at once; export and import; protection against
+  harmful files and data.
+- Not in: one user's personal layouts (ADR-0017 covers those); the
+  customer's own database and its backups; several people editing the
+  same page at the same moment.
+
+**Acceptance criteria.**
+
+- An application is exported as one file and imported again — in place
+  of the current one, or as a new one — after the user has been shown
+  what will change.
+- An upgrade changes nothing in storage until the person responsible
+  switches it on. Before that it is tried out on the real data, and the
+  result is reported.
+- If an upgrade step fails or produces something wrong, the people it
+  touches still see their application but cannot edit it until that is
+  sorted out. Nothing is destroyed, and nothing is changed without them
+  knowing.
+- If we go back to the previous version of the product, it shows the
+  last state it understood.
+- Any earlier state of an application can be brought back.
+- Two people, or two tabs, saving at the same time never overwrite each
+  other without being told.
+- A harmful or broken file is refused, with a reason, before anything is
+  done with it.
+- A user who comes back after three years opens their application.
+
+What each of these needs, against what there is:
+
+| Needed                          | What there is                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | An application as one thing     | Pages one by one (ADR-0011's page file)                                                                        |
 | Kept for years                  | `SaveTrees` hands the host both trees whole: no revision, no history; the demo keeps nothing                   |
-| Upgraded with no bug            | ADR-0017's door upgrades in memory; the next save writes the result over the only copy, a failed step included |
+| Upgraded safely                 | ADR-0017's door upgrades in memory; the next save writes the result over the only copy, a failed step included |
 | The build rolled back           | The older build is locked out of newer data (ADR-0017: "rollback is the weak point")                           |
 | My application as it was        | Nothing                                                                                                        |
 | Two tabs, two builds, two of us | The newer-data guard is one tab deep (ADR-0019, finding 8); the last save wins                                 |
@@ -43,11 +87,12 @@ What goes wrong over years, and what this record answers:
 7. The people who wrote the steps have left.
 8. A file, a stored document or its format stamp is hostile.
 
-"Never a bug" is answered as what can be guaranteed: a migration's
-mistake never destroys and never silently alters stored work. What it may
-still do is PAUSE editing for the people it touches, with the application
-on screen and a way out. The owner accepts that sentence or changes point
-1 below.
+Nobody can promise that an upgrade step will never have a bug. What CAN
+be promised: a step's mistake never destroys saved work and never changes
+it behind its owner's back. The most it may do is PAUSE editing for the
+people it touches, with their application on screen and a way out. That
+is the promise this record makes; point 1 below is where the owner
+changes it.
 
 ## 3. Details
 
@@ -632,7 +677,7 @@ is moved by an operator); and the frozen step with its committed outputs.
    rolled back shows those users their views read-only.
 2. **The browser's storage**: IndexedDB (proposed: no 5 MB ceiling shared
    with everything else, a real transaction, out of reach of a table's
-   `columnStateKey`) — against the local storage that was asked for,
+   `columnStateKey`) — against local storage, the simplest choice,
    which fits a head and one pin of a small application.
 3. **Who may Restore, Import and "Edit anyway"**: the editing permission
    (proposed), or a permission of its own.
@@ -654,7 +699,7 @@ is moved by an operator); and the frozen step with its committed outputs.
 | B. One document, whole revisions (chosen)    | The file and the stored thing are one shape; one write is the commit; nothing to prune by reference. Costs bytes, which IndexedDB and a database have. An adapter may share unchanged pages as its own economy.  |
 | C. A manifest naming a revision a page       | Cheaper history, and with it page heads that conflict with saves nobody finished, a prune that races a writer, and a snapshot that must be kept of one format by rule. Its only reason was a 5 MB local storage. |
 | D. A log of operations, replayed             | Every operation's shape becomes a stored format of its own, forever; opening replays years.                                                                                                                      |
-| E. Merged automatically (a CRDT)             | Merging two layouts is where bugs live, and nobody asked for editing together. Equality of whole pages, then a question.                                                                                         |
+| E. Merged automatically (a CRDT)             | Merging two layouts is where bugs live, and editing together is out of scope. Equality of whole pages, then a question.                                                                                          |
 
 ### How an upgrade is made safe
 

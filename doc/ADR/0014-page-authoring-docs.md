@@ -15,15 +15,42 @@ by a test; prose carries only the model and the rules no schema states.
 
 ## 2. Problem
 
-The ask: "Good documentation so that anyone — especially other AI agents —
-understands how to create pages using this library." The reader is not
-this repository's maintainer. It is somebody, or some agent, inside an
-application that EMBEDS Wirework, asked "add a page that shows the open
-incidents with a filter and a retry button", who must produce a page the
-application boots without a developer in the loop.
+**Goal.** Somebody working in a customer's application — more and more
+often an AI assistant — is told: "add a page that shows the open
+incidents, with a filter and a Retry button". They produce a working
+page on their own, without asking the people who make Wirework.
 
-The knowledge exists, but nothing assembles it for a reader who starts
-from "I need a page":
+**Context.** What a new page costs a customer is the time until it
+works. Today an author has to read the library's code and its long
+design records to learn what a page even is. A person pays that price
+once. An AI assistant pays it at the start of every session. All the
+knowledge exists — but it is written for the people who build the
+library, not for somebody who starts from "I need a page".
+
+**Scope.**
+
+- In: one obvious file to start from; a short guide; a list of
+  everything THIS application offers (its widgets, actions, checks),
+  produced automatically; working example pages; a command that checks a
+  page before it is handed in.
+- Not in: people who build pages in the builder without code — the
+  builder is their tool; how the library works inside; how a page's own
+  code is written (ADR-0029).
+
+**Acceptance criteria.**
+
+- An AI assistant given only the starting file, the guide's folder and a
+  one-sentence request produces a page that passes the check at the
+  first or second try.
+- Anything an author must get exactly right — names, settings, types —
+  is produced from the code, not typed by hand. If it goes out of date,
+  the automated build fails.
+- The list shows what this application really has, the customer's own
+  widgets and actions included, and nothing else.
+- The check explains a mistake in a plain sentence and names the file.
+- Each rule is written in one place only.
+
+What there is, unassembled:
 
 - The READMEs are an inventory of exports; the decision records explain
   why, at length, and nowhere say "a page is this JSON, check it like so".
@@ -241,7 +268,7 @@ exists in the file it names.
 | 2     | `describeRegistries`, `catalogMarkdown`, `pageFileJsonSchema` with tests; `pnpm docs` writing the catalog and the schema; `pnpm docs:check` in `pnpm check`; the trial with an agent | 1 day    |
 | 3     | What the trial shows: the rules the agent missed moved into `AGENTS.md`, the check's sentences made clearer                                                                          | ½ day    |
 
-After that, each only when asked for:
+After that, each only when it is needed:
 
 - an MCP server exposing `describe` (the catalog as JSON) and `check` —
   when a second host embeds Wirework;

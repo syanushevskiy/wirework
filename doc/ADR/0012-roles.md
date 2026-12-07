@@ -19,12 +19,43 @@
 
 ## 2. Problem
 
-The ask: "Roles for widgets and functionality. On one page an admin has
-additional filters for the table, fires a separate action with additional
-filter data, sees some buttons, or a card, that others do not — depending
-on the role."
+**Goal.** One page for everybody that still fits each role. An
+administrator sees more filters, gets more data, and has a button or a
+card that the others have not. We build, test and maintain ONE page —
+not a copy for each role.
 
-Three different things hide in that sentence:
+**Context.** The usual answer is a separate page per role. The copies
+then drift apart: a fix is made in one and forgotten in the others. The
+other usual answer is a "show only for admins" condition on every
+widget. That leaves empty holes in the layout and mixes every role's
+set-up in one place.
+
+Remember also that hiding a button is not security. What a person is
+really allowed to do is decided by the server.
+
+**Scope.**
+
+- In: showing or hiding a widget by role; a different layout by role; a
+  widget that loads different data by role; a person with several roles;
+  building a page "for a role" in the builder.
+- Not in: protecting the data — the server does that; roles that inherit
+  from one another; a central list of roles kept by the engine.
+
+**Acceptance criteria.**
+
+- An administrator's page can have a card the others do not have, and
+  the others see no empty hole there.
+- The same table can ask the server for more when the user is an
+  administrator. If anybody else sends that request, the server refuses
+  it.
+- A person with several roles gets all of them, the more specific one
+  winning. A higher role only says what is different.
+- In the builder one chooses to edit a page for everybody, for one role
+  or for oneself, and the page is shown as that role sees it.
+- If the configuration names a role that does not exist, the application
+  says so when it starts.
+
+Three different things are meant by "by role":
 
 1. **Show or hide a widget by role** — a button, a card.
 2. **A different LAYOUT by role** — the admin's page has a card the

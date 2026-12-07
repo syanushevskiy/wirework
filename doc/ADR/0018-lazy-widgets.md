@@ -14,11 +14,34 @@ one cell's problem, with "Load again". Phase 1 is built; phases 2 and 3 are not.
 
 ## 2. Problem
 
-A host adds a heavy widget — a Monaco editor — to ONE page. Without a
-split its code is downloaded by every visitor of every page. It should be
-loaded only when a page that shows it opens. Two things the user must
-feel: the pages without the editor open as fast as before it existed, and
-the page with it never looks broken while it loads.
+**Goal.** Adding one big widget to one page does not slow down every
+other page. The application opens as fast as before, however many big
+widgets its pages collect over time.
+
+**Context.** Some widgets need a lot of code: a code editor, a data
+grid, a chart. If one page uses such a widget and we do nothing, every
+visitor downloads that code — also those who never open that page. Each
+such widget makes the whole application slower to open. Teams then
+refuse useful widgets just to keep the first screen fast.
+
+**Scope.**
+
+- In: downloading a widget's code only when a page that shows it opens;
+  what the user sees while it downloads; what happens when the download
+  fails; an automatic check that this keeps working.
+- Not in: the same for layout engines and for the builder's widget
+  previews — later steps.
+
+**Acceptance criteria.**
+
+- A page that does not use the big widget never downloads its code.
+- On the page that uses it, the widget's place is kept free while the
+  code downloads, so nothing jumps when it appears.
+- If the download fails, only that widget shows a problem, with a "Load
+  again" button. The rest of the page works.
+- Coming back to the page does not download the code again.
+- The automated build fails if a big widget's code ends up in what every
+  visitor downloads.
 
 What the decision rests on:
 

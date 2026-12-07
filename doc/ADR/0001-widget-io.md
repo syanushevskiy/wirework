@@ -14,14 +14,39 @@ view model. All of it is built.
 
 ## 2. Problem
 
-Widgets bind to the store through paths in their view model. Without a
-machine-readable declaration, nothing says which fields are bindings or what
-TYPE of value a bound path must hold. A builder cannot ask "what does this
-widget need?", and boot validation cannot catch a widget wired to a path
-holding the wrong shape.
+**Goal.** A person who builds pages in the builder, without writing code,
+connects a widget to data and gets it right the first time.
 
-This record says how a widget declares what it reads, how a view model binds
-those declarations to paths, and how a widget changes state.
+**Context.** Every widget shows data. The data lives in one place, the
+store, and a widget is told where its data is by a path such as
+`runs.selected.name`. Until now nothing described what a widget expects
+to find there. So:
+
+- the builder cannot say "this widget needs a list of rows and a number";
+- if somebody points a table at a single number, nobody notices until a
+  user opens the page and sees it broken.
+
+Mistakes like this are easy to make and expensive when they are found
+late.
+
+**Scope.**
+
+- In: how a widget says what data it needs; how a page connects that to
+  a path; how a widget changes data.
+- Not in: what happens when a user clicks (ADR-0002); how a page is laid
+  out (ADR-0003).
+
+**Acceptance criteria.**
+
+- In the builder each widget lists the data it needs, with a short
+  description and the type it expects.
+- If a widget is connected to data of the wrong type, the application
+  says which widget and why when it starts — before any user sees the
+  page.
+- If the data is not there yet, the widget shows a sensible default, not
+  an error.
+- A widget never changes data by itself. It only reports "the user did
+  this"; the page's configuration decides what happens.
 
 ## 3. Details
 

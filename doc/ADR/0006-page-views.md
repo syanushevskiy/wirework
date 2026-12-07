@@ -14,18 +14,39 @@ built: a view FILE that carries those inner layouts.
 
 ## 2. Problem
 
-A page has one layout the team built, and a user may rearrange it for
-themselves. A host embedding Wirework needs more: the page's default view
-plus any number of prebuilt alternatives; any number of user views; one list
-to choose from that says which is which; and a view as a JSON file a user
-can save, send and import, with the application deciding where files go.
+**Goal.** The same page is used by people doing different jobs. The team
+offers a few ready-made layouts of a page, each person can make their
+own, and a good layout is easy to send to a colleague.
 
-The user picks a view in one click, sees at a glance whether it is prebuilt
-or their own, and shares one by pasting text to a colleague. Keeping views
-across reloads is another story (WW-19); sharing does not wait for it.
+**Context.** A page has one layout made by the team, and a user can
+rearrange it for themselves. In real use that is not enough. An analyst
+wants the table big; a manager wants the summary first. And when
+somebody finds a layout that works, they want the whole team to have it
+— which today means asking a developer. The data model can already hold
+several named layouts of a page. What is missing is the buttons and a
+file.
 
-The data model already holds several named templates and a selection
-(`templates` and `view`). What this record adds is the controls and a file.
+**Scope.**
+
+- In: several layouts ("views") of a page — the team's and a person's
+  own; one list to choose from; save as, rename, delete; a view as a
+  file to send and to import.
+- Not in: remembering a person's views after the browser is reloaded (a
+  separate story, WW-19); where files are kept — the application
+  decides.
+
+**Acceptance criteria.**
+
+- A user switches views with one click, from one list. No special
+  permission is needed.
+- The list shows for each view whether it is the team's or the user's
+  own.
+- Saving, renaming, deleting and importing a view need the editing
+  permission.
+- A view sent to a colleague as text and imported by them looks the
+  same.
+- A file that is not a view, or is a view of another page, is refused
+  with a clear reason.
 
 ## 3. Details
 

@@ -14,12 +14,40 @@ the write-through from the dev server, "New page…" and "Propose".
 
 ## 2. Problem
 
-"An admin user creates a page using the builder and saves it in the app
-code. How should the process look?" A page built in the builder lives in
-the store of one browser tab; a reload starts over. The product owner
-wants it where the application's own pages are — versioned, reviewed,
-released, present in every environment — without a developer typing it
-in.
+**Goal.** An administrator builds a page in the builder. That page
+becomes a normal part of the product — kept in the code repository,
+reviewed, released, the same on test and on production — and no
+developer types it in again.
+
+**Context.** A page made in the builder exists only in one browser tab.
+Reload, and it is gone. So the builder is a demonstration: nothing made
+in it can be shipped. Copying a page by hand from the screen into code
+is slow, and the copy is never exactly what was built.
+
+**Scope.**
+
+- In: a whole page as one file; getting that file out of the builder
+  (Export); putting it into the application's source code; passing a
+  page from one administrator to another (Import).
+- Not in: saving pages to a database — each application does that its
+  own way; writing files straight from the builder into the source code,
+  and opening a pull request from the builder — later, when a customer
+  works this way.
+
+**Acceptance criteria.**
+
+- "Export page" gives the whole shared page as one file: its layouts,
+  what its clicks do, what each role sees, the widgets it uses. Nothing
+  personal to one user is in it.
+- Put into the source code, that file starts up as exactly the page that
+  was built.
+- In the source code a page is a folder of small readable files, so a
+  reviewer can read a change to it.
+- A file from somebody else is checked first. If it is not a page file,
+  is for another page, comes from a newer version, or tries to change
+  something outside its page, it is refused and the reason is shown.
+- If a page's folder has a mistake, the application refuses to start and
+  names the file.
 
 What the decision builds on:
 
@@ -276,7 +304,7 @@ refusals and the import hook's tests, and `pages-as-code.feature`
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A. Download a file, a developer commits it        | Built first, as "Export page", and kept as the fallback for a host without the plugin. Not THE process: it needs a developer for every change, loses the admin's name on the commit and invites drifting copies. |
 | B. Write-through from the dev server              | Chosen as the mechanism. The smallest thing that gives git the page: it reuses the one write path, the dev server, the boot validation and git as the history. The pull request gives a reviewer and a rollback. |
-| C. A page store on a server, pulled into the repo | Rejected for now. Two sources of truth with a sync, an API and a schema to run — and pages that change in production without a release, which was not asked for. The route if that becomes the requirement.      |
+| C. A page store on a server, pulled into the repo | Rejected for now. Two sources of truth with a sync, an API and a schema to run — and pages that change in production without a release, which is not the goal. The route if that becomes the requirement.        |
 | D. Generate TypeScript instead of JSON            | Rejected. A generator to maintain and nothing gained: JSON parsed by the zod schemas at load IS typed, and a file a machine writes and a human reviews is best kept as data.                                     |
 | E. A pull request from the browser ("Propose")    | The last phase, on top of B's file — and soon after it, because admins who do not use git are the admins there are.                                                                                              |
 

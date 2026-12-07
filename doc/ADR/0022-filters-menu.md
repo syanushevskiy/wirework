@@ -14,11 +14,34 @@ wait for the owner.
 
 ## 2. Problem
 
-A table can show filters of its own in the bar above it (`filters`,
-ADR-0007 "A title and the table's own filters"). The owner has such a filter
-and little room in the bar, and asked where else it can live: a Filters
-button like Columns, or Columns renamed to Menu with sections — and for
-other ideas.
+**Goal.** A table has as many filters as its data needs without its top
+bar becoming a mess. The filters people use every day stay in sight. The
+others are one click away. And the table always shows how many filters
+are on.
+
+**Context.** A table can show filters of its own in the bar above it
+(ADR-0007). Real tables have more filters than fit there. The bar then
+wraps onto a second and a third line, and those lines take room from the
+rows — the very thing the user came to see.
+
+**Scope.**
+
+- In: a place for the filters that do not fit — a "Filters" button
+  beside the "Columns" button the tables have; a way for the table to
+  show how many of them are in use.
+- Not in: any change to the "Columns" button; a new way of keeping
+  filter choices — the filters behave exactly as they do today.
+
+**Acceptance criteria.**
+
+- For each of a table's filters the page says whether it is shown in the
+  bar or behind the "Filters" button.
+- The button shows a number: how many of its filters are in use. The
+  user does not have to open it to know.
+- A filter behind the button works exactly as one in the bar, and "Reset
+  Filters" clears it too.
+- The "Columns" button is unchanged.
+- A table with no filter behind the button does not show the button.
 
 What the decision rests on:
 

@@ -5,7 +5,7 @@
 
 ## 1. Decision
 
-Both asks are answered by SETTINGS on the two tables — no new widget, port
+Both needs are answered by SETTINGS on the two tables — no new widget, port
 or event. **The filter row** (`filterRow`, built, off by default): a
 control per filterable column under the headers, one more view of the
 filter state the header dropdowns and the filter bar share. No demo page
@@ -15,16 +15,39 @@ the WIDGET (`cards`, `cardsBelow`). Story WW-35.
 
 ## 2. Problem
 
-The ask: "design in-table filters with search icon for text filters, and
-also a switch for small screens so every row becomes a card". That is two
-asks:
+**Goal.** A table makes clear what it is showing, and can be read on a
+phone. The user sees which filters are on without opening anything. On a
+narrow screen the user reads records, not a thin slice of a wide table.
 
-1. **Filters you can see** — one control per filterable column inside the
-   table, always visible, so the table says what it is showing.
-2. **Rows as cards** — on a narrow screen (or on request) every row is a
-   card of labelled fields in the columns' cell kinds, and the table's
-   behaviour stays: a row click selects, a link follows, more rows load at
-   the end.
+**Context.** A filter you cannot see is the classic cause of "where is
+my data?": the user filtered an hour ago, the filter sits in a closed
+drop-down, and they have forgotten it. And on a phone a table with six
+columns needs sideways scrolling that nobody does.
+
+**Scope.** Two things, both as settings of the tables we have — no new
+widget:
+
+1. **Filters you can see** — a small filter control under each column's
+   title, always in sight.
+2. **Rows as cards** — on a narrow screen, or always if the page says
+   so, each row becomes a card of labelled fields. It still behaves as a
+   row: a click selects it, links work, more rows load at the end.
+
+Not in: a separate "card list" widget; a button for the user to switch
+between table and cards; a second place where filter choices are kept.
+
+**Acceptance criteria.**
+
+- With the setting on, each column that can be filtered shows its filter
+  under its title: a search box for text, a list for fixed values.
+- The filters under the titles, those in the header drop-downs and the
+  filter bar always show the same choice. Changing one changes the
+  others.
+- When the table gets narrower than the width the page sets, its rows
+  turn into cards; wider again, they are a table. It is the table's own
+  width that counts, not the browser window's.
+- A card shows the same data as the row, formatted the same way.
+- A page that turns neither setting on looks exactly as before.
 
 Both tables already filter and sort in their HEADERS (ADR-0007,
 `headerFilters`): a values filter behind a filter icon, a text filter
@@ -138,7 +161,7 @@ rows and cell kinds.
 
 | Option                                | Verdict                                                                                                                                                                                                                                                   |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A. The header dropdowns alone         | They stay. Not the whole answer: the ask is visibility, and a closed dropdown is invisible by design.                                                                                                                                                     |
+| A. The header dropdowns alone         | They stay. Not the whole answer: the need is visibility, and a closed dropdown is invisible by design.                                                                                                                                                    |
 | B. A filter row, a setting            | Chosen. Same ports, same event: nothing new in the contract but the setting. antd's Table has no floating-filter row, so the control sits INSIDE the header cell under the title; a second header row faked with the summary row breaks on the next antd. |
 | C. The filter bar widget alone        | Stays as a separate widget the page places. A bar plus a row plus dropdowns would show the filters three times — hence one filter UI per page.                                                                                                            |
 | D. The header title itself as a field | Rejected: crowded, and the sort click and the typing fight for the same pixels.                                                                                                                                                                           |

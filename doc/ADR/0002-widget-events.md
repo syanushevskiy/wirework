@@ -15,12 +15,40 @@ code (a validator registry).
 
 ## 2. Problem
 
-Widgets exchange STATE through the store (doc/ADR/0001-widget-io.md). Nothing
-expressed INTENT: "a row was clicked", "filters were applied", "refresh
-requested". A builder could not tell what a widget can signal either.
+**Goal.** When a user clicks a button, types in a field or picks a row,
+the page does something. WHAT it does is decided by the person who
+builds the page — not by the programmer who wrote the widget. One button
+widget can then be used on fifty pages and do a different thing on each.
 
-This record says how a widget signals something, who reacts to it, and how a
-widget changes state at all — it holds no `store.set`.
+**Context.** Widgets could already read data (ADR-0001). But a widget
+had no way to say "the user just did something": "a row was clicked",
+"the filters were applied", "refresh, please". Two problems follow:
+
+- The builder cannot show what a widget is able to report, so a page
+  builder cannot connect anything to it.
+- The only other way is to write the behaviour inside the widget's code.
+  Then every new behaviour needs a programmer and a release, and nobody
+  reading a page's configuration can see what a click really does.
+
+**Scope.**
+
+- In: how a widget reports that something happened; how a page says what
+  to do about it; how data gets changed.
+- Not in: the business logic itself, such as "load the runs from the
+  server" (ADR-0005); showing and hiding widgets (ADR-0008).
+
+**Acceptance criteria.**
+
+- The builder lists what each widget can report (its events), with a
+  description and the data that comes with each.
+- For each event the page's configuration says what happens: "write this
+  value there" or "run this named action". Nothing more complicated.
+- If a widget reports something with wrong data, the application says so
+  and does not act on it.
+- A new control works as soon as it is placed: a text field writes what
+  was typed back to its data with no set-up.
+- If a page refers to an event or an action that does not exist, the
+  application says which widget is wrong when it starts.
 
 ## 3. Details
 

@@ -15,21 +15,53 @@ height per row.
 
 ## 2. Problem
 
-The infinite table appends rows as the user scrolls. Kept all in the DOM, a
-list of a few thousand rows is a few thousand `tr`s, and every filter, sort
-or `more` renders them again. Its header filters — values to tick, a search
-for text, a sort on a header click — were its own, so a paged table could
-filter only through a filter bar beside it.
+**Goal.** A table stays fast and easy to use whether it has fifty rows
+or fifty thousand. And both our tables — the one with pages and the one
+that scrolls without end — give their users the same tools.
 
-Two asks started this record: render only a window of rows, so the list
-works however many rows it holds; and put the header filters where the paged
-table can use them too.
+**Context.** Two problems.
 
-The rest followed from using the tables on long server lists: the STORE must
-not grow with the list either, the user wants to see and set where the list
-stands, a server may not count its rows, and the tables need what Ant
-Design's ProTable offers around a table — a column menu, a toolbar, a title,
-filters — without becoming ProTable.
+1. **Speed.** The endless table added rows to the page as the user
+   scrolled, and kept them all. After a few thousand rows the browser
+   holds a few thousand table rows, and every filter or sort draws all
+   of them again. The page gets slow.
+2. **Unequal tables.** The endless table had filters and sorting in its
+   column headers. The paged table had not: it could only be filtered
+   through a separate filter bar. A page builder had to pick a table by
+   its features, not by what suits the data.
+
+Real lists are long and come from a server, so more needs followed. Do
+not keep the whole list in memory. Show the user where in the list they
+are, and let them jump. Cope with a server that does not say how many
+rows there are. And give the table the extras people know from other
+products: choosing columns, a toolbar, a title, filters of its own.
+
+**Scope.**
+
+- In: drawing only the rows in view; keeping only a part of a long list
+  in memory; a "where am I" indicator; a list whose end is not known;
+  filters and sorting in the headers of both tables; choosing, ordering
+  and pinning columns; filtering by a range of dates; a toolbar; a title
+  and the table's own filters; sideways scrolling; copying cells and
+  exporting CSV.
+- Not in: a copy of Ant Design's ProTable; a height set per row;
+  resizing columns by dragging.
+
+**Acceptance criteria.**
+
+- A list of ten thousand rows scrolls smoothly, by the mouse wheel and
+  by jumping. An automated test measures it.
+- However long the list, the browser draws a screenful or two of rows
+  and keeps a limited part of the list in memory.
+- Filtering and sorting from a column header work the same in both
+  tables. A filter chosen in a header also shows in the filter bar, and
+  the other way round.
+- The user sees where they are in the list and jumps to another place,
+  even while the total is not known.
+- The user shows, hides, reorders and pins columns, and the choice is
+  still there after a reload.
+- The user selects cells and pastes them into a spreadsheet, and exports
+  the loaded rows as a CSV file.
 
 ## 3. Details
 
@@ -533,7 +565,7 @@ Accepted with it:
 | B. A second number, `known`, beside `total`     | Dropped. Honest names, but two ports that mean "how long is the list" on three widgets, and every binding has to choose.                                 |
 | C. One number and one flag (`total`, `hasMore`) | Chosen. Every reader of `total` already treats it as the upper edge of what it can show; only the "ask for more" test must not trust it. The least code. |
 | D. Estimate the total                           | Dropped. The handle would jump when the guess is corrected, and a jump to "80%" could land past the end.                                                 |
-| E. No scale until the end is found              | Dropped. It refuses what was asked: scrolling back and ahead along what is known.                                                                        |
+| E. No scale until the end is found              | Dropped. It refuses what the user needs: scrolling back and ahead along what is known.                                                                   |
 
 ### The rest
 
@@ -541,7 +573,7 @@ Accepted with it:
   of the box: declined — it lies over rows when only half the box is blank,
   and antd's table body is its own scroll container, so nothing in it can
   stay in view. Skeleton bars, or a choice of blank / text / skeleton:
-  declined until asked for — one text answers the request. A placeholder the
+  declined until a page needs them — one text is enough. A placeholder the
   host registers by name: declined — a registry for one line of text. The
   text drawn as a repeating background: declined — no test can read it. A
   hardcoded "Loading…": declined — it was the tables' one word a page could

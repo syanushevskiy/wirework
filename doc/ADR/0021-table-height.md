@@ -14,11 +14,34 @@ height to `fr` rows, a `fill-cell` list inside a container.
 
 ## 2. Problem
 
-The owner asked how to give a table "a fixed height, or a height based on
-the screen so it goes to the bottom but never more". The host is an Ant
-Design Pro layout whose content area is exactly one screen tall: the table
-should end where the screen ends and scroll inside itself, so the page
-never grows a second scrollbar.
+**Goal.** A long list uses the screen it has. The table reaches exactly
+to the bottom of the screen and scrolls inside itself. The user sees as
+many rows as fit, and the page never gets a second scroll bar.
+
+**Context.** Many applications are built inside a frame that is exactly
+one screen tall: a menu at the left, a header at the top, the content in
+the rest. In such a frame a table with a fixed height in pixels is wrong
+on almost every screen. On a big monitor it is too short and wastes
+space. On a laptop it is too tall: the page scrolls AND the table
+scrolls — two scroll bars.
+
+**Scope.**
+
+- In: a page saying what its table's height means: "at most this",
+  "exactly this", "down to the bottom of the screen", or "as tall as the
+  room the layout gives it".
+- Not in: the paged table, which is simply as tall as its rows; some
+  rarer layout combinations, listed under "Not built".
+
+**Acceptance criteria.**
+
+- A page chooses one of the four meanings for its table's height.
+- A table set to reach the bottom of the screen does so on any screen
+  size, leaving the gap the page says, and follows when the window is
+  resized.
+- It never gets shorter than a minimum the page sets.
+- A taller table shows more rows and still loads its next rows in time.
+- A page that sets nothing behaves as before.
 
 What the decision rests on:
 
@@ -129,7 +152,7 @@ stays directly under the rows.
   pushed below the screen. Nothing enforces it.
 - `fill` measures against the window. A page inside a host element that
   scrolls and is shorter than the window fills too far. The ProLayout
-  content area ends at the window's bottom, so the ask is covered; a
+  content area ends at the window's bottom, so that host is covered; a
   `fill` against the nearest scrolling ancestor is the extension if a host
   needs it.
 
@@ -148,7 +171,7 @@ wrapping onto a second line.
 
 ### Not built
 
-- **The plain table** (phase 3, if asked for). It has no scroll box:
+- **The plain table** (phase 3, if a page needs it). It has no scroll box:
   giving it one means the infinite table's sticky header and box, or
   antd's `scroll.y`, which needs the header's height subtracted by hand. It
   would get the same setting, built on the same box.
@@ -171,7 +194,7 @@ wrapping onto a second line.
 | B. `height` takes CSS text (`"calc(100vh - 220px)"`) | Refused. The same hand-counted number, now stored in every page; and free CSS text in a stored template is what ADR-0019 asks not to add without a reason.                                                                                         |
 | C. Fill to the bottom of the window, measured        | CHOSEN as `fill`. Nothing is counted by hand and the layout engine does not matter. Cost: a measurement to keep fresh (the window resized, the bar wrapped, something above changed height).                                                       |
 | D. Fill the layout cell                              | CHOSEN as `fill-cell`. Pure CSS, no measurement — AG Grid's example page fills the screen this way. It works only where the cell HAS a height; "one screen tall" is then built by the host, the page and the engine, each passing the height down. |
-| E. A fixed height only                               | Kept as `fixed`. It answers the first half of the ask and not the second.                                                                                                                                                                          |
+| E. A fixed height only                               | Kept as `fixed`. It answers the first half of the need — an exact height — and not the second.                                                                                                                                                     |
 
 The four values are one setting, not three booleans that could contradict
 each other. Every path that resizes the box already goes through the same

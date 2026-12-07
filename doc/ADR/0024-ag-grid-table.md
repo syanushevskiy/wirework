@@ -14,14 +14,44 @@ filters in. Its code is lazy. Built, with a demo page and scenarios.
 
 ## 2. Problem
 
-The owner asked for a table on AG Grid with what the antd tables have —
-filters in the headers, the column menu, the context menu — as an infinite
-table, and with a filters menu beside the column menu where a host registers
-filters of its own.
+**Goal.** Some customers have standardised on AG Grid, a popular data
+grid. They get a Wirework table drawn by AG Grid that behaves exactly
+like our other tables — without buying AG Grid's paid edition, and
+without us building every table feature a second time.
+
+**Context.** "Does it work with AG Grid?" is one of the first questions
+from customers with data-heavy screens. The obvious answer — write a
+second table from scratch — would mean building and maintaining every
+feature twice, and the two tables would slowly start to behave
+differently.
+
+AG Grid's free edition draws rows and columns fast. But what our users
+rely on — a right-click menu, selecting cells, copying, choosing
+columns, filtering by a list of values — is only in the paid edition.
+
+**Scope.**
+
+- In: our endless table drawn by AG Grid's free edition, with everything
+  our tables have: filters in the column headers, the column chooser,
+  the right-click menu for cells. Plus one new thing: a "Filters" menu
+  where a customer's team adds filters of their own.
+- Not in: AG Grid's paid edition; AG Grid's own filters and menus;
+  resizing columns by dragging.
+
+**Acceptance criteria.**
+
+- Everything our endless table can do, the AG Grid table can do, and the
+  same automated tests pass on both.
+- A page switches from one table to the other by changing one word.
+- The "Filters" menu offers our standard filters and a customer's own,
+  and what is chosen there also shows in the headers and the bar.
+- No part of AG Grid's paid edition is installed.
+- AG Grid's code is downloaded only on pages that show this table.
+- A list of ten thousand rows scrolls smoothly.
 
 What the decision rests on:
 
-- **The community edition lacks what was asked for.** A context menu, a
+- **The community edition lacks what the tables have.** A context menu, a
   range selection, the clipboard, a columns panel and a filter by a set of
   values are all `ag-grid-enterprise`. What it has is the grid: rows and
   columns rendered fast, pinned columns, a custom component for a cell and

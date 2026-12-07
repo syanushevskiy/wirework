@@ -14,13 +14,35 @@ template written to SHOW a value becomes one that WRITES it.
 
 ## 2. Problem
 
-Wirework has no security design: each record decided its own piece. This
-review reads all of them and says where the pieces leave a hole.
+**Goal.** When a customer's security specialist reviews Wirework, they
+ask two questions: "What can a user do that they should not be able to
+do?" and "What must our server check?" We want clear, written answers to
+both, so that Wirework passes such a review.
 
-A customer's security reviewer will ask two things, and neither can be
-answered today: "what can a user of the application do that they should
-not" and "what must our server check". The trust table answers them and is
-the first deliverable, before any fix.
+**Context.** Nobody has looked at Wirework's security as a whole. Each
+design record made its own small decisions, and the gaps between them
+were never examined. A product that lets users rearrange pages and
+import files is asked these questions before it is bought, and "we have
+not checked" loses the sale.
+
+**Scope.**
+
+- In: a list of everybody and everything the application deals with, and
+  how far each is trusted; every weak point found by reading the
+  eighteen records against the code; how to fix each; in which order.
+- Not in: the fixes themselves; an attack test by an outside company;
+  the customer's own server.
+
+**Acceptance criteria.**
+
+- One table says, for each party — our developers, the server, a page
+  author, a user, a file from somebody else, an answer from a server,
+  another browser tab — what it is trusted to do and what the server
+  must check.
+- Every weak point is listed with the exact file and line, how serious
+  it is, and how to fix it.
+- What was checked and found safe is listed as well.
+- The fixes are grouped into steps that can be released one at a time.
 
 Every candidate weakness was looked for in the code; a finding names the
 file and line that carries it. **Nothing was executed**: "confirmed" means

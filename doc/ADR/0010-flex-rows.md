@@ -14,17 +14,37 @@ no responsive or state variants. Built and tested (`flex-rows.feature`).
 
 ## 2. Problem
 
-A page builder wants the power of CSS flexbox on the flex-rows engine —
-where a widget sits in its row, how it grows and shrinks, how a row
-distributes and aligns its widgets — in words they already know:
-Tailwind's classes (`flex-1`, `basis-1/3`, `justify-between`,
-`items-center`, `gap-4`, `self-end`, `order-2`). The ask then widened to
-all of Tailwind's layout classes.
+**Goal.** Many pages are simply rows of things: a form, a toolbar above
+a table, a header. The person building such a page says exactly how each
+row behaves — what is wide, what is narrow, what sticks to the right —
+in words they already know.
 
-Before this, `@wirework/engine-flex-rows` had a width grammar of its own
-with media queries, nothing to say about a row, and no interactive
-editing. That grammar and the old `width` / `height` are gone: one way to
-size a cell is enough.
+**Context.** Our row layout had a small language of its own for widths.
+Nobody knew it, it had to be documented, and it could say nothing about
+a row as a whole ("spread these evenly"). Front-end developers already
+know a language for exactly this: Tailwind's class names, such as
+`flex-1` (take the free room), `justify-between` (spread out) and
+`gap-4` (the space between). Any of them can be looked up on the web.
+
+**Scope.**
+
+- In: Tailwind's layout class names on a row and on a widget in it —
+  position, flexbox, grid, spacing and size; typing them in the builder;
+  moving a widget by dragging.
+- Not in: Tailwind itself in the application; classes for colours or
+  fonts; "on a small screen do something else" variants. The old width
+  language is gone: one way is enough.
+
+**Acceptance criteria.**
+
+- A row, and each widget in it, accepts Tailwind's layout class names,
+  and the result looks as Tailwind would make it look.
+- A name we do not support changes nothing, is marked as wrong in the
+  builder, and gives a warning that names the widget.
+- A widget is moved to another place or another row by dragging; nothing
+  moves until it is dropped.
+- When there is not enough width, a row wraps as its classes say.
+- The application does not ship Tailwind.
 
 ## 3. Details
 
@@ -196,7 +216,7 @@ spaces them out"?
 | A. Tailwind itself, as a dependency            | Rejected. The guidelines forbid utility-class frameworks in this codebase's markup. Tailwind compiles the classes it SEES in source; a class in a page template in a store is not seen. An open class string is an open CSS surface that `validate` could not tell apart. |
 | B. The engine's own stylesheet under the names | Rejected for now. Two sources of truth — a list in TypeScript and a stylesheet — with no test that reads the stylesheet, and escaped class names in CSS. It would take responsive variants through media queries one day.                                                 |
 | C. One table: a name, the CSS it stands for    | Chosen. One source of truth: the keys are the vocabulary, the validation and the suggestions. Pure data, tested in node without a browser. Inline style from template data is what the guidelines allow. Gives up responsive variants and pseudo-states.                  |
-| D. Explicit fields (`grow`, `basis`, `align`…) | Rejected, narrowly. More UI for the same power, and the ask was the words themselves. The string composes, copies between cells, and the datalist gives the discoverability a select would. A host that wants selects reads the same table.                               |
+| D. Explicit fields (`grow`, `basis`, `align`…) | Rejected, narrowly. More UI for the same power, and the goal is the words people already know. The string composes, copies between cells, and the datalist gives the discoverability a select would. A host that wants selects reads the same table.                      |
 
 ### Tailwind itself, weighed again
 
