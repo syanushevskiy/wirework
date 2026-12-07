@@ -38,6 +38,11 @@ gets a new record that says which it supersedes.
 | [0023](0023-application-structure.md)         | The structure of an application      | Proposed — not built                                                |
 | [0024](0024-ag-grid-table.md)                 | A table on AG Grid                   | Accepted — built                                                    |
 | [0025](0025-menu.md)                          | A menu whose width is the user's     | Accepted — built                                                    |
+| [0026](0026-customization-ux.md)              | Customizing a page in one bar        | Accepted — built                                                    |
+| [0027](0027-one-widget-alone.md)              | One widget alone                     | Accepted — built                                                    |
+| [0028](0028-application-storage.md)           | An application in storage            | Proposed — not built                                                |
+| [0029](0029-client-pages-in-pieces.md)        | Client pages in small pieces         | Accepted — partly built (the layout and the registration, the demo) |
+| [0030](0030-mcp-server.md)                    | An MCP server for Wirework           | Proposed — not built                                                |
 
 ## Status
 
