@@ -246,6 +246,78 @@ export const Submenu: Story = {
   },
 };
 
+const withNested = [
+  { key: "home", label: "Home", icon: "home", href: "/" },
+  {
+    key: "reports",
+    label: "Reports",
+    icon: "file",
+    children: [
+      { key: "daily", label: "Daily", href: "/reports/daily" },
+      {
+        key: "archive",
+        label: "Archive",
+        children: [
+          { key: "y2025", label: "2025", href: "/reports/archive/2025" },
+          { key: "y2024", label: "2024", href: "/reports/archive/2024" },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * A SUBMENU INSIDE A SUBMENU: an item of a submenu with items of its own. It opens under its submenu, a press on
+ * it picks nothing, and its items are picked like any other.
+ */
+export const NestedSubmenu: Story = {
+  render: () => menuStory(fresh("story-nested"), { items: withNested }),
+  play: async ({ canvas }) => {
+    const store = canvas.getByTestId("story-store");
+    await userEvent.click(canvas.getByText("Reports"));
+    const archive = await canvas.findByText("Archive");
+    await waitFor(() => expect(archive).toBeVisible());
+    // The submenu inside is closed until it is pressed itself.
+    await expect(canvas.queryByText("2025")).toBeNull();
+    await userEvent.click(archive);
+    const year = await canvas.findByRole("link", { name: "2025" });
+    await waitFor(() => expect(year).toBeVisible());
+    await expect(store).toHaveTextContent('"page": "runs"');
+    await userEvent.click(year);
+    await waitFor(() => expect(store).toHaveTextContent('"page": "y2025"'));
+    await expect(store).toHaveTextContent('"went": "/reports/archive/2025"');
+    await expect(year).toHaveAttribute("aria-current", "page");
+    // Closing the outer one puts the inner one out of sight with it.
+    await userEvent.click(canvas.getByText("Reports"));
+    await waitFor(() => expect(year).not.toBeVisible());
+  },
+};
+
+/** Every submenu that leads to the current item is open when the menu appears. */
+export const NestedSubmenuOfTheCurrentItem: Story = {
+  render: () => (
+    <div style={{ height: 320, display: "flex" }}>
+      <WidgetStory
+        key="menu-nested-current"
+        definition={antdMenu}
+        seed={{ demo: { page: "y2024" } }}
+        viewModel={{
+          inputs: { selected: "demo.page" },
+          label: "Pages",
+          items: withNested,
+          stateKey: fresh("story-nested-current"),
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const year = await canvas.findByRole("link", { name: "2024" });
+    await waitFor(() => expect(year).toBeVisible());
+    await expect(year).toHaveAttribute("aria-current", "page");
+    await expect(canvas.getByRole("link", { name: "Daily" })).toBeVisible();
+  },
+};
+
 /**
  * A DISABLED item is shown and not used: greyed out, no link, and a press on it picks nothing. Who gets an item
  * disabled — or does not get it at all — is the host's to say: it gives the menu the items of the user.

@@ -68,6 +68,43 @@ Feature: The menu — a widget at the edge of the application whose width is the
     And the address is "/demo/runs/123456"
     And the menu is collapsed to its icons
 
+  Scenario: A submenu inside a submenu opens under it, and its item is picked like any other
+    Given I open the "pagination" page
+    When I open the submenu "run-pages" of the menu
+    Then the menu has the submenu "older-runs", named "Older runs"
+    And the submenu "older-runs" of the menu is closed
+    And the item "run-123470" is not to be seen in the menu
+    When I open the submenu "older-runs" of the menu
+    Then the submenu "older-runs" of the menu lists "Run 123470, Run 123471"
+    # Opening it led nowhere either.
+    And the current item of the menu is "pagination"
+    When I pick "run-123471" in the menu
+    Then the "run" page is shown
+    And the address is "/demo/runs/123471"
+    And the current item of the menu is "run-123471"
+    And the submenu "run-pages" of the menu is open
+    And the submenu "older-runs" of the menu is open
+
+  Scenario: A page reached by its address opens every submenu that leads to its item
+    Given I open the address "/demo/runs/123470"
+    Then the "run" page is shown
+    And the current item of the menu is "run-123470"
+    And the submenu "run-pages" of the menu is open
+    And the submenu "older-runs" of the menu is open
+
+  Scenario: Collapsed, a submenu inside a submenu opens its items beside the list it is in
+    Given I open the "pagination" page
+    When I double click the edge of the menu
+    Then the menu is collapsed to its icons
+    When I rest the pointer on the submenu "run-pages" of the menu
+    Then beside the menu its submenu shows "Run 123456, Run 123457, Run 123459 (Wirework admins)"
+    When I rest the pointer on the submenu "older-runs" beside the menu
+    Then beside that the submenu "older-runs" shows "Run 123470, Run 123471"
+    When I pick "run-123470" beside the menu
+    Then the "run" page is shown
+    And the address is "/demo/runs/123470"
+    And the menu is collapsed to its icons
+
   Scenario: An item the user may not use is shown disabled, and a press on it leads nowhere
     # The demo's person is a QA. The host gives the menu the items of whoever is signed in: one run page is for
     # admins only and is not there at all; another is shown to everybody and may be used by a Wirework admin.

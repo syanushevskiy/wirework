@@ -16,7 +16,7 @@ import {
 } from "react";
 import type { Emit, PortDefinition, ReadableStore } from "@wirework/schema";
 import { usePort } from "@wirework/react";
-import { MENU_RAIL_WIDTH, menuLeaves, menuParentOf, type MenuItem } from "@wirework/widget-contracts";
+import { MENU_RAIL_WIDTH, menuAncestorsOf, menuLeaves, type MenuItem } from "@wirework/widget-contracts";
 import {
   draggedTo,
   loadState,
@@ -95,17 +95,21 @@ export function useMenu(
   const selected = usePort(store, paths.selected, ports.selected) ?? "";
   const items = usePort(store, paths.items, ports.items) ?? settings.items;
 
-  // WHICH SUBMENUS ARE OPEN: the ones the user opened, and always the one that holds the current item — it opens
-  // when the item becomes current (a pick, an address typed), and the user may close it again.
+  // WHICH SUBMENUS ARE OPEN: the ones the user opened, and always those that LEAD to the current item — the one
+  // that holds it and every submenu that one is in. They open when the item becomes current (a pick, an address
+  // typed), and the user may close them again.
   // (State derived while rendering — react.dev, "You might not need an effect".)
-  // The submenu opens when its item BECOMES current — the current item changed, or the items did and now hold it
-  // (a host whose items arrive after the menu: the user's roles came) —, never again while both stay as they are.
-  const holder = menuParentOf(items, selected);
-  const [opened, setOpened] = useState<string[]>(() => (holder === undefined ? [] : [holder]));
-  const [shownFor, setShownFor] = useState({ selected, holder });
-  if (shownFor.selected !== selected || shownFor.holder !== holder) {
-    setShownFor({ selected, holder });
-    if (holder !== undefined && !opened.includes(holder)) setOpened([...opened, holder]);
+  // They open when the item BECOMES current — the current item changed, or the items did and now hold it (a host
+  // whose items arrive after the menu: the user's roles came) —, never again while both stay as they are.
+  const holders = useMemo(() => menuAncestorsOf(items, selected), [items, selected]);
+  // A key is one path segment: it holds no slash, so the joined keys name one chain only.
+  const chain = holders.join("/");
+  const [opened, setOpened] = useState<string[]>(holders);
+  const [shownFor, setShownFor] = useState({ selected, chain });
+  if (shownFor.selected !== selected || shownFor.chain !== chain) {
+    setShownFor({ selected, chain });
+    const closed = holders.filter((key) => !opened.includes(key));
+    if (closed.length > 0) setOpened([...opened, ...closed]);
   }
 
   const limits = useMemo(

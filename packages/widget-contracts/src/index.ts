@@ -104,8 +104,17 @@ export { stepsContract, stepItemSchema, STEPS_DIRECTIONS } from "./steps";
 export type { StepItem, StepsDirection } from "./steps";
 export { timelineContract, timelineItemSchema, timelineItemsSchema, TIMELINE_MODES } from "./timeline";
 export type { TimelineItem, TimelineMode } from "./timeline";
-export { menuContract, menuItemSchema, menuLeafSchema, menuLeaves, menuParentOf, MENU_RAIL_WIDTH } from "./menu";
-export type { MenuItem, MenuLeaf } from "./menu";
+export {
+  menuContract,
+  menuItemSchema,
+  menuLeafSchema,
+  menuLeaves,
+  menuAncestorsOf,
+  menuParentOf,
+  MENU_RAIL_WIDTH,
+  MENU_SUBMENU_DEPTH,
+} from "./menu";
+export type { MenuItem, MenuLeaf, MenuNode } from "./menu";
 // Containers: a layout of other widgets inside (doc/ADR/0009-containers.md).
 export { cardContract, CARD_SIZES } from "./card";
 export type { CardSize } from "./card";

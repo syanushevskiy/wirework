@@ -103,9 +103,22 @@ export const menuLineIcon = (line: Locator) => line.locator(".ant-menu-item-icon
 export const menuLineWordsOpacity = (line: Locator): Promise<string> =>
   line.locator(".ant-menu-title-content").evaluate((words) => getComputedStyle(words).opacity);
 
-/** A submenu whole — its title and, when open, its items —, found by something in its title. */
+/**
+ * A submenu whole — its title and, when open, its items —, found by something in its title. A submenu inside a
+ * submenu is inside that one's element too: every match holds the title, and the LAST is the submenu's own.
+ */
 export const submenuOf = (menu: Locator, inTitle: Locator) =>
-  menu.locator("li.ant-menu-submenu").filter({ has: inTitle });
+  menu.locator("li.ant-menu-submenu").filter({ has: inTitle }).last();
 
 /** The items of a submenu a COLLAPSED Menu opens beside itself, outside the menu's own box. */
 export const submenuPopup = (page: Page) => page.locator(".ant-menu-submenu-popup:not(.ant-menu-submenu-hidden)");
+
+/**
+ * The list ONE submenu title opened beside itself (a collapsed Menu; a submenu inside a popup opens its own beside
+ * that): antd names it in the title's `aria-controls`.
+ */
+export async function popupOfSubmenu(page: Page, title: Locator): Promise<Locator> {
+  const id = await title.getAttribute("aria-controls");
+  if (id === null) throw new Error("The submenu's title names no list it opens");
+  return page.locator(`[id="${id}"]`);
+}

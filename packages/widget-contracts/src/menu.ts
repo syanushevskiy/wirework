@@ -8,10 +8,12 @@
  *   caption its neighbours of the same group stand under). The optional
  *   `items` PORT (a store path holding the same list — a session describes
  *   the menu) wins over the setting.
- * - An item with `children` is a SUBMENU, one level deep: a press opens and
- *   closes it and emits nothing; its items are picked like any other. The
- *   submenu that holds the current item is open; collapsed, a submenu shows
- *   its items beside the rail (`data-testid="menu-submenu"` with `data-key`).
+ * - An item with `children` is a SUBMENU: a press opens and closes it and
+ *   emits nothing; its items are picked like any other. A submenu may hold
+ *   SUBMENUS of its own, `MENU_SUBMENU_DEPTH` deep at most. Every submenu
+ *   that leads to the current item is open; collapsed, a submenu shows its
+ *   items beside the rail, and a submenu among them its own beside those
+ *   (`data-testid="menu-submenu"` with `data-key`).
  * - WHO SEES WHAT IS THE HOST'S TO SAY, never the menu's: a host — its
  *   server, by the user's roles — writes the items a user gets to the store
  *   (the `items` port) and leaves out what the user may not see. An item it
@@ -67,26 +69,80 @@ export const menuLeafSchema = z
   .strict();
 export type MenuLeaf = z.infer<typeof menuLeafSchema>;
 
+/**
+ * How deep submenus nest: a chain of at most this many, the menu's own counted. The items may be a server's answer
+ * (the `items` port), and what is read as data has a limit (ADR-0019) — a menu nested deeper is not a menu a person
+ * finds anything in either.
+ */
+export const MENU_SUBMENU_DEPTH = 4;
+
+/** An item of the menu at any depth: one that is picked, or — with `children` — a SUBMENU, which may hold submenus. */
+export interface MenuNode extends MenuLeaf {
+  /** The items the submenu opens over. The item itself is then not picked — a press opens and closes it. */
+  children?: MenuNode[] | undefined;
+}
+
+const leadsNowhere = {
+  message: "A submenu leads nowhere itself: give the address to one of its items",
+  path: ["href"],
+};
+const noAddressOfItsOwn = (item: { href?: unknown; children?: unknown }) =>
+  item.children === undefined || item.href === undefined;
+
+/** An item under which `levels` more submenus may still open; with none left, it can only be picked. */
+function nodeSchema(levels: number): z.ZodType<MenuNode> {
+  const children =
+    levels === 0
+      ? z.never({ invalid_type_error: `Submenus nest at most ${MENU_SUBMENU_DEPTH} deep` }).optional()
+      : z
+          .array(nodeSchema(levels - 1))
+          .min(1)
+          .optional();
+  return menuLeafSchema.extend({ children }).strict().refine(noAddressOfItsOwn, leadsNowhere);
+}
+
 export const menuItemSchema = menuLeafSchema
   .extend({
     /** The caption the item stands under, with its neighbours that name the same one. */
     group: z.string().min(1).optional(),
-    /** A SUBMENU: the items it opens over. The item itself is then not picked — a press opens and closes it. */
-    children: z.array(menuLeafSchema).min(1).optional(),
+    /** A SUBMENU: the items it opens over — submenus among them. The item itself is then not picked. */
+    children: z
+      .array(nodeSchema(MENU_SUBMENU_DEPTH - 1))
+      .min(1)
+      .optional(),
   })
   .strict()
-  .refine((item) => item.children === undefined || item.href === undefined, {
-    message: "A submenu leads nowhere itself: give the address to one of its items",
-    path: ["href"],
-  });
+  .refine(noAddressOfItsOwn, leadsNowhere);
 export type MenuItem = z.infer<typeof menuItemSchema>;
 
-/** Every item that can be picked, the submenus' own among them, in the order they are shown. */
-export const menuLeaves = (items: readonly MenuItem[]): MenuLeaf[] => items.flatMap((item) => item.children ?? [item]);
+/** Every item that can be picked, the submenus' own among them at any depth, in the order they are shown. */
+export const menuLeaves = (items: readonly MenuNode[]): MenuLeaf[] =>
+  items.flatMap((item) => (item.children === undefined ? [item] : menuLeaves(item.children)));
+
+/** The submenus that lead to the item, outermost first — undefined when the items do not hold it. */
+function pathTo(items: readonly MenuNode[], key: string): string[] | undefined {
+  for (const item of items) {
+    if (item.children === undefined) {
+      if (item.key === key) return [];
+      continue;
+    }
+    const below = pathTo(item.children, key);
+    if (below !== undefined) return [item.key, ...below];
+  }
+  return undefined;
+}
+
+/**
+ * The keys of the submenus that lead to the item, from the menu's own down to the one that holds it; none for an
+ * item of the menu's own, and none for a key no item has.
+ */
+export const menuAncestorsOf = (items: readonly MenuNode[], key: string): string[] => pathTo(items, key) ?? [];
 
 /** The key of the submenu that holds the item, if one does. */
-export const menuParentOf = (items: readonly MenuItem[], key: string): string | undefined =>
-  items.find((item) => item.children?.some((child) => child.key === key) === true)?.key;
+export const menuParentOf = (items: readonly MenuNode[], key: string): string | undefined => {
+  const above = menuAncestorsOf(items, key);
+  return above[above.length - 1];
+};
 
 /** How wide a collapsed menu is, in pixels: the rail of icons. */
 export const MENU_RAIL_WIDTH = 56;

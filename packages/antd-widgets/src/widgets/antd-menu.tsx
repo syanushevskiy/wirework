@@ -28,7 +28,7 @@ import {
 import { Menu, type MenuProps } from "antd";
 import type { ContractProps } from "@wirework/schema";
 import { implementContract } from "@wirework/react";
-import { menuContract, type MenuItem, type MenuLeaf } from "@wirework/widget-contracts";
+import { menuContract, type MenuItem, type MenuLeaf, type MenuNode } from "@wirework/widget-contracts";
 import { useMenu } from "../hooks/use-menu";
 import type { MenuMoves } from "../menu-width";
 
@@ -60,6 +60,7 @@ export interface AntdMenuOptions {
 }
 
 type AntdItems = NonNullable<MenuProps["items"]>;
+type AntdItem = AntdItems[number];
 
 /** What the line shows under the pointer: which ways it can go. */
 function EdgeHint({ moves }: { moves: MenuMoves }) {
@@ -87,29 +88,32 @@ export function createAntdMenu({ icons: own }: AntdMenuOptions = {}) {
     );
   }
 
-  /** A submenu as antd's: its title — which opens and closes it — over its items. */
-  const submenu = (item: MenuItem, children: readonly MenuLeaf[], selected: string) => ({
-    key: item.key,
-    icon: iconOf(item),
-    // A disabled submenu does not open.
-    disabled: item.disabled === true,
-    label: (
-      <span data-testid="menu-submenu" data-key={item.key} data-disabled={item.disabled === true}>
-        {item.label}
-      </span>
-    ),
-    children: children.map((child) => leaf(child, selected)),
-  });
+  /** A submenu as antd's: its title — which opens and closes it — over its items, submenus among them. */
+  function submenu(item: MenuNode, children: readonly MenuNode[], selected: string): AntdItem {
+    return {
+      key: item.key,
+      icon: iconOf(item),
+      // A disabled submenu does not open.
+      disabled: item.disabled === true,
+      label: (
+        <span data-testid="menu-submenu" data-key={item.key} data-disabled={item.disabled === true}>
+          {item.label}
+        </span>
+      ),
+      children: children.map((child) => entry(child, selected)),
+    };
+  }
 
-  const entry = (item: MenuItem, selected: string) =>
-    item.children === undefined ? leaf(item, selected) : submenu(item, item.children, selected);
+  function entry(item: MenuNode, selected: string): AntdItem {
+    return item.children === undefined ? leaf(item, selected) : submenu(item, item.children, selected);
+  }
 
   /**
    * The item as antd's: a link where it leads somewhere, saying itself what it is and whether it is the current one.
    * A DISABLED item is shown and not used: antd greys it out and takes no press, and it is no link — a link would
    * still open in another tab.
    */
-  function leaf(item: MenuLeaf, selected: string) {
+  function leaf(item: MenuLeaf, selected: string): AntdItem {
     const disabled = item.disabled === true;
     const said = {
       "data-testid": "menu-item",

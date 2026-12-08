@@ -9,6 +9,7 @@ import {
   menuGroupTitles,
   menuLineIcon,
   menuLineWordsOpacity,
+  popupOfSubmenu,
   selectedMenuLines,
   submenuOf,
   submenuPopup,
@@ -160,6 +161,27 @@ Then("beside the menu its submenu shows {string}", async ({ page }, labels: stri
   const menu = await settledBox(menuOf(page));
   const first = await settledBox(besideTheRail(page).first());
   expect(first.x).toBeGreaterThanOrEqual(menu.x + menu.width);
+});
+
+/** A submenu INSIDE a submenu, while the menu is collapsed: its title is a line of the list beside the rail. */
+const submenuTitleBeside = (page: Page, key: string) =>
+  submenuPopup(page)
+    .getByRole("menuitem")
+    .filter({ has: page.locator(`[data-testid="menu-submenu"][data-key="${key}"]`) });
+
+When("I rest the pointer on the submenu {string} beside the menu", async ({ page }, key: string) => {
+  await submenuTitleBeside(page, key).hover();
+});
+
+/** Its items open in a list of their own, beside the list its title is in. */
+Then("beside that the submenu {string} shows {string}", async ({ page }, key: string, labels: string) => {
+  const title = submenuTitleBeside(page, key);
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  const list = await popupOfSubmenu(page, title);
+  await expect(list.getByTestId("menu-item").filter({ visible: true })).toHaveText(labels.split(", "));
+  const outer = await settledBox(title);
+  const first = await settledBox(list.getByTestId("menu-item").first());
+  expect(first.x).toBeGreaterThanOrEqual(outer.x + outer.width);
 });
 
 When("I pick {string} beside the menu", async ({ page }, key: string) => {
