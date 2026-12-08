@@ -920,6 +920,33 @@ Then("the list stands on page {int}", async ({ page }, number: number) => {
   await expect(listPages(page)).toHaveAttribute("data-page", String(number));
 });
 
+/** How long a page is right now (`data-page-size`): the widget's setting, or what its `pageSize` port holds. */
+Then("the pages of the list are {int} rows long", async ({ page }, rows: number) => {
+  await expect(listPages(page)).toHaveAttribute("data-page-size", String(rows));
+});
+
+/** The `pageSize` port bound to where the list writes its rows in view: a page is what is in view. */
+Then("the pages of the list are as long as the rows in view", async ({ page }) => {
+  await expect
+    .poll(async () => {
+      const size = Number(await listPages(page).getAttribute("data-page-size"));
+      const visible = Number(await listPages(page).getAttribute("data-visible"));
+      return visible > 1 && size === visible;
+    })
+    .toBe(true);
+});
+
+/** Where a page chosen sent the list: that page's first row, whatever a page's length is at the moment. */
+Then("the list stands at the first row of its page {int}", async ({ page }, number: number) => {
+  await expect
+    .poll(async () => {
+      const size = Number(await listPages(page).getAttribute("data-page-size"));
+      const position = Number(await listPages(page).getAttribute("data-position"));
+      return position === (number - 1) * size;
+    })
+    .toBe(true);
+});
+
 /** Next — offered on the last page known too, while the list's end is not: the list fetches on and goes there. */
 When("I go to the next page of the list", async ({ page }) => {
   await listPages(page).getByTitle("Next Page").click();

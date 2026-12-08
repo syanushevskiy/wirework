@@ -131,6 +131,66 @@ export const PagesJump: Story = {
   },
 };
 
+/** The rows in view as a list would write them: none until it has measured, more when its window grows. */
+function MeasuredStepByStep() {
+  const [visible, setVisible] = useState(0);
+  return (
+    <>
+      <WidgetStory
+        key="pages-visible"
+        definition={antdListPosition}
+        seed={{ demo: { position: 100, total: 2000 } }}
+        data={{ "demo.visible": visible }}
+        viewModel={{
+          inputs: { ...inputs, pageSize: "demo.visible" },
+          on,
+          label: "Pages of the list",
+          mode: "pages",
+          pageSize: 100,
+        }}
+      />
+      <Button size="small" onClick={() => setVisible(25)}>
+        The list shows 25 rows
+      </Button>
+      <Button size="small" onClick={() => setVisible(40)}>
+        The window grows: 40 rows
+      </Button>
+    </>
+  );
+}
+
+/**
+ * HOW LONG A PAGE IS, READ FROM THE STORE: the `pageSize` port bound to the
+ * path the rows in view are written to. A page is then what is in view —
+ * Next shows the rows after the last one seen —, and when the window grows
+ * the pages are counted anew around where the list stands; the list does
+ * not move. Until the path holds a count, the `pageSize` setting says.
+ */
+export const PagesOfTheRowsInView: Story = {
+  render: () => <MeasuredStepByStep />,
+  play: async ({ canvas, userEvent }) => {
+    const widget = canvas.getByTestId("antd-list-position");
+    const pages = within(canvas.getByRole("navigation", { name: "Pages of the list" }));
+    const store = canvas.getByTestId("story-store");
+    // Nothing measured yet: the setting's pages of a hundred.
+    await expect(widget).toHaveAttribute("data-page-size", "100");
+    await expect(canvas.getByText("Page 2 of 20")).toBeVisible();
+    // 25 rows in view: row 101 is the first of page 5 of 80.
+    await userEvent.click(canvas.getByRole("button", { name: "The list shows 25 rows" }));
+    await waitFor(() => expect(widget).toHaveAttribute("data-page-size", "25"));
+    await expect(canvas.getByText("Page 5 of 80")).toBeVisible();
+    // Next: the rows after the last one in view.
+    await userEvent.click(pages.getByTitle("Next Page"));
+    await waitFor(() => expect(store).toHaveTextContent('"position": 125'));
+    await expect(canvas.getByText("126–150 of 2 000")).toBeVisible();
+    // The window grows: the list stays at row 126, which is now on page 4 of 50.
+    await userEvent.click(canvas.getByRole("button", { name: "The window grows: 40 rows" }));
+    await waitFor(() => expect(widget).toHaveAttribute("data-page-size", "40"));
+    await expect(store).toHaveTextContent('"position": 125');
+    await expect(canvas.getByText("Page 4 of 50")).toBeVisible();
+  },
+};
+
 /** A list that grows as its server answers: a button is the answer. */
 function GrowsStepByStep() {
   const [total, setTotal] = useState(200);

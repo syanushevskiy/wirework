@@ -6,8 +6,9 @@
  * the default reaction writes back — the list bound to the same path
  * scrolls there. With `mode: "pages"` an antd Pagination stands in the
  * scale's place: its current page is the one the list stands in, and a page
- * chosen emits the same `changed` with that page's first row. Render-only:
- * logic in useListPosition.
+ * chosen emits the same `changed` with that page's first row; how long a
+ * page is comes from the `pageSize` port when it is bound (the rows in view,
+ * say), else from the setting. Render-only: logic in useListPosition.
  */
 import { Flex, Pagination, Slider, Typography } from "antd";
 import type { ContractProps } from "@wirework/schema";
@@ -27,6 +28,7 @@ function AntdListPosition({ viewModel, store, emit }: ContractProps<typeof listP
       total: viewModel.inputs.total,
       hasMore: viewModel.inputs.hasMore,
       visible: viewModel.inputs.visible,
+      pageSize: viewModel.inputs.pageSize,
     },
     listPositionContract.io.inputs,
     viewModel.pageSize,
@@ -48,7 +50,7 @@ function AntdListPosition({ viewModel, store, emit }: ContractProps<typeof listP
       data-open={view.open}
       data-percent={view.percent}
       data-mode={viewModel.mode}
-      {...(paged ? { "data-page": view.page, "data-pages": view.pages } : {})}
+      {...(paged ? { "data-page": view.page, "data-pages": view.pages, "data-page-size": view.pageSize } : {})}
     >
       {paged ? (
         // AS PAGES: the page the list stands in follows it as it scrolls; a page chosen is that page's first row.
@@ -60,7 +62,8 @@ function AntdListPosition({ viewModel, store, emit }: ContractProps<typeof listP
             align="end"
             current={view.page}
             total={view.pagedTotal}
-            pageSize={viewModel.pageSize}
+            // The port's while it holds one, else the setting's: the pages are counted anew when it changes.
+            pageSize={view.pageSize}
             showSizeChanger={false}
             // Several pages at once: antd's own "•••" jumps five, and the "Go to" field any number.
             showQuickJumper={viewModel.showQuickJumper}

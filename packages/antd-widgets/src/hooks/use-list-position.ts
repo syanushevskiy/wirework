@@ -19,16 +19,26 @@ const rows = (value: number): string => count.format(value).replaceAll(",", " ")
 export function useListPosition(
   store: ReadableStore,
   emit: Emit<ListPositionEvents>,
-  paths: { position: string; total: string; hasMore?: string | undefined; visible?: string | undefined },
+  paths: {
+    position: string;
+    total: string;
+    hasMore?: string | undefined;
+    visible?: string | undefined;
+    pageSize?: string | undefined;
+  },
   ports: {
     position: PortDefinition<number>;
     total: PortDefinition<number>;
     hasMore: PortDefinition<boolean>;
     visible: PortDefinition<number>;
+    pageSize: PortDefinition<number>;
   },
-  /** Rows a page, for the widget shown as pages. */
-  pageSize: number,
+  /** Rows a page, for the widget shown as pages — the SETTING: what the `pageSize` port holds wins over it. */
+  settingPageSize: number,
 ) {
+  // How long a page is may change while the page is open: the port's path holds it (the rows in view, a choice the
+  // user made), and until it holds a whole number from 1 — nothing measured yet — the setting says.
+  const pageSize = usePort(store, paths.pageSize, ports.pageSize) ?? settingPageSize;
   // Validated by the contract's ports; a malformed value shows the default.
   const total = usePort(store, paths.total, ports.total) ?? 0;
   /** The list goes on past `total`: its end is not known yet, and `total` is the rows known so far. */
@@ -113,6 +123,8 @@ export function useListPosition(
     release,
     page,
     pages,
+    /** Rows a page right now: the port's, or the setting's. */
+    pageSize,
     /** "Page 3 of 40" — "of 4+" while the list goes on past the rows known. */
     pageText: `Page ${rows(page)} of ${rows(pages)}${open ? "+" : ""}`,
     /** The rows the pagination spans: the list's — and one page more while it goes on, so that Next is offered. */

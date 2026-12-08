@@ -52,7 +52,8 @@ Feature: One widget alone
     When I rest the pointer on "Next Page" in the cell "pages-archive"
     Then the cell "pages-archive" hides its button that shows it alone
     When I go to page 2 of the list
-    Then the list stands on page 2 of "2+"
+    # A page is as long as the eight rows in view: two hundred rows known are twenty-five of them, and the list goes on.
+    Then the list stands on page 2 of "25+"
 
   Scenario: The keyboard reaches the button, which comes into sight while it holds the focus
     Given I open the "settings" page

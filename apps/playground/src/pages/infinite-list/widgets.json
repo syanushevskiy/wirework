@@ -14,7 +14,8 @@
         "position": "infinite-list.position",
         "visible": "infinite-list.visible",
         "total": "infinite-list.total",
-        "hasMore": "infinite-list.hasMore"
+        "hasMore": "infinite-list.hasMore",
+        "pageSize": "infinite-list.visible"
       },
       "label": "Pages of the archive",
       "mode": "pages",

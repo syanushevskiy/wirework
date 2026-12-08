@@ -30,7 +30,17 @@
  * scrolls; choosing a page EMITS the same `changed` with that page's first
  * row. The list is not cut into pages — it scrolls on as it did; the pages
  * are a way to say where it stands and to go somewhere. Exposed as
- * `data-mode`, `data-page`, `data-pages`.
+ * `data-mode`, `data-page`, `data-pages`, `data-page-size`.
+ *
+ * HOW LONG A PAGE IS MAY CHANGE WHILE THE PAGE IS OPEN: the optional
+ * `pageSize` PORT — a store path holding the rows a page — wins over the
+ * setting, as a port wins over a setting everywhere. Bound to the path the
+ * list writes its rows in view to (the `visible` port's), a page is exactly
+ * what is in view: Next shows the rows after the last one seen, and a taller
+ * window makes the pages longer. Bound to a path a select writes, the user
+ * chooses. The list does not move when the size changes: its pages are
+ * counted anew around where it stands. A value that is no whole number from
+ * 1 (nothing measured yet) leaves the setting in charge.
  */
 import { z } from "zod";
 import { defineContract } from "@wirework/schema";
@@ -85,6 +95,12 @@ export const listPositionContract = defineContract({
         value: z.number().int().min(0),
         required: false,
       },
+      pageSize: {
+        description:
+          "Store path holding the rows a page, with mode pages (optional; wins over the pageSize setting while it holds a whole number from 1 — bound to the path the rows in view are written to, a page is what is in view)",
+        value: z.number().int().min(1),
+        required: false,
+      },
     },
   },
   events: {
@@ -115,7 +131,9 @@ export const listPositionContract = defineContract({
       .int()
       .min(1)
       .default(50)
-      .describe("Rows a page, with mode pages (the list still scrolls: a page is only a way to say where it stands)"),
+      .describe(
+        "Rows a page, with mode pages (the list still scrolls: a page is only a way to say where it stands); the pageSize port, when bound, wins",
+      ),
     showQuickJumper: z
       .boolean()
       .default(false)

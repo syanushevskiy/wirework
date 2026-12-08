@@ -58,11 +58,11 @@ Feature: A long list held as a slice, and a scale that says where it stands and 
     When I scroll the infinite table to its top
     Then the list holds the rows 1 to 200
     And the list stands at row 1 of 3000
-    # Fifteen pages of two hundred: more than fit, so the pages offer a jump of five at once.
-    And the list stands on page 1 of "15"
+    # Pages of the eight rows in view — 375 of them: more than fit, so the pages offer a jump of five at once.
+    And the list stands on page 1 of "375"
     When I go five pages on in the list
-    Then the list stands on page 6 of "15"
-    And the list holds a slice around row 1001
+    Then the list stands on page 6 of "375"
+    And the list stands at row 41 of 3000
 
   Scenario: Where the list is sent before its rows have come, every place says that its row is loading
     Given I open the "infinite-list" page
@@ -122,35 +122,53 @@ Feature: A long list held as a slice, and a scale that says where it stands and 
     And the infinite table shows "400+ rows"
     And the list's end is not known
 
-  Scenario: While the list's end is not known, Next goes past the last page known
+  Scenario: While the list's end is not known, the page after the last one known is offered too
     Given I open the "infinite-list" page
-    Then the list stands on page 1 of "1+"
-    # Two hundred rows are known — one page. Next sends the list to their end, where it asks for more, and on to
-    # the next page's first row once they are there.
-    When I go to the next page of the list
-    Then the list stands on page 2
+    # Two hundred rows are known — twenty-five pages of the eight rows in view — and the pages offer a twenty-sixth.
+    # It sends the list to the end of the rows known, where it asks for more, and on to that page's first row once
+    # they are there.
+    Then the list stands on page 1 of "25+"
+    When I go to page 26 of the list
+    Then the list stands on page 26
+    And the list stands at the first row of its page 26
     And the list holds a slice around row 201
     And the row the list stands at is shown, counting from "123456"
-    When I go to the next page of the list
-    Then the list stands on page 3
-    And the list holds a slice around row 401
     And no widget has crashed
 
   Scenario: The list's pages follow it as it scrolls, and a page chosen sends it there
     Given I open the "infinite-list" page
-    # Under the table, beside the scale, the same position is shown as pages of two hundred rows — the batch's size.
-    Then the list stands on page 1 of "1+"
+    # Under the table, beside the scale, the same position is shown as pages — each as long as the rows in view.
+    Then the list stands on page 1 of "25+"
     When I scroll the infinite table to row 150
     Then the list holds the rows 1 to 400
-    When I scroll the infinite table to row 300
-    Then the list holds the rows 1 to 600
-    # Row 300 is in the second two hundred; six hundred rows are known, and the list goes on.
-    And the list stands on page 2 of "3+"
+    # Row 150 is on the nineteenth page of eight rows; four hundred rows are known, and the list goes on.
+    And the list stands on page 19 of "50+"
     When I go to page 1 of the list
-    Then the list stands at row 1 of at least 600
-    And the list stands on page 1 of "3+"
+    Then the list stands at row 1 of at least 400
+    And the list stands on page 1 of "50+"
     And the first table row is "123456"
     When I go to page 3 of the list
-    Then the list holds a slice around row 401
+    Then the list stands at row 17 of at least 400
     And the row the list stands at is shown, counting from "123456"
+    And no widget has crashed
+
+  Scenario: A page of the list is as long as the rows in view — longer in a taller window, as long as the page says without it
+    Given I open the "infinite-list" page
+    # The page binds the widget's page size to the path the list writes its rows in view to: eight rows here.
+    Then the pages of the list are as long as the rows in view
+    And the pages of the list are 8 rows long
+    # A page chosen is that page's first row: the rows after the ones seen so far.
+    When I go to page 3 of the list
+    Then the list stands on page 3
+    And the list stands at the first row of its page 3
+    # A taller window shows more rows: the pages are longer, and the list stays where it stood.
+    When the browser window is 1000 pixels tall
+    Then the list shows more than 8 rows in view
+    And the pages of the list are as long as the rows in view
+    And the list stands at row 17 of at least 200
+    # It is the page's to configure: bound to a path that holds no count, a page is as long as the widget's own
+    # setting says — two hundred here.
+    When I edit the state JSON setting "viewModels.widgets.infinite-list.pages.default.inputs.pageSize" to "infinite-list.rowsAPage"
+    Then the pages of the list are 200 rows long
+    And the list stands on page 1 of "1+"
     And no widget has crashed

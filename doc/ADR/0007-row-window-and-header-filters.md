@@ -251,6 +251,20 @@ list that scrolls.
   windowed list is asked for one place, not for every one passed.
 - It knows no list. Bound to the same paths as a table's `position` and
   `total`, the two follow each other.
+- As pages (`mode: "pages"`), HOW LONG A PAGE IS MAY CHANGE WHILE THE PAGE
+  IS OPEN: the optional `pageSize` PORT — a store path holding the rows a
+  page — wins over the `pageSize` setting, as a port wins over a setting
+  everywhere. It is the page's to configure: bound to the path the list
+  writes its rows in view to (the `visible` port's), a page is exactly what
+  is in view — fourteen rows in view, pages of fourteen; Next shows the rows
+  after the last one seen, and a taller window makes the pages longer —;
+  bound to a path a select of the page writes, the user chooses; not bound,
+  the setting says. The list does not move when the size changes: the pages
+  are counted anew around where it stands. A value that is no whole number
+  from 1 (nothing measured yet) leaves the setting in charge. `data-page-size`
+  says the size in use. The demo's Infinite List page binds it to
+  `infinite-list.visible`; the AG Grid page keeps pages of two hundred. The
+  `PagesOfTheRowsInView` story and `list-position.feature`.
 
 Proven by `list-position.feature`, `table-height.feature`,
 `row-window.test.ts`, `table-view.test.ts` and the `Windowed`, `FetchAhead`
