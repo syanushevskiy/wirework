@@ -5,6 +5,7 @@
  * A widget whose event writes back by default needs no wiring; what it
  * gets on top is a list of reactions, in order.
  */
+import type { FocusEvent } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -64,6 +65,16 @@ describe("useWidgetSearch — a widget's title", () => {
     act(() => result.current.setQuery("tally"));
     act(() => result.current.picked());
     expect(result.current.query).toBe("");
+  });
+
+  it("a pick closes the list at once, though the picked card still holds the focus", () => {
+    const { result } = renderHook(() => useWidgetSearch(groups));
+    const card = document.createElement("div");
+    // Boundary cast: the hook reads only the event's target.
+    act(() => result.current.focusProps.onFocus({ target: card } as unknown as FocusEvent<HTMLDivElement>));
+    expect(result.current.open).toBe(true);
+    act(() => result.current.picked());
+    expect(result.current.open).toBe(false);
   });
 });
 

@@ -45,7 +45,7 @@ export function usePalettePress(onSelect: (type: string) => void) {
 
 export function useWidgetSearch(groups: WidgetGroup[], titleOf: TitleOf = typeItself) {
   const [query, setQuery] = useState("");
-  /** The catalog is a PICKER: it opens with the search and closes after it. */
+  /** The catalog is a PICKER: it opens with the search and closes after it — or at once when a widget is picked. */
   const [focused, setFocused] = useState(false);
   /** Opened with the "Show widgets" button: the whole list, nothing typed. Stays until hidden or a widget is picked. */
   const [browsing, setBrowsing] = useState(false);
@@ -128,13 +128,15 @@ export function useWidgetSearch(groups: WidgetGroup[], titleOf: TitleOf = typeIt
   }, [open, clear]);
 
   /**
-   * A widget was picked: browsing and searching are over. The catalog stays while the picked card has the focus
-   * (it shows as pressed) and closes when the user moves on to the form — a query left behind would hold it open
-   * over the form.
+   * A widget was picked: the catalog CLOSES AT ONCE — browsing and searching are over, and the focus the picked
+   * card still holds does not keep it open (a list left open stands between the choice and its form, and closing
+   * it later, when the focus moves, shifts the form under the pointer between a press and its release). A query
+   * left behind would hold it open too. The search's focus opens it again.
    */
   const picked = useCallback(() => {
     setBrowsing(false);
     setQuery("");
+    setFocused(false);
   }, []);
 
   /** "Change": the whole list again, whatever was typed before — it OPENS, never closes, the catalog. */

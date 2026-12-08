@@ -85,6 +85,23 @@ describe("WidgetBuilder", () => {
     expect(screen.queryByTestId("widget-selected")).toBeNull();
   });
 
+  it("closes the catalog at a pick — the picked card's focus does not hold it open — and gives the chosen card the focus", () => {
+    renderBuilder();
+    const palette = screen.getByTestId("widget-palette");
+    fireEvent.click(screen.getByTestId("widget-browse"));
+    // As a person does: the card takes the focus, then the click lands.
+    fireEvent.focus(screen.getByTestId("widget-card"));
+    fireEvent.click(screen.getByTestId("widget-card"));
+    expect(palette.getAttribute("data-state")).toBe("closed");
+    expect(screen.queryByTestId("widget-card")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("widget-selected"));
+
+    // Change opens the whole list again.
+    fireEvent.click(screen.getByTestId("widget-change"));
+    expect(palette.getAttribute("data-state")).toBe("open");
+    expect(screen.getByTestId("widget-card").getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("says the host's lock in words and keeps Add disabled while it holds", () => {
     const { add } = renderBuilder("editing");
     expect(screen.getByTestId("add-widget-locked").textContent).toBe(

@@ -202,6 +202,8 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
    * Both are still the toolbar's to change.
    */
   const isAdmin = page !== BUILDER_PAGE && roles?.includes(ADMIN_ROLE) === true;
+  /** Who gets the bar's "Admin" submenu: an admin of the application, and whoever is on the builder's own page. */
+  const administers = page === BUILDER_PAGE || isAdmin;
   const ownRole = isAdmin ? roles?.at(-1) : undefined;
   const [startedAs, setStartedAs] = useState<string | undefined>(undefined);
   if (page !== BUILDER_PAGE && person !== undefined && person !== startedAs) {
@@ -511,8 +513,14 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     wrapInCard,
     toolbar,
     views,
-    exporting,
-    importing,
+    /**
+     * The page as a file — the bar's "Admin" submenu — is an ADMINISTRATOR's: who that is is this host's to say,
+     * never the bar's, which shows the submenu to whoever is given these. Here: a session holding the admin role,
+     * and the builder's page, which has no session and is the administrator's own tool. Presentation only
+     * (doc/ADR/0012-roles.md): what may replace the shared page is the server's to refuse.
+     */
+    exporting: administers ? exporting : undefined,
+    importing: administers ? importing : undefined,
     /** The editor's wiring fields are locked in an overlay's session — a user's own view, a role's — except for an admin. */
     bindingsLocked: target !== "base" && !isAdmin,
     ...editing,

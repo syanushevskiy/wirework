@@ -1,16 +1,18 @@
 /**
  * The VIEW SWITCHER — render-only (doc/ADR/0026-customization-ux.md): the list of the page's views, searched and
- * grouped by whose they are, the shown one marked with its kind, and ONE menu of what can be done with it — save a
- * copy, rename, share, import, delete —, each action that cannot be used saying why in a line under it.
+ * grouped by whose they are, the shown one marked with its kind, and ONE menu behind three dots of what can be done
+ * with it — save a copy, rename, share, import, delete —, each action that cannot be used saying why in a line under
+ * it. What an administrator does with the page as a file — export, import — is the same menu's "Admin" submenu.
  */
 import { useId } from "react";
 import {
   DeleteOutlined,
   EditOutlined,
+  EllipsisOutlined,
   ImportOutlined,
-  MoreOutlined,
   SaveOutlined,
   ShareAltOutlined,
+  ToolOutlined,
 } from "@ant-design/icons";
 import { Button, Dropdown, Select, Tag, Tooltip, type MenuProps } from "antd";
 import type { PageViewChoice, PageViewKind, PageViewsState } from "@wirework/builder";
@@ -53,9 +55,11 @@ export interface ViewSwitcherProps {
   views: PageViewsState;
   texts: CustomizeTexts;
   ui: CustomizeUi;
+  /** What an administrator does with the page itself — its file: the menu's "Admin" submenu, absent with none. */
+  admin?: MenuProps["items"] | undefined;
 }
 
-export function ViewSwitcher({ views, texts, ui }: ViewSwitcherProps) {
+export function ViewSwitcher({ views, texts, ui, admin }: ViewSwitcherProps) {
   const id = useId();
   const reasonId = useId();
   const { labels } = texts;
@@ -123,6 +127,18 @@ export function ViewSwitcher({ views, texts, ui }: ViewSwitcherProps) {
       label: <ActionLabel testId="view-delete" text={labels.deleteView} reason={ownLock} />,
       onClick: ui.confirmDelete,
     },
+    // The page itself, one level down: not what a person does with a view, and not for everybody.
+    ...(admin === undefined || admin.length === 0
+      ? []
+      : [
+          { type: "divider" as const },
+          {
+            key: "admin",
+            icon: <ToolOutlined />,
+            label: <span data-testid="view-admin">{labels.admin}</span>,
+            children: admin,
+          },
+        ]),
   ];
 
   return (
@@ -156,9 +172,8 @@ export function ViewSwitcher({ views, texts, ui }: ViewSwitcherProps) {
       )}
       {shown === undefined ? null : <KindTag view={shown} texts={texts} testId="page-view-kind" />}
       <Dropdown menu={{ items }} trigger={["click"]} placement="bottomLeft">
-        <Button icon={<MoreOutlined />} data-testid="view-actions" aria-label={labels.viewActions}>
-          {labels.actions}
-        </Button>
+        {/* Three dots and no word: its name is for a screen reader. */}
+        <Button icon={<EllipsisOutlined />} data-testid="view-actions" aria-label={labels.viewActions} />
       </Dropdown>
     </div>
   );

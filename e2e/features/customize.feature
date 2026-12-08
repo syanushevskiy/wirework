@@ -2,7 +2,8 @@ Feature: Customizing a page — one bar, plain words, nothing lost without askin
   Everything a person does to a page's layout is in one bar above it, read
   left to right: the VIEW shown, with its kind ("Shared", "Personal" or a
   role's), WHO the page is customized for ("Only me", "Everyone" or a role)
-  and Edit layout; the page as a file is in its menu. While the layout is
+  and Edit layout; what is done with the view is a menu behind three dots,
+  the page as a file in that menu's "Admin" submenu. While the layout is
   edited, a banner under the bar says what is edited, for whom and how many
   changes are unsaved, with Save and Discard. A view's actions open dialogs;
   what succeeded is confirmed in a toast; changes are never thrown away
@@ -15,6 +16,15 @@ Feature: Customizing a page — one bar, plain words, nothing lost without askin
     And the page can be edited
     And customizing for "Only me" is explained as "Your own layout — nobody else sees it"
     And customizing for "Everyone" is explained as "The shared page everybody starts from"
+
+  Scenario: One menu behind three dots holds the view's actions — and, for an administrator, the page's file under "Admin"
+    Given I open the "settings" page
+    Then the actions of the view are behind three dots, named "More actions"
+    # The demo's person is a QA: no "Admin" for them.
+    And the actions of the view have no "Admin" submenu
+    When I sign in as "admin"
+    Then the actions of the view are behind three dots, named "More actions"
+    And the "Admin" submenu of the actions offers "Export full page…, Import full page…"
 
   Scenario: The edit banner says what is edited and for whom, and counts the unsaved changes
     Given I open the "settings" page

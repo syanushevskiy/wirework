@@ -5,7 +5,8 @@ Feature: Pages as code — the whole page as a file
   "<page>.page.json": its prebuilt views, what it loads, the widgets its
   cells reference down into its cards, and its address — and sends it to a
   developer, who merges it into the application's view models. The user's
-  own views are never in the file; exporting waits for the editing
+  own views are never in the file; exporting is offered to administrators
+  only — under "Admin" in the view's menu — and waits for the editing
   permission, like Edit page.
 
   Scenario: A page's view models come from its folder when the page opens — that page's alone
@@ -26,7 +27,10 @@ Feature: Pages as code — the whole page as a file
     And the server has had time to answer
     When I save the view as "mine-only"
     Then the page uses the "mine-only" view, which is "Personal"
-    When I export the page
+    # The page's file is an administrator's. The same browser, signed in as one: what was saved here as somebody's
+    # own is still the browser's — and is not in the file.
+    When I sign in as "admin"
+    And I export the page
     Then the exported page JSON contains '"kind": "wirework-page"'
     And the exported page JSON contains '"page": "settings"'
     And the exported page JSON contains '"path": "/demo/settings"'
@@ -39,6 +43,7 @@ Feature: Pages as code — the whole page as a file
 
   Scenario: A page of cards is exported with the widgets inside its cards, three engines deep
     Given I open the "flexlayout" page
+    And I sign in as "admin"
     And the server has had time to answer
     When I export the page
     Then the exported page JSON contains '"engine": "flexlayout"'
@@ -53,6 +58,7 @@ Feature: Pages as code — the whole page as a file
 
   Scenario: A page the roles say something about is exported with what every role says, and the widgets their views use
     Given I open the "settings" page
+    And I sign in as "admin"
     And the server has had time to answer
     When I export the page
     Then the exported page JSON contains '"templates": {'
@@ -75,8 +81,9 @@ Feature: Pages as code — the whole page as a file
     And the exported page JSON contains '"widgets.custom.custom-1": {'
     And the exported page JSON contains '"text": "Built here"'
 
-  Scenario: Without the editing permission the page cannot be exported
+  Scenario: Without the editing permission an administrator's page actions are locked, each saying why
     Given I open the "settings" page
+    And I sign in as "admin"
     When the server has had time to answer
     And the store holds at "app.permissions":
       """
@@ -84,6 +91,16 @@ Feature: Pages as code — the whole page as a file
       """
     Then the page cannot be exported
     And the page cannot be imported
+
+  Scenario: The page's file is an administrator's — nobody else is offered it
+    # The demo's person is a QA: their menu has what is done with a view, and no "Admin" under it.
+    Given I open the "settings" page
+    And the server has had time to answer
+    Then the actions of the view have no "Admin" submenu
+    When I sign in as "admin"
+    Then the "Admin" submenu of the actions offers "Export full page…, Import full page…"
+    When I sign in as "qa"
+    Then the actions of the view have no "Admin" submenu
 
   Scenario: A page one admin built and exported is imported by another — its views, a role's own and the widgets
     Given I open the "builder" page
@@ -112,6 +129,7 @@ Feature: Pages as code — the whole page as a file
 
   Scenario: A page file is somebody else's — one of another page, or one that writes more than a page, is refused
     Given I open the "settings" page
+    And I sign in as "admin"
     And the server has had time to answer
     When I export the page
     And I keep the exported page
@@ -121,6 +139,7 @@ Feature: Pages as code — the whole page as a file
     Then the import is refused: 'the file is the page "settings", and this is the page "pagination"'
     # A file named after this page that reaches for what every admin sees: the roles of the whole application.
     Given I open the "settings" page
+    And I sign in as "admin"
     And the server has had time to answer
     When I try to import the page:
       """

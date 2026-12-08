@@ -1,7 +1,7 @@
 /**
  * The CUSTOMIZE BAR — render-only (doc/ADR/0026-customization-ux.md): everything a person does to the page's layout
- * in ONE bar above it, read left to right as a sentence — "View: Compact [Shared] · Customizing for: Only me ·
- * Edit layout · ⋯" —, and while the layout is being edited a banner under it that says what is edited, who sees it,
+ * in ONE bar above it, read left to right as a sentence — "View: Compact [Shared] ⋯ · Customizing for: Only me ·
+ * Edit layout" —, and while the layout is being edited a banner under it that says what is edited, who sees it,
  * how many changes are unsaved, and offers Save and Discard. What is done with a view or the page file happens in a
  * dialog, what succeeded is confirmed in a toast, and nothing is thrown away without asking.
  *
@@ -57,7 +57,7 @@ export interface CustomizeBarProps {
   toolbar: PageToolbarState;
   /** The page's views; without them the bar has no view switcher (a host with one layout per page). */
   views?: PageViewsState | undefined;
-  /** The page as a file — offered in the page's menu when given. */
+  /** The page as a file — offered under "Admin" in the view's menu when given (in a menu of its own without views). */
   exporting?: PageExportState | undefined;
   importing?: PageImportState | undefined;
   /** The words, over the defaults (English) — the labels one by one. */
@@ -273,7 +273,7 @@ export function CustomizeBar({ toolbar, views, exporting, importing, texts }: Cu
         />
       ) : null}
       <Flex wrap gap="middle" align="center" className="ww-customize-row">
-        {views === undefined ? null : <ViewSwitcher views={views} texts={words} ui={ui} />}
+        {views === undefined ? null : <ViewSwitcher views={views} texts={words} ui={ui} admin={pageItems} />}
         <span className="ww-customize-spacer" />
         <AudienceSelect toolbar={toolbar} texts={words} ui={ui} />
         {/* The layout engine is a choice only while the layout is empty; then it is a fact, said quietly. */}
@@ -320,7 +320,8 @@ export function CustomizeBar({ toolbar, views, exporting, importing, texts }: Cu
             )}
           </span>
         ) : null}
-        {pageItems.length === 0 ? null : (
+        {/* With views, the page's file is the "Admin" submenu of the view's menu; a bar without views keeps its own. */}
+        {views !== undefined || pageItems.length === 0 ? null : (
           <Dropdown menu={{ items: pageItems }} trigger={["click"]} placement="bottomRight">
             <Button icon={<EllipsisOutlined />} data-testid="page-actions" aria-label={labels.pageActions} />
           </Dropdown>

@@ -1,7 +1,7 @@
 /**
  * ADD A WIDGET — render-only (logic in use-widget-builder; doc/ADR/0026-customization-ux.md "Adding a widget"). One
  * card, two steps read top to bottom: **1 · Choose a widget** — a catalog searched or shown whole, each card a live
- * preview under the widget's name in plain words —, then **2 · Set it up** — the chosen widget as a card with
+ * preview under the widget's name in plain words, CLOSED AT ONCE by a pick —, then **2 · Set it up** — the chosen widget as a card with
  * Change, and the form in plain sections. At the foot, **Add to page**: while it cannot be pressed the line beside
  * it says what is still needed (and is its description), a lock is an alert at the top in words, and an added
  * widget is confirmed in a toast.
@@ -21,6 +21,7 @@ import { useWidgetBuilder, type AddLock, type WidgetSettings } from "@wirework/b
 import { WidgetPreview } from "@wirework/react";
 import { WidgetForm } from "./widget-form";
 import { WidgetPalette } from "./widget-palette";
+import { usePickFocus } from "./use-pick-focus";
 import { stillNeeded, TOAST, widgetTitle } from "./widget-words";
 
 export const DEFAULT_ADD_LOCK_TEXTS: Record<AddLock, string> = {
@@ -82,6 +83,7 @@ export function WidgetBuilder({
     titleOf: widgetTitle,
   });
   const [toast, toastHolder] = message.useMessage();
+  const { chosenRef, pick } = usePickFocus(selectWidget);
   const chooseId = useId();
   const setupId = useId();
   const neededId = useId();
@@ -113,7 +115,7 @@ export function WidgetBuilder({
 
           <section className="ww-add-step" aria-labelledby={chooseId}>
             <StepTitle id={chooseId}>1 · Choose a widget</StepTitle>
-            <WidgetPalette search={search} selected={widgetType} onSelect={selectWidget} />
+            <WidgetPalette search={search} selected={widgetType} onSelect={pick} />
           </section>
 
           <section className="ww-add-step" aria-labelledby={setupId}>
@@ -124,8 +126,16 @@ export function WidgetBuilder({
               </span>
             ) : (
               <>
-                {/* The widget chosen, as a card: what it is, what it looks like — and the way to choose another. */}
-                <Card size="small" className="ww-add-chosen" data-testid="widget-selected" data-widget={widgetType}>
+                {/* The widget chosen, as a card: what it is, what it looks like — and the way to choose another. It
+                    takes the focus at a pick: the catalog closed, and the picked card with it. */}
+                <Card
+                  ref={chosenRef}
+                  tabIndex={-1}
+                  size="small"
+                  className="ww-add-chosen"
+                  data-testid="widget-selected"
+                  data-widget={widgetType}
+                >
                   <Flex gap="middle" align="center" wrap>
                     <WidgetPreview definition={chosen} width={120} height={55} scale={0.6} />
                     <Flex vertical gap={2} className="ww-add-chosen-text">

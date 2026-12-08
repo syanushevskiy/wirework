@@ -43,7 +43,8 @@ import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builde
   page name, `addLock` (why adding is not offered right now, or
   `undefined`), `lockTexts` (its words, `DEFAULT_ADD_LOCK_TEXTS` unless you
   say otherwise) and `onAdd`. One card, "Add a widget": **1 · Choose a
-  widget** (the catalog, each widget named in plain words), **2 · Set it
+  widget** (the catalog, each widget named in plain words; a pick closes it
+  at once and the chosen widget's card takes the focus), **2 · Set it
   up** (the chosen widget as a card with Change, the form in sections), and
   **Add to page** at the foot — while it cannot be pressed it says what is
   still needed (`stillNeeded` / `gapText` word the form's `missing`, and the
@@ -69,13 +70,17 @@ through: `layout-toolbar` (with `data-mode`), `layout-crumbs`,
 `edit-banner-note`, `page-save`, `page-cancel`, `pending-changes`,
 `edit-target` (with `data-audience`), `edit-audience`, `audience-option`
 (with `data-audience`), `add-role`, `add-role-problem`, `page-views`, `page-view-select` (with
-`data-kind`), `page-view-kind`, `view-actions` and the actions in its menu
-`view-save-as`, `view-rename`, `view-share`, `view-import`, `view-delete`
-(a locked one's reason `<id>-reason`), `page-view-panel` (with
+`data-kind`), `page-view-kind`, `view-actions` (three dots and no word) and
+the actions in its menu `view-save-as`, `view-rename`, `view-share`,
+`view-import`, `view-delete` (a locked one's reason `<id>-reason`) and its
+"Admin" submenu `view-admin`, `page-view-panel` (with
 `data-panel`), `view-name`, `view-audience`, `view-json`, `view-drop`,
 `view-copy`, `view-download`, `view-problem`, `view-apply`, `view-cancel`,
-`page-actions` and the actions in its menu `page-export-open`,
-`page-import-open` (each with `<id>-reason`), `page-export-panel`,
+the page's file in the "Admin" submenu `page-export-open`,
+`page-import-open` (each with `<id>-reason`; the submenu is there only when
+the bar is given `exporting` / `importing` — give them to administrators
+only, the bar knows no roles; a bar given no `views` keeps them in a menu
+of its own, `page-actions`), `page-export-panel`,
 `page-export-json`, `page-export-copy`, `page-export-download`,
 `page-export-close`, `page-import-panel`, `page-import-json`,
 `page-import-summary`, `page-import-problem`, `page-import-warnings`,

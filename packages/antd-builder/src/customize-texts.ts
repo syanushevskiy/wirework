@@ -42,8 +42,10 @@ export interface CustomizeTexts {
   labels: {
     view: string;
     chooseView: string;
-    actions: string;
+    /** The three dots beside the view — its name for a screen reader; no word is shown. */
     viewActions: string;
+    /** The submenu of what is done with the page itself. */
+    admin: string;
     /** "Customizing for" — or, for somebody who may not edit, "Showing as": they only look. */
     audience: string;
     audienceViewOnly: string;
@@ -156,7 +158,7 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
   },
   copied: "Copied to the clipboard",
   notes: {
-    share: "Anyone who opens this page can import this file under Actions → Import a view… It holds the layout only.",
+    share: "Anyone who opens this page can import this file under ⋯ → Import a view… It holds the layout only.",
     importView: "Drop a view file shared from this page, or paste its text. It becomes a new view for this audience.",
     exportPage:
       "The whole shared page as one file — its views, what every role sees and the widgets inside its cards. Hand it to a developer to put in the application's source. Personal views are not in it.",
@@ -167,8 +169,8 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
   labels: {
     view: "View",
     chooseView: "Choose a view…",
-    actions: "Actions",
-    viewActions: "View actions",
+    viewActions: "More actions",
+    admin: "Admin",
     audience: "Customizing for",
     audienceViewOnly: "Showing as",
     layout: "Layout",
@@ -181,8 +183,8 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     share: "Share as a file…",
     importView: "Import a view…",
     deleteView: "Delete view…",
-    exportPage: "Export the page as a file…",
-    importPage: "Import a page file…",
+    exportPage: "Export full page…",
+    importPage: "Import full page…",
     banner: "Editing the layout",
     editingView: "Editing “{view}”",
     editingLayout: "Editing the layout",

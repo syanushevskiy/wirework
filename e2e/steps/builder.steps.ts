@@ -33,6 +33,16 @@ async function openPalette(page: Page) {
   await expect(page.getByTestId("widget-palette")).toHaveAttribute("data-state", "open");
 }
 
+/**
+ * A pick CLOSES the catalog at once and the widget stands in step 2 as the chosen one — so what is clicked next, in
+ * the form below, is where it was when the pointer went down.
+ */
+async function expectChosen(page: Page, widget: string) {
+  await expect(page.getByTestId("widget-selected")).toHaveAttribute("data-widget", widget);
+  await expect(page.getByTestId("widget-palette")).toHaveAttribute("data-state", "closed");
+  await expect(page.getByTestId("widget-card")).toHaveCount(0);
+}
+
 When("I open the widget palette", async ({ page }) => {
   await openPalette(page);
 });
@@ -40,13 +50,8 @@ When("I open the widget palette", async ({ page }) => {
 When("I choose the {string} widget", async ({ page }, widget: string) => {
   await openPalette(page);
   // The palette: one card (a button with a live preview) per widget.
-  const card = widgetCard(page, widget);
-  await card.click();
-  await expect(card).toHaveAttribute("aria-pressed", "true");
-  // Move on, as a user does: the catalog closes when the card loses the
-  // focus, and it must close NOW — a click on the form below while it is
-  // closing (between mouse down and up) lands where the control no longer is.
-  await card.blur();
+  await widgetCard(page, widget).click();
+  await expectChosen(page, widget);
 });
 
 When("I search the palette for {string}", async ({ page }, query: string) => {
@@ -76,9 +81,13 @@ When("I hide the widget list", async ({ page }) => {
 
 /** A card of the list that is already showing: the search box is never touched. */
 When("I pick the widget card {string}", async ({ page }, widget: string) => {
-  const card = widgetCard(page, widget);
-  await card.click();
-  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await widgetCard(page, widget).click();
+  await expectChosen(page, widget);
+});
+
+/** The keyboard's place after a pick: the chosen widget's card — the picked card went with the catalog. */
+Then("the chosen widget holds the keyboard's focus", async ({ page }) => {
+  await expect(page.getByTestId("widget-selected")).toBeFocused();
 });
 
 Then("the widget search is empty", async ({ page }) => {

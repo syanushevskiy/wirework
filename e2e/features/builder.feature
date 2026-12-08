@@ -378,7 +378,11 @@ Feature: Widget builder
     And the widget list button reads "Hide widgets"
     And the widget search is empty
     When I pick the widget card "antd-label"
-    Then the builder shows a setting "text"
+    # The list is gone at the pick — nothing stands between the choice and its form.
+    Then the widget catalog is hidden
+    And the widget list button reads "Show widgets"
+    And the chosen widget holds the keyboard's focus
+    And the builder shows a setting "text"
     When I set the setting "text" to "Picked from the list"
     And I add the widget
     Then the label reads "Picked from the list"

@@ -7,8 +7,16 @@ import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
 import { chooseOption, closeDropdown } from "../support/antd";
 import { samplePeople, type DemoRole } from "@wirework/view-data-models-examples";
-import { AUDIENCE, audienceOption, keptPage, lockedAction, pageAction, viewAction } from "../support/customize";
-import { menuItem } from "../support/menu";
+import {
+  AUDIENCE,
+  audienceOption,
+  keptPage,
+  lockedAction,
+  openAdminSubmenu,
+  pageAction,
+  viewAction,
+} from "../support/customize";
+import { menuItem, popupMenuItems } from "../support/menu";
 
 const { When, Then } = createBdd();
 
@@ -234,5 +242,41 @@ Then("the view action {string} is locked: {string}", async ({ page }, action: st
   const testId = VIEW_ACTIONS[action];
   if (testId === undefined)
     throw new Error(`No view action "${action}" (actions: ${Object.keys(VIEW_ACTIONS).join(", ")})`);
-  await lockedAction(page, "view-actions", testId, new RegExp(reason));
+  await lockedAction(page, "view", testId, new RegExp(reason));
+});
+
+/* ------------------------------ the one menu ------------------------------ */
+
+/** The menu's button is three dots and no word; what it is called is for a screen reader. */
+Then("the actions of the view are behind three dots, named {string}", async ({ page }, name: string) => {
+  const button = page.getByTestId("view-actions");
+  await expect(button).toHaveText("");
+  await expect(button).toHaveAccessibleName(name);
+  await expect(page.getByTestId("page-actions")).toHaveCount(0);
+});
+
+/** Not an administrator: the menu holds what is done with a view, and nothing of the page under it. */
+Then("the actions of the view have no {string} submenu", async ({ page }, submenu: string) => {
+  await page.getByTestId("view-actions").click();
+  const open = page.getByRole("menuitem").filter({ has: page.getByTestId("view-save-as") });
+  await expect(open).toBeVisible();
+  await expect(page.getByTestId("view-admin")).toHaveCount(0);
+  // (Every line of a menu that popped up — the application's own menu beside the page is not one.)
+  await expect(popupMenuItems(page, submenu)).toHaveCount(0);
+  await expect(page.getByTestId("page-export-open")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeHidden();
+});
+
+/** What is done with the page itself is one level down: the submenu's own lines, read while it is open. */
+Then("the {string} submenu of the actions offers {string}", async ({ page }, submenu: string, labels: string) => {
+  const title = page.getByRole("menuitem").filter({ has: page.getByTestId("view-admin") });
+  await openAdminSubmenu(page, async () => {
+    await expect(title).toHaveText(submenu, { timeout: 2000 });
+    for (const label of labels.split(", ")) {
+      await expect(page.getByRole("menuitem").filter({ hasText: label })).toBeVisible({ timeout: 2000 });
+    }
+  });
+  await page.keyboard.press("Escape");
+  await expect(title).toBeHidden();
 });

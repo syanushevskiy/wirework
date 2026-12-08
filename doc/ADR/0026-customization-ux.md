@@ -8,13 +8,13 @@
 Everything a person does to a page's layout is in ONE bar above the page,
 read left to right as a sentence:
 
-> **View** [Compact ▾] `Shared` [Actions ▾] · · · **Customizing for** [Only me ▾] · react-grid-layout · [✎ Edit layout] [⋯]
+> **View** [Compact ▾] `Shared` [⋯] · · · **Customizing for** [Only me ▾] · react-grid-layout · [✎ Edit layout]
 
 While the layout is edited, a banner under the bar says what is edited, for
 whom and how many changes are unsaved, with **Discard** and **Save
 changes**. A view's actions — save a copy, rename, share, import, delete —
-are one menu beside the list and open DIALOGS; the page as a file — export
-and import — is the bar's own menu. What succeeded is confirmed in a toast;
+are ONE menu behind three dots beside the list and open DIALOGS; the page
+as a file — export and import — is that menu's **Admin** submenu. What succeeded is confirmed in a toast;
 nothing is thrown away without asking; an action that cannot be used says
 why under its name. The words are plain: a view is **Shared**, **Personal**
 or a **role's**; the page is customized for **Only me**, **Everyone** or a
@@ -111,11 +111,26 @@ Its rules:
 - **View**: the list of views (antd `Select`, searchable, grouped
   "Shared views", "Role views", "Your views", each with its kind as a
   coloured chip — grey Shared, purple role, blue Personal), the shown
-  view's chip beside it (`page-view-kind`), and **Actions** (`view-actions`):
-  Save as a new view…, Rename…, Share as a file…, Import a view…, Delete
-  view…. A locked action is greyed and its reason is a line under it
-  (`<action>-reason`). While the page is customized for everyone the list
-  is locked and says why in a tip (`data-reason`).
+  view's chip beside it (`page-view-kind`), and **⋯** (`view-actions` — three
+  dots and no word; "More actions" to a screen reader): Save as a new
+  view…, Rename…, Share as a file…, Import a view…, Delete view…, and under
+  a line the submenu **Admin** (`view-admin`): Export full page…, Import
+  full page… — what is done with the page itself, one level down, because
+  it is not what a person does with a view and not for everybody. The
+  submenu opens under the pointer, antd's way (opened by a press it is not
+  closed with the menu: antd leaves its list on the screen alone). THE
+  SUBMENU IS AN ADMINISTRATOR'S ONLY, and who that is is the HOST's to say:
+  the bar knows no roles and shows the submenu to whoever it is given
+  `exporting` / `importing` for — a host leaves them out for everybody
+  else, and their menu has no "Admin" at all. The playground gives them to
+  a session that holds the `admin` role and on the builder's own page.
+  Leaving the submenu out is presentation, as every role rule in the
+  browser is (ADR-0012, ADR-0019): what may replace the shared page is the
+  server's to refuse. An administrator without the editing permission still
+  sees the two actions, locked, each with its reason. A locked
+  action is greyed and its reason is a line under it (`<action>-reason`).
+  While the page is customized for everyone the list is locked and says why
+  in a tip (`data-reason`).
 - **Customizing for** (`edit-audience`, wrapper `edit-target` with
   `data-audience`): Only me, Everyone, and every role the host lists, each
   with a line saying what it means ("Your own layout — nobody else sees
@@ -126,8 +141,8 @@ Its rules:
   quiet fact (`engine`).
 - **Edit layout** (`page-edit`), primary; locked, its reason is IN SIGHT
   beside it (`edit-lock-reason`, the button's `aria-describedby`).
-- **⋯** (`page-actions`): Export the page as a file…, Import a page file…,
-  each with its reason when locked.
+- A bar given no views has no view menu: the page's file is then a **⋯** of
+  the bar's own (`page-actions`), each action with its reason when locked.
 - The bar says its mode as `data-mode` (`view` / `editing`) on
   `layout-toolbar`.
 
@@ -235,6 +250,12 @@ engine words ("input: text *", "Emits"). Now `WidgetBuilder` is one card,
   announced) and is Add's `aria-describedby` — a disabled button takes no
   focus. A catalog card's accessible name is "Title — type", its description
   its `aria-describedby`.
+- **A pick closes the catalog at once** — the list is gone and the chosen
+  widget's card (step 2) takes the keyboard's focus. The focus the picked
+  card held does not keep the list open: a list left standing is between
+  the choice and its form, and one that closes later — when the focus moves
+  — shifts the form under the pointer between a press and its release, so
+  the first click on the form was lost.
 - **Change** opens the whole catalog, whatever was typed; a pick clears the
   search, so a query left behind never holds the catalog open over the form.
   Picking a widget again — the same one too — starts its form over: a
@@ -274,8 +295,9 @@ through `texts` — the `labels` one by one.
 
 ### How it is proven
 
-- `customize.feature` (eighteen scenarios): the bar's words and what each
-  audience means, the banner — its counts, the copy it warns of, the
+- `customize.feature` (nineteen scenarios): the bar's words and what each
+  audience means, the one menu behind three dots with the page's file under
+  "Admin", the banner — its counts, the copy it warns of, the
   keyboard's place —, Discard / another audience / another view / Import a
   view / Delete / the menu / "Sign in as" asking before changes are lost,
   the toasts, Delete asking, Save as saying for whom, Enter and Escape in a
@@ -307,3 +329,5 @@ through `texts` — the `labels` one by one.
 | E. Inline panels kept, made prettier                 | Declined. They push the page, can stack, and trap neither focus nor Escape.                                         |
 | F. Undo instead of confirmations                     | Declined for now. It needs a history the trees do not keep; a question is honest about what is lost.                |
 | G. The confirmations in the headless hooks           | Declined. Asking is the screen's business: the hooks stay the same for a host whose design system asks differently. |
+| H. Two menus: "Actions" for the view, ⋯ for the page | Declined after use. Two buttons that both open a list of actions; one ⋯, the page's file a level down under Admin.  |
+| I. The catalog open until the focus leaves it        | Declined after use. The list stood between a choice and its form, and closing late moved the form under a click.    |

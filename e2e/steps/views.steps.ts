@@ -86,8 +86,8 @@ Then("no view can be chosen", async ({ page }) => {
 });
 
 Then("views cannot be saved", async ({ page }) => {
-  await lockedAction(page, "view-actions", "view-save-as", /permissions/);
-  await lockedAction(page, "view-actions", "view-import", /permissions/);
+  await lockedAction(page, "view", "view-save-as", /permissions/);
+  await lockedAction(page, "view", "view-import", /permissions/);
 });
 
 /* ------------------------------- the dialog ------------------------------- */
@@ -279,9 +279,9 @@ When("I import the page", async ({ page }) => {
 
 /** Locked, and saying why in the line under the action. */
 Then("the page cannot be imported", async ({ page }) => {
-  await lockedAction(page, "page-actions", "page-import-open", /permissions/);
+  await lockedAction(page, "page", "page-import-open", /permissions/);
 });
 
 Then("the page cannot be exported", async ({ page }) => {
-  await lockedAction(page, "page-actions", "page-export-open", /permissions/);
+  await lockedAction(page, "page", "page-export-open", /permissions/);
 });

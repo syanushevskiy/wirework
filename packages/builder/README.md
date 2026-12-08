@@ -161,7 +161,8 @@ are kept.
   itself by default.
 - `useWidgetSearch`, `usePalettePress` — the palette's search and card
   presses; `browse` opens the whole catalog whatever was typed (a "Change"
-  button), and a pick clears the search.
+  button), and a pick (`picked`) clears the search and CLOSES the catalog at
+  once — the focus the picked card still holds does not keep it open.
 - `useWidgetForm`'s `missing` — what is still needed before Add or Save, each
   gap by kind (`setting`, `items`, `input`, `reaction`, `action`,
   `condition`) and name, in the order the form shows them; `valid` is
