@@ -46,6 +46,13 @@ export const widgetUserViewModelSchema = z
   .strict();
 export type WidgetUserViewModel = z.infer<typeof widgetUserViewModelSchema>;
 
+/**
+ * Cell customisations by cell key: a page's `cells`, what one view holds
+ * for itself (`viewCells.<view>`), and the `cells` a view file carries
+ * (doc/ADR/0006-page-views.md, "The file").
+ */
+export const userCellsSchema = z.record(z.string(), widgetUserViewModelSchema);
+
 /** User's customisation of a single page. */
 export const pageUserViewModelSchema = z
   .object({
@@ -54,14 +61,14 @@ export const pageUserViewModelSchema = z
     /** User-owned page templates, layered over the base ones by name. */
     templates: z.record(z.string(), pageViewModelSchema).optional(),
     /** Widget customisations keyed by CELL id. */
-    cells: z.record(z.string(), widgetUserViewModelSchema).optional(),
+    cells: userCellsSchema.optional(),
     /**
      * Widget customisations that belong to ONE VIEW of the page, by view
      * name then cell id — read on top of `cells` while that view shows. A
      * view's own layout INSIDE a container lives here (the container's
      * setting that holds it), so another view shows the container as it was.
      */
-    viewCells: z.record(z.string(), z.record(z.string(), widgetUserViewModelSchema)).optional(),
+    viewCells: z.record(z.string(), userCellsSchema).optional(),
   })
   .strict();
 export type PageUserViewModel = z.infer<typeof pageUserViewModelSchema>;

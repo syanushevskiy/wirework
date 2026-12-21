@@ -16,6 +16,7 @@ export * from "./contracts/widget-contract";
 export * from "./contracts/settings";
 export * from "./contracts/layout-engine";
 export * from "./contracts/pieces";
+export * from "./contracts/recipes";
 export * from "./models/versions";
 export * from "./models/page-template";
 export * from "./models/view-models";

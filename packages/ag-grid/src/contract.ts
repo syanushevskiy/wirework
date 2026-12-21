@@ -40,8 +40,14 @@
  * that clears what the menu's filters chose.
  */
 import { z } from "zod";
-import { defineContract, defineExtensionPoint, KEBAB_NAME } from "@wirework/schema";
-import { infiniteTableContract, infiniteTableSettings } from "@wirework/widget-contracts";
+import { defineContract, defineExtensionPoint, KEBAB_NAME, type ExtensionPoint } from "@wirework/schema";
+import {
+  infiniteTableContract,
+  infiniteTableSettings,
+  TABLE_CELLS,
+  TABLE_ROW_ACTIONS,
+  TABLE_TOOLBAR_ITEMS,
+} from "@wirework/widget-contracts";
 
 /**
  * One filter of the FILTERS MENU: the name an implementation — or the host —
@@ -72,6 +78,19 @@ export const TABLE_MENU_FILTERS = defineExtensionPoint({
   acceptedBy: [GRID_TABLE_KIND],
   standard: MENU_FILTERS,
 });
+
+/**
+ * THE TABLE'S POINTS AS AN APPLICATION THAT HAS THE GRID DESCRIBES THEM (its catalog, the instructions for an AI
+ * agent): the standard three — the same points, by their ids — saying that the grid takes their names too, and the
+ * grid's own. The contracts package cannot say it: it does not know this kind.
+ */
+export const GRID_TABLE_POINTS: readonly ExtensionPoint[] = [
+  ...[TABLE_TOOLBAR_ITEMS, TABLE_ROW_ACTIONS, TABLE_CELLS].map((point) => ({
+    ...point,
+    acceptedBy: [...point.acceptedBy, GRID_TABLE_KIND],
+  })),
+  TABLE_MENU_FILTERS,
+];
 
 export const gridTableContract = defineContract({
   kind: GRID_TABLE_KIND,

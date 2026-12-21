@@ -172,7 +172,9 @@ export function argumentKind(validator: Validator<unknown> | undefined): { kind:
  * lists (kind "items", with each entry's other primitive fields as
  * `itemFields`) — unless `json` is set: then everything else (objects,
  * other lists) comes as kind "json", for a form that lets the user type JSON
- * (an action's column overrides).
+ * (an action's column overrides) — and an entry's fields are read the same
+ * way, so with `json` a tab's `content` (a layout) is among its
+ * `itemFields` and what is listed is everything an entry holds.
  */
 export function settingFields(validator: Validator<unknown>, options: { json?: boolean } = {}): SettingField[] {
   const shape = objectShape(validator);
@@ -194,7 +196,11 @@ export function settingFields(validator: Validator<unknown>, options: { json?: b
         ...(choices === undefined ? {} : { options: choices }),
         ...(entry === undefined
           ? {}
-          : { itemFields: settingFields(entry).filter((field) => field.name !== "key" && field.name !== "label") }),
+          : {
+              itemFields: settingFields(entry, options).filter(
+                (field) => field.name !== "key" && field.name !== "label",
+              ),
+            }),
       },
     ];
   });

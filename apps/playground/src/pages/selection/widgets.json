@@ -1,0 +1,84 @@
+{
+  "widgets.selection.title": {
+    "default": {
+      "text": "Rows are selected with their checkboxes; a button in the bar acts on the ones selected, an icon in a row on that row. Nothing here is a server's: the actions change the list in the store.",
+      "tone": "muted"
+    }
+  },
+  "widgets.selection.table": {
+    "default": {
+      "inputs": {
+        "rows": "selection.rows",
+        "selectedKeys": "selection.selected"
+      },
+      "title": "Invoices",
+      "columns": [
+        { "title": "#", "property": "id", "width": 110 },
+        { "title": "Customer", "property": "customer" },
+        { "title": "Amount", "property": "amount" },
+        {
+          "title": "Status",
+          "property": "status",
+          "cell": { "kind": "tag", "tones": { "Paid": "success", "Sent": "info" } }
+        },
+        { "title": "Due", "property": "due" }
+      ],
+      "rowSelection": "multiple",
+      "rowActions": [
+        { "name": "button", "params": { "id": "mark-paid", "label": "Mark as paid", "icon": "check", "pinned": true } },
+        {
+          "name": "button",
+          "params": {
+            "id": "remove",
+            "label": "Delete",
+            "icon": "delete",
+            "danger": true,
+            "confirm": "Delete this invoice?"
+          }
+        }
+      ],
+      "toolbar": [
+        {
+          "name": "button",
+          "params": { "id": "mark-paid", "label": "Mark as paid", "icon": "check", "needsSelection": true }
+        },
+        { "name": "selection-remind" },
+        {
+          "name": "button",
+          "params": {
+            "id": "remove",
+            "label": "Delete",
+            "icon": "delete",
+            "danger": true,
+            "needsSelection": true,
+            "confirm": "Delete the selected invoices ({count})?"
+          }
+        },
+        { "name": "button", "params": { "id": "restore", "label": "Start over", "icon": "reload" } }
+      ],
+      "on": {
+        "row-selected": [{ "set": "selection.opened", "from": "key" }],
+        "row-action": [{ "call": "selection/act-on-row" }],
+        "toolbar-action": [{ "call": "selection/act-on-selected" }]
+      }
+    }
+  },
+  "widgets.selection.selected": {
+    "default": {
+      "inputs": { "value": "selection.selected" },
+      "label": "Selected — the keys at selection.selected"
+    }
+  },
+  "widgets.selection.opened": {
+    "default": {
+      "inputs": { "value": "selection.opened" },
+      "label": "Opened — the row last clicked"
+    }
+  },
+  "widgets.selection.last": {
+    "default": {
+      "inputs": { "value": "selection.last" },
+      "label": "Last action"
+    }
+  }
+}

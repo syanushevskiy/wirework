@@ -20,15 +20,18 @@ import type {
   TableColumn,
   TableFilter,
   RowAction,
+  RowSelectionMode,
   TableRow,
   ToolbarItem,
 } from "@wirework/widget-contracts";
+import { useRowSelection, type RowSelectionView } from "./use-row-selection";
 import { columnStateKey } from "../column-state";
 import type { TableEvents } from "../widgets/antd-table";
 import { useCellSelection, type CellSelectionView } from "./use-cell-selection";
 import { useLoadingIndicator, type LoadingIndicator, type LoadingIndicatorView } from "./use-loading-indicator";
 import { useTableToolbar, type TableToolbarItems, type ToolbarEntry } from "./use-table-toolbar";
 import { useColumnState, type ColumnEvents, type ColumnMenuView, type ColumnStateView } from "./use-column-state";
+import { useHeaderDrag, type HeaderDragView } from "./use-header-drag";
 import type { TableCellRenderers } from "./use-table-cell";
 import { useRowActions, type RowActionsView, type TableRowActions } from "./use-row-actions";
 import { useTableHeaders, type TableHeadersView } from "./use-table-headers";
@@ -62,6 +65,8 @@ export interface TableView {
   filters: ToolbarFilterEntry[];
   /** The cell selection: the root's handlers, the menu, what is selected. */
   cells: CellSelectionView;
+  /** The row selection, when rows are selected with checkboxes (the `rowSelection` setting). */
+  selection: RowSelectionView | undefined;
 }
 
 /** The store paths every table kind reads. */
@@ -75,6 +80,7 @@ export interface TablePaths {
   orderBy?: string | undefined;
   filters?: string | undefined;
   columnState?: string | undefined;
+  selectedKeys?: string | undefined;
 }
 
 /** The ports every table kind reads them through. */
@@ -88,6 +94,7 @@ export interface TablePorts {
   orderBy: PortDefinition<ColumnOrder>;
   filters: PortDefinition<TableFilter[]>;
   columnState: PortDefinition<ColumnState>;
+  selectedKeys: PortDefinition<string[]>;
 }
 
 /** The settings every table kind has. */
@@ -101,6 +108,7 @@ export interface TableSettings {
   toolbar: ToolbarItem[];
   filters: TableFilter[];
   rowActions: RowAction[];
+  rowSelection: RowSelectionMode;
   cellSelection: boolean;
   exportName: string;
   loadingIndicator: LoadingIndicator;
@@ -125,6 +133,14 @@ export function useMenuColumns(
     columnStateKey(settings.columnStateKey, paths.rows),
   );
 }
+
+/**
+ * A header dragged to move its column (use-header-drag.ts), on the column menu's state — what both table kinds do
+ * with their headers: the columns in the order they stand NOW (the drag's own while a header is held), and what a
+ * header cell carries. Only while the table has the menu: an order nobody could reset is not kept.
+ */
+export const useMenuHeaderDrag = ({ columns, pinned, reorder, menu }: ColumnStateView): HeaderDragView =>
+  useHeaderDrag(columns, pinned, reorder, menu !== undefined);
 
 /**
  * The table's columns with the row actions' column before them
@@ -179,10 +195,12 @@ export function useTable(
   const columns = useTableColumns(store, paths.columns, ports.columns, settings.columns, rows);
   const renderedRows = useRenderedRows(rows, settings.rowKey);
   const menu = useMenuColumns(store, emit, paths, ports, settings, columns);
+  // The columns as they stand: the menu's — and, while a header is held, where the drag has put them.
+  const standing = useMenuHeaderDrag(menu);
   const selection = useCellSelection(
     emit,
     settings.cellSelection,
-    menu.columns,
+    standing.columns,
     rows,
     0,
     settings.exportName,
@@ -193,26 +211,30 @@ export function useTable(
     emit,
     paths,
     ports,
-    menu.columns,
+    standing.columns,
     cells,
     settings.headerFilters,
     settings.filterRow,
     settings.rowKey,
     selection.cellAttributes,
     menu.pinned,
+    standing.attributes,
   );
   const rowProps = useRowProps(emit);
+  const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
   const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {
     loading,
     filtered: headers.filtered,
     resetFilters: headers.resetFilters,
+    selection: rowSelection,
   });
   const filters = useToolbarFilters(store, paths.filters, ports.filters, settings.filters, headers);
 
-  const actions = useRowActions(emit, settings.rowActions, rowActions);
+  const actions = useRowActions(emit, settings.rowActions, rowActions, rowSelection);
   const withActions = useColumnsWithActions(headers, actions);
 
   return {
+    selection: rowSelection,
     scroll: withActions.scroll,
     toolbar,
     filters,

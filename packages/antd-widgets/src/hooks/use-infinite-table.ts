@@ -50,9 +50,11 @@ import { waitingStatus } from "./use-loading-indicator";
 import { useRowWindow } from "./use-row-window";
 import type { TableCellRenderers } from "./use-table-cell";
 import { useRowActions, type TableRowActions } from "./use-row-actions";
+import { useRowSelection } from "./use-row-selection";
 import {
   useColumnsWithActions,
   useMenuColumns,
+  useMenuHeaderDrag,
   useTableLoadingIndicator,
   type TablePaths,
   type TablePorts,
@@ -151,6 +153,8 @@ export function useInfiniteTable(
   const columns = useTableColumns(store, paths.columns, ports.columns, settings.columns, rows);
   const renderedRows = useRenderedRows(rows, settings.rowKey);
   const menu = useMenuColumns(store, emit, paths, ports, settings, columns);
+  // The columns as they stand: the menu's — and, while a header is held, where the drag has put them.
+  const standing = useMenuHeaderDrag(menu);
   // WINDOWED: the rows held are a slice of the list, `offset` rows into it; the box scrolls over the whole list.
   const { windowed } = settings;
   const offset = usePort(store, paths.offset, ports.offset) ?? 0;
@@ -158,7 +162,7 @@ export function useInfiniteTable(
   const selection = useCellSelection(
     emit,
     settings.cellSelection,
-    menu.columns,
+    standing.columns,
     rows,
     windowed ? offset : 0,
     settings.exportName,
@@ -169,22 +173,26 @@ export function useInfiniteTable(
     emit,
     paths,
     ports,
-    menu.columns,
+    standing.columns,
     cells,
     settings.headerFilters,
     settings.filterRow,
     settings.rowKey,
     selection.cellAttributes,
     menu.pinned,
+    standing.attributes,
   );
   const rowProps = useRowProps(emit);
+  // Rows are selected among the rows HELD: the header's checkbox is for those, a key stays when its row is dropped.
+  const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
   const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {
     loading,
     filtered: headers.filtered,
     resetFilters: headers.resetFilters,
+    selection: rowSelection,
   });
   const filters = useToolbarFilters(store, paths.filters, ports.filters, settings.filters, headers);
-  const actions = useRowActions(emit, settings.rowActions, rowActions);
+  const actions = useRowActions(emit, settings.rowActions, rowActions, rowSelection);
   const withActions = useColumnsWithActions(headers, actions);
 
   // The scroll box of the widget's own; the header sticks to its top.
@@ -384,6 +392,7 @@ export function useInfiniteTable(
     change: headers.change,
     columnMenu: menu.menu,
     cells: selection,
+    selection: rowSelection,
     scroll: withActions.scroll,
     toolbar,
     filters,

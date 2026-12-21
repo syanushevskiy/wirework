@@ -148,6 +148,45 @@ export const DoubleClickAndKeys: Story = {
   },
 };
 
+/**
+ * THE TOGGLE BUTTON: at the menu's top, it collapses the menu and opens it again at the width it had — what the
+ * edge's double click does. Open, it is in view; collapsed, it is out of sight until the keyboard's focus is on it
+ * (a real pointer's hover is the e2e suite's), and what it did is kept like any change of the edge.
+ */
+export const ToggleButton: Story = {
+  render: () => menuStory(fresh("story-toggle")),
+  play: async ({ canvas }) => {
+    const menu = canvas.getByRole("navigation", { name: "Pages" });
+    const collapse = canvas.getByRole("button", { name: "Collapse Pages" });
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await expect(getComputedStyle(collapse).opacity).toBe("1");
+    await drag(canvas.getByRole("separator", { name: "Resize Pages" }), 40);
+    await userEvent.click(collapse);
+    await expect(menu).toHaveAttribute("data-state", "collapsed");
+    await expect(globalThis.localStorage.getItem("wirework:menu:story-toggle")).toBe('{"width":280,"collapsed":true}');
+    // Collapsed: the same button, named for what it does now — in the page, and in sight once the keyboard is on it.
+    const open = canvas.getByRole("button", { name: "Open Pages" });
+    await expect(open).toHaveAttribute("aria-expanded", "false");
+    open.blur();
+    await userEvent.tab();
+    await waitFor(() => expect(open).toHaveFocus());
+    await waitFor(() => expect(getComputedStyle(open).opacity).toBe("1"));
+    await userEvent.keyboard("{Enter}");
+    await expect(menu).toHaveAttribute("data-state", "open");
+    await expect(menu).toHaveAttribute("data-width", "280");
+  },
+};
+
+/** A menu told to have no toggle button (`toggleButton: false`) has none: its edge still collapses it. */
+export const NoToggleButton: Story = {
+  render: () => menuStory(fresh("story-no-toggle"), { toggleButton: false }),
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByTestId("menu-toggle")).toBeNull();
+    await userEvent.dblClick(canvas.getByRole("separator", { name: "Resize Pages" }));
+    await expect(canvas.getByRole("navigation", { name: "Pages" })).toHaveAttribute("data-state", "collapsed");
+  },
+};
+
 /** What local storage holds is how the menu appears: collapsed here, and opening at the width kept. */
 export const StateKept: Story = {
   render: () => {

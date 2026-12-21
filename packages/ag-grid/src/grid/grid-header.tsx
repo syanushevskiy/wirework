@@ -7,6 +7,7 @@
  * filtered by). And the header over the row actions. Render-only: logic in
  * useGridHeader / useHeaderDropdown.
  */
+import { useContext } from "react";
 import { CalendarOutlined, CaretDownOutlined, CaretUpOutlined, FilterFilled, SearchOutlined } from "@ant-design/icons";
 import { Popover } from "antd";
 import type { CustomHeaderProps } from "ag-grid-react";
@@ -20,6 +21,7 @@ import {
   type ColumnChoice,
   type FilterChoice,
 } from "@wirework/antd-widgets/table-kit";
+import { BodyContext } from "./context";
 import { useGridHeader, useHeaderName } from "./use-grid-header";
 import { useHeaderDropdown } from "./use-header-dropdown";
 
@@ -127,8 +129,8 @@ export function GridHeader({ tableColumn: column, pinned, eGridHeader }: CustomH
   );
 }
 
-/** The header over the row actions: nothing to see, a name for a screen reader. */
+/** The header over the row actions: a name for a screen reader — and the checkbox for every row held, when rows are selected. */
 export function GridActionsHeader({ eGridHeader }: CustomHeaderProps) {
   useHeaderName(eGridHeader, "Row actions");
-  return <RowActionsTitle />;
+  return <RowActionsTitle selection={useContext(BodyContext)?.actions.selection} />;
 }

@@ -1,11 +1,12 @@
 /**
  * The PAGE FILE dialogs — render-only (doc/ADR/0026-customization-ux.md, doc/ADR/0011-pages-as-code.md): Export,
  * the whole shared page as one file to copy or download; Import, a file another admin exported dropped or pasted,
- * what it holds said BEFORE anything changes, and a button that says plainly that it replaces the shared page.
+ * what it holds said BEFORE anything changes, and a button that says plainly that it replaces the shared page; and
+ * the instructions for an AI agent that is to change the page.
  */
 import { CopyOutlined, DownloadOutlined, InboxOutlined } from "@ant-design/icons";
-import { Alert, Button, Flex, Input, Modal, Typography, Upload } from "antd";
-import type { PageExportState, PageImportState } from "@wirework/builder";
+import { Alert, Button, Checkbox, Flex, Input, Modal, Typography, Upload } from "antd";
+import type { PageExportState, PageImportState, PageInstructionsState } from "@wirework/builder";
 import { filled, type CustomizeTexts } from "./customize-texts";
 import type { CustomizeUi } from "./use-customize-ui";
 
@@ -51,6 +52,56 @@ export function ExportDialog({ state, texts, ui }: DialogProps<PageExportState>)
           className="ww-builder-mono"
           aria-label={labels.exportFile}
           rows={10}
+          readOnly
+          value={panel?.text ?? ""}
+        />
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * The instructions for an AI agent that is to change this page (doc/ADR/0032-ai-instructions.md): a text to copy or
+ * download and hand to an assistant. One choice: describe only the widgets this page uses, or every one.
+ */
+export function InstructionsDialog({ state, texts, ui }: DialogProps<PageInstructionsState>) {
+  const { labels } = texts;
+  const { panel } = state;
+  return (
+    <Modal
+      open={panel !== undefined}
+      title={labels.instructionsTitle}
+      onCancel={state.close}
+      destroyOnHidden
+      width={720}
+      footer={
+        <Flex gap="small" justify="end" wrap>
+          <Button data-testid="page-ai-close" onClick={state.close}>
+            {labels.close}
+          </Button>
+          <Button icon={<CopyOutlined />} data-testid="page-ai-copy" onClick={() => ui.copy(panel?.text ?? "")}>
+            {labels.copy}
+          </Button>
+          <Button type="primary" icon={<DownloadOutlined />} data-testid="page-ai-download" onClick={state.download}>
+            {filled(labels.downloadFile, { file: panel?.fileName ?? "" })}
+          </Button>
+        </Flex>
+      }
+    >
+      <div className="ww-customize-dialog" data-testid="page-ai-panel" data-all={panel?.all === true}>
+        <Typography.Paragraph>{texts.notes.instructions}</Typography.Paragraph>
+        <Checkbox
+          data-testid="page-ai-all"
+          checked={panel?.all === true}
+          onChange={(event) => state.showAll(event.target.checked)}
+        >
+          {labels.instructionsAll}
+        </Checkbox>
+        <Input.TextArea
+          data-testid="page-ai-text"
+          className="ww-builder-mono"
+          aria-label={labels.instructionsText}
+          rows={14}
           readOnly
           value={panel?.text ?? ""}
         />

@@ -8,3 +8,5 @@ e2e/test-results/
 pnpm-lock.yaml
 doc/react-best-practices/
 doc/tableApi/
+# Written by `pnpm ai:instructions` from the registries, and compared to the byte by `pnpm ai:check`.
+doc/ai/

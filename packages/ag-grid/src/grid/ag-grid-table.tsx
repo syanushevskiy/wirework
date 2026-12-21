@@ -137,6 +137,7 @@ export function createAgGridTable({
         orderBy: viewModel.inputs.orderBy,
         filters: viewModel.inputs.filters,
         columnState: viewModel.inputs.columnState,
+        selectedKeys: viewModel.inputs.selectedKeys,
       },
       gridTableContract.io.inputs,
       {
@@ -149,6 +150,7 @@ export function createAgGridTable({
         toolbar: viewModel.toolbar,
         filters: viewModel.filters,
         rowActions: viewModel.rowActions,
+        rowSelection: viewModel.rowSelection,
         cellSelection: viewModel.cellSelection,
         exportName: viewModel.exportName,
         loadingIndicator: viewModel.loadingIndicator,
@@ -193,6 +195,8 @@ export function createAgGridTable({
         data-wrap-cells={viewModel.wrapCells}
         data-one-line-headers={viewModel.oneLineHeaders}
         data-selected={view.cells.selected}
+        data-row-selection={viewModel.rowSelection}
+        data-selected-rows={view.selection?.keys.length}
         {...view.cells.root}
         {...tip.root}
       >
@@ -206,6 +210,7 @@ export function createAgGridTable({
             columnMenu={view.columnMenu}
             align={viewModel.toolbarAlign}
             extra={view.filtersMenu === undefined ? undefined : <FiltersMenu menu={view.filtersMenu} />}
+            selection={view.selection}
           />
           {/* The box the grid and the line under its rows are in: as tall as the settings say. */}
           <div ref={view.boxRef} className="ww-ag-grid__box" data-testid="ag-grid-box" style={view.boxStyle}>

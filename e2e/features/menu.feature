@@ -8,7 +8,7 @@ Feature: The menu — a widget at the edge of the application whose width is the
 
   Scenario: The menu lists the application's pages under their captions and marks the one that is open
     Given I open the "pagination" page
-    Then the menu lists "Pagination, Infinite List, AG Grid, Settings, FlexLayout, Roles, Editor, Builder"
+    Then the menu lists "Pagination, Infinite List, AG Grid, Settings, FlexLayout, Roles, Editor, Row selection, AI instructions, Builder"
     And the menu has the captions "Demo app, Tools"
     And the current item of the menu is "pagination"
     And the menu is open, 240 pixels wide
@@ -254,6 +254,41 @@ Feature: The menu — a widget at the edge of the application whose width is the
     When I double click the edge of the menu
     Then the menu is open, 300 pixels wide
     And the browser keeps the menu's state as '{"width":300,"collapsed":false}'
+
+  Scenario: A button at the top of the menu collapses it and opens it again at the width it had
+    Given I open the "pagination" page
+    Then the toggle button of the menu is named "Collapse Pages"
+    And the toggle button of the menu is in sight
+    When I drag the edge of the menu 60 pixels to the right
+    And I press the toggle button of the menu
+    Then the menu is collapsed to its icons
+    And the toggle button of the menu is named "Open Pages"
+    And the browser keeps the menu's state as '{"width":300,"collapsed":true}'
+    When I press the toggle button of the menu
+    Then the menu is open, 300 pixels wide
+    And the browser keeps the menu's state as '{"width":300,"collapsed":false}'
+
+  Scenario: Collapsed, the toggle button is out of sight until the pointer is over the menu, so it can be pressed again
+    Given the browser keeps for the menu '{"width":240,"collapsed":true}'
+    And I open the "pagination" page
+    Then the menu is collapsed to its icons
+    And the toggle button of the menu is out of sight
+    When I rest the pointer on the item "settings" of the menu
+    Then the toggle button of the menu is in sight
+    When I move the pointer away from the menu
+    Then the toggle button of the menu is out of sight
+    When I press the toggle button of the menu
+    Then the menu is open, 240 pixels wide
+    And the toggle button of the menu is in sight
+
+  Scenario: The keyboard reaches a collapsed menu's toggle button, which shows while it holds the focus
+    Given the browser keeps for the menu '{"width":240,"collapsed":true}'
+    And I open the "pagination" page
+    Then the toggle button of the menu is out of sight
+    When I reach the toggle button of the menu with the keyboard
+    Then the toggle button of the menu is in sight
+    When I press "Enter" with the keyboard
+    Then the menu is open, 240 pixels wide
 
   Scenario: Collapsed, an item names itself in a tip, is still marked and still opens its page
     Given I open the "pagination" page

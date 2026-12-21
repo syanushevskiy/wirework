@@ -10,7 +10,15 @@ import type { EditLock } from "../locks";
 import type { Commit, EditableTrees } from "../use-commit";
 import type { EditTarget } from "../page-edits";
 import { usePageViews } from "../use-page-views";
-import { enginesWith, listEngine, treesWithCounter } from "./fixtures";
+import {
+  box,
+  counter,
+  enginesWith,
+  listEngine,
+  registryWith,
+  treesWithBoxedCounter,
+  treesWithCounter,
+} from "./fixtures";
 
 interface Props {
   editLock: EditLock | undefined;
@@ -40,9 +48,10 @@ function setup(overrides: Partial<Props> = {}) {
     trees: treesWithViews(),
     ...overrides,
   };
+  const registry = registryWith(counter, box);
+  const layoutEngines = enginesWith(listEngine);
   const hook = renderHook(
-    (props: Props) =>
-      usePageViews({ commit, layoutEngines: enginesWith(listEngine), page: "demo", cancelEditing, ...props }),
+    (props: Props) => usePageViews({ commit, registry, layoutEngines, page: "demo", cancelEditing, ...props }),
     { initialProps },
   );
   return { commit, cancelEditing, initialProps, ...hook };
@@ -289,5 +298,117 @@ describe("usePageViews — Share and Import", () => {
     act(() => result.current.submit());
     expect(result.current.panel?.problem).toMatchObject({ kind: "invalid-template" });
     expect(commit).not.toHaveBeenCalled();
+  });
+});
+
+describe("usePageViews — a shared view carries the layouts inside its containers (doc/ADR/0006-page-views.md)", () => {
+  const inside = { engine: "list", cells: [] };
+  const held = { "custom-2": { settings: { default: { content: inside } } } };
+  /** The page with a box, and the user's "mine": the page's layout as it is, the box emptied — and a title of their own. */
+  const treesWithBox = (): EditableTrees => {
+    const trees = treesWithBoxedCounter();
+    const boxed = trees.viewModels.pages["demo"]?.["default"];
+    if (boxed === undefined) throw new Error("no page");
+    trees.userViewModels = {
+      pages: {
+        demo: {
+          view: "mine",
+          templates: { mine: boxed },
+          cells: { "custom-2": { settings: { default: { title: "Mine" } } } },
+          viewCells: { mine: held },
+        },
+      },
+    };
+    return trees;
+  };
+  const shared = (result: { current: ReturnType<typeof usePageViews> }): string => {
+    act(() => result.current.openShare());
+    return result.current.panel?.text ?? "";
+  };
+  /** The file of "mine" with its `cells` replaced: what somebody else may have written into it. */
+  const tampered = (cells: unknown): string => {
+    const { result } = setup({ trees: treesWithBox() });
+    return JSON.stringify({ ...(JSON.parse(shared(result)) as object), cells });
+  };
+  const importing = (text: string, overrides: Partial<Props> = {}) => {
+    const hook = setup({ trees: treesWithBox(), ...overrides });
+    act(() => hook.result.current.openImport());
+    act(() => hook.result.current.setText(text));
+    act(() => hook.result.current.setName("pasted"));
+    act(() => hook.result.current.submit());
+    return hook;
+  };
+
+  it("shares the layouts the view has inside its containers — and none of the user's settings", () => {
+    const { result } = setup({ trees: treesWithBox() });
+    const file = JSON.parse(shared(result)) as Record<string, unknown>;
+    expect(file["cells"]).toEqual(held);
+    expect(JSON.stringify(file)).not.toContain("Mine");
+    // A view with nothing of its own inside its containers says nothing of them.
+    const plain = setup({ trees: treesWithBox(), shown: "default" });
+    expect(JSON.parse(shared(plain.result))).not.toHaveProperty("cells");
+  });
+
+  it("imports them with the view: the new view shows its containers as the shared one did", () => {
+    const { result } = setup({ trees: treesWithBox() });
+    const { commit, result: imported } = importing(shared(result));
+    expect(imported.current.panel).toBeUndefined();
+    expect(committedUser(commit)).toMatchObject({
+      view: "pasted",
+      templates: { pasted: { engine: "list" } },
+      viewCells: { mine: held, pasted: held },
+      // What the user set for every view is theirs, and untouched.
+      cells: { "custom-2": { settings: { default: { title: "Mine" } } } },
+    });
+  });
+
+  it("imports them for a role, into the role's own view", () => {
+    const { result } = setup({ trees: treesWithBox() });
+    const { commit } = importing(shared(result), { target: { role: "admin" }, roles: ["admin"], shown: "default" });
+    const change = commit.mock.calls[0]?.[0];
+    const role = change && "viewModels" in change ? change.viewModels.roles?.["admin"]?.pages?.["demo"] : undefined;
+    expect(role).toMatchObject({ view: "pasted", viewCells: { pasted: held } });
+  });
+
+  it("refuses a file whose cells hold more than layouts: a widget template chosen, a setting, wiring", () => {
+    const chosen = importing(tampered({ "custom-2": { view: "loud", ...held["custom-2"] } }));
+    expect(chosen.result.current.panel?.problem).toEqual({ kind: "not-a-layout", detail: "custom-2: view" });
+    const titled = importing(tampered({ "custom-2": { settings: { default: { content: inside, title: "Theirs" } } } }));
+    expect(titled.result.current.panel?.problem).toEqual({
+      kind: "not-a-layout",
+      detail: "custom-2: settings.default.title",
+    });
+    const wired = importing(tampered({ "custom-2": { settings: { default: { inputs: { value: "app.user" } } } } }));
+    expect(wired.result.current.panel?.problem).toMatchObject({ kind: "not-a-view" });
+    for (const { commit } of [chosen, titled, wired]) expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("refuses a layout inside a container that its engine does not accept", () => {
+    const { result, commit } = importing(
+      tampered({ "custom-2": { settings: { default: { content: { engine: "x" } } } } }),
+    );
+    expect(result.current.panel?.problem).toMatchObject({
+      kind: "invalid-template",
+      detail: expect.stringMatching(/^custom-2: content: unknown layout engine "x"/) as unknown,
+    });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("leaves out what names no container of the view, and imports the rest", () => {
+    const { commit } = importing(tampered({ ...held, gone: { settings: { default: { content: inside } } } }));
+    expect(committedUser(commit)?.viewCells?.["pasted"]).toEqual(held);
+  });
+
+  it("does not make a view for everyone out of a file with layouts inside containers — it says which, and why", () => {
+    const { result } = setup({ trees: treesWithBox() });
+    const text = shared(result);
+    const everyone = importing(text, { target: "base", shown: "default" });
+    expect(everyone.result.current.panel?.problem).toEqual({ kind: "inner-layouts", containers: ["custom-2"] });
+    expect(everyone.commit).not.toHaveBeenCalled();
+    // The same view without them is a prebuilt view like any other.
+    const { cells: _inside, ...alone } = JSON.parse(text) as Record<string, unknown>;
+    const plain = importing(JSON.stringify(alone), { target: "base", shown: "default" });
+    expect(plain.result.current.panel).toBeUndefined();
+    expect(plain.commit).toHaveBeenCalledTimes(1);
   });
 });

@@ -35,7 +35,7 @@ store from them — nothing in this package restores anything.
 | `useBuilder`                                             | `commit`, `canEdit`, the widget and layout-engine registries, the page name and `at`, a `BuilderNaming`, `cancelEditing`, `onAdded` (told what was placed: a `PlacedWidget` — id, widget, the paths of the layouts it holds)                                                                                              |
 | `useWidgetBuilder` / `useWidgetEditor` / `useWidgetForm` | the registries, the store, the actions, the predicates a condition may pick (the standard ones alone when absent) and, for the builder, `addLock`: why Add is not offered                                                                                                                                                 |
 | `usePageToolbar`                                         | the page and `at` with `onGoTo` (the breadcrumb), the facts of the session and the builder: engines, engine and its lock, editing and the pending count, the edit lock, the overlay and its lock, the target, the roles a builder may edit for with `onSelectRole`                                                        |
-| `usePageViews`                                           | `commit`, the edit lock, the layout engines, the page name, the trees, the target, the roles the page is shown as, the shown view (`plan.view`), `cancelEditing`                                                                                                                                                          |
+| `usePageViews`                                           | `commit`, the edit lock, the widget and layout-engine registries, the page name, the trees, the target, the roles the page is shown as, the shown view (`plan.view`), `cancelEditing`                                                                                                                                     |
 
 Every hook takes ONE input object. `canEdit` is required everywhere a hook
 can write: the builder never assumes this user may change pages, and it
@@ -56,7 +56,9 @@ the overlay cannot be turned on (`OverlayLock`: `"no-widgets"`), and
 `usePageViews` why no view can be chosen (`ViewsLock`: `"overlay-off"`,
 `"no-page"`) and why a view could not be made (`ViewProblem`: an empty,
 dotted or taken name, not a view file, another page's, a template the
-engine refuses). The UI says them in its own words; `@wirework/antd-builder`
+engine refuses, a file that holds more than layouts, layouts inside
+containers that a view made for everyone cannot keep). The UI says them in
+its own words; `@wirework/antd-builder`
 ships English defaults a host can replace.
 
 ## Page views
@@ -70,8 +72,15 @@ shares and imports them (gated by the edit lock). Save as and Import write
 where the edit target says: the user's own with the overlay on, a prebuilt
 view with it off. A view travels as a JSON file — `pageViewFile`,
 `exportPageView`, `parsePageViewFile` (`PageViewFile`: kind
-`wirework-page-view`, version 1, page, name, template) — so users share
-layouts and your application decides where the files go.
+`wirework-page-view`, version 1, page, name, template and, where the view
+has layouts of its own INSIDE its containers, `cells` — those layouts by
+the container's key) — so users share layouts and your application decides
+where the files go. A file is somebody else's: on Import its `cells` are
+narrowed by the engine's `viewLayoutCells` to the layouts inside the view's
+containers, and a file that holds anything beside them — a widget template
+chosen, another setting, a layout its engine refuses — is refused. A view
+made for everyone (the shared page) keeps no layouts of its own inside
+containers, so such a file is imported for a user or a role only.
 
 ## Roles
 
@@ -210,4 +219,12 @@ are kept.
 - `usePageImport` — a page file pasted or picked, checked as a file from
   somebody else, and put in place of the shared page: `canImport`, the
   panel with `problem` or `summary`, `apply`.
+- `usePageInstructions` — the instructions for an AI agent that is to
+  change the page (doc/ADR/0032-ai-instructions.md): given the
+  application's `catalog` (a function that gives the engine's
+  `describeCatalog` — asked for when the panel opens), its `recipes`,
+  the page's `file` (the one `usePageExport` made) and `handBack` — how the
+  answer comes back, in your UI's words —, it makes the text while its
+  panel is open: `canExport`, the panel with `text`, `fileName` and `all`,
+  `showAll`, `download`. Gated by the edit lock like Export.
 - `usePathCombobox` — autocomplete over existing store paths.

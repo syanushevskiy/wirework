@@ -174,6 +174,38 @@ Feature: Containers — a card that holds other widgets
     Then the cell "label-greeting" has the flex classes "w-full"
     And the page uses the "mine" view, which is "Personal"
 
+  Scenario: A shared view carries the layouts inside its cards — a colleague who imports it sees the cards as they were left
+    Given I open the "flexlayout" page
+    And the server has had time to answer
+    When I edit the page
+    And I edit the content of the cell "card-profile"
+    And I set the flex classes of the cell "label-greeting" to "w-full order-first"
+    And I save the page
+    And I follow the breadcrumb "flexlayout"
+    Then the page uses the "my-own" view, which is "Personal"
+    When I share the view
+    # The file holds the page's layout and, under the card's name, the layout I gave the card.
+    Then the shared view JSON contains '"card-profile"'
+    And the shared view JSON contains 'w-full order-first'
+    When I keep the shared view
+    # A colleague's browser: nothing of mine is in it, and the card is as the team made it.
+    And I open the "flexlayout" page
+    And the server has had time to answer
+    Then the cell "label-greeting" has the flex classes "w-full"
+    # A view made for everyone has no layouts of its own inside cards: the file is not imported there, and says why.
+    When I disable the user overlay
+    And I import the kept view as "for-everyone"
+    Then the view panel says "has its own layouts inside card-profile"
+    When I press Escape in the import dialog
+    And I enable the user overlay
+    And I import the kept view as "from-a-colleague"
+    Then a toast confirms "Imported the view “from-a-colleague”"
+    And the page uses the "from-a-colleague" view, which is "Personal"
+    And the cell "label-greeting" has the flex classes "w-full order-first"
+    # The card's layout came with the VIEW: the team's own shows the card as it was.
+    When I choose the view "default"
+    Then the cell "label-greeting" has the flex classes "w-full"
+
   Scenario: A card's content may run on another layout engine, chosen while it is empty
     Given I open the "builder" page
     When I choose the "antd-card" widget

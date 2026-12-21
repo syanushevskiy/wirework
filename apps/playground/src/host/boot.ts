@@ -70,6 +70,7 @@ import { layerStores } from "@wirework/store";
 import { createTableViewActions } from "@wirework/table-view";
 import type { DemoPage, DemoRole } from "@wirework/view-data-models-examples";
 import { standardContracts } from "@wirework/widget-contracts";
+import { applicationFiles } from "../ai/application";
 import { createViewTransport } from "../api/view-transport";
 import names from "../common/names.json";
 import common from "../common/pieces";
@@ -166,7 +167,14 @@ export function boot({ navigator }: { navigator: Navigator }) {
     migrations: createMigrations(),
   };
   const { registry, layoutEngines, actions, migrations } = registries;
-  const services = createServices(navigator);
+  let described: ReturnType<typeof applicationFiles> | undefined;
+  const services = createServices({
+    navigator,
+    // What the application says of itself is read from the registries WHEN ASKED — long after this boot, which
+    // has registered nothing yet: an action of a page asks, the page open.
+    // Made ONCE, at the first asking: the registries are sealed when the boot ends, so the answer never changes.
+    describe: () => (described ??= applicationFiles({ ...registries, pieces })),
+  });
 
   // 1 · The application's PIECES: everybody's, then every page's. A name twice, a retired or reserved name, a piece
   //     in the wrong list, an action whose service is missing — each fails the boot here, by name.
@@ -206,7 +214,6 @@ export function boot({ navigator }: { navigator: Navigator }) {
   for (const extensionPoint of Object.values(registries)) extensionPoint.seal();
 
   const loadSession = createSessionLoader(services.session);
-  const startingState = sessionState();
 
   /**
    * THE DOOR (doc/ADR/0017-versioning-and-upgrades.md): whatever this host
@@ -221,6 +228,8 @@ export function boot({ navigator }: { navigator: Navigator }) {
 
   let demoSession: AppSession | undefined;
   const openDemoSession = (): AppSession => {
+    // What a session starts from is read when one opens — never at boot, which a script runs without a browser.
+    const startingState = sessionState();
     // The user's own views are read WITH every page of the application: the widgets their settings belong to live there.
     const loaded = upgradeTrees(
       { viewModels: allViewModels(), userViewModels: startingState["userViewModels"] as UserViewModels },
@@ -306,5 +315,7 @@ export function boot({ navigator }: { navigator: Navigator }) {
     navigator.go(path);
   };
 
-  return { ...registries, rejections, openDemoPage, openBuilder, signIn };
+  // The pieces are handed out beside the registries: what the application says of itself to a page author
+  // (src/ai/application.ts) names what was registered at every extension point.
+  return { ...registries, pieces, rejections, openDemoPage, openBuilder, signIn };
 }

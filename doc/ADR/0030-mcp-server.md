@@ -1,6 +1,6 @@
 # ADR-0030: An MCP server for Wirework — what is registered, what a check says and what a person gets, as tools an agent calls
 
-- **Status:** Proposed — not built
+- **Status:** Accepted — partly built (the server and its five read tools, for the demo application)
 - **Deciders:** the product owner
 
 ## 1. Decision
@@ -10,7 +10,10 @@ use, is this draft right, what does a role's person get. They cut what
 an agent reads about four times — as a command just as well. The server,
 `wirework mcp`, is those functions for whoever has no shell, saving no
 tokens over the command. A running page is left to a browser server; a
-stored application gets proposals, never writes. Proposed; not built.
+stored application gets proposals, never writes. The owner asked for the
+server: its first cut is built — the protocol as a package of its own and
+five tools that only read, over the application's own catalog and its own
+check ("What is built"). The rest is proposed.
 
 ## 2. Problem
 
@@ -356,21 +359,138 @@ tools' descriptions under a budget.
 3. **The scaffolds as tools, the prompts, the console's `wirework`.**
 4. **The stored application's server** — after ADR-0028.
 
+### What is built
+
+The owner's word decided point 1 below: the server is built, before the
+measurement. What is built is the part every later phase needs.
+
+- **`@wirework/mcp`** — the protocol and nothing else: `createMcpServer({
+name, version, instructions, tools, resources })` gives `handle(message)`,
+  pure, and `serveLines` carries it over standard input and output, one
+  JSON message a line. It speaks `initialize`, `ping`, `tools/list`,
+  `tools/call`, `resources/list`, `resources/read`. No dependency: the
+  official SDK was not needed for these six methods, and is one package
+  less to trust. A tool that throws is an ANSWER (`isError`) the model
+  reads; arguments are checked against what the tool declares — its own
+  names only, never one every object answers to. What the client asked
+  wrongly is refused by JSON-RPC's code for it; a failure of the server's
+  own is an internal error (-32603). A batch — which one of the three
+  protocol versions spoken lets a client send — is answered as a list. A
+  tool's data goes out as JSON on one line: an indent is paid for by
+  every session.
+- **`freshServer(current)`** — a server made anew for every message, for
+  answers that come from files which change while it runs. When it cannot
+  be made, a request is answered with why and the next one asks again.
+- **The application's tools** — `apps/playground/src/ai/tools.ts`, plain
+  functions over what ADR-0032's instructions are made of:
+
+  | Tool           | Takes             | Answers                                                                                               |
+  | -------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+  | `guide`        | —                 | how a page works, the rules, the recipes — the instructions without the catalog                       |
+  | `catalog_find` | `query?`, `sort?` | at most twenty entries, a line each, `more` counting the rest, and the sorts there are                |
+  | `catalog_get`  | `sort`, `name`    | the whole entry: a widget's inputs, events and settings; an action; a recipe; a page's route          |
+  | `page_get`     | `page`            | the page's file from its folder                                                                       |
+  | `page_check`   | `page`, `file`    | `{ ok, warnings }` or `{ ok: false, problem }` — the engine's `importPageFile`, the check Import runs |
+
+  The sorts are `widget`, `action`, an extension point's id
+  (`table/row-actions`), `predicate`, `appearance`, `layout-engine`,
+  `recipe`, `page`. Resources: `wirework://instructions`,
+  `wirework://catalog`, `wirework://pages/<page>`.
+
+- **`page_check` is the application's own check**, not a second one: a
+  draft is checked as a file from somebody else is at Import — this page,
+  only what a page may write, no error the page did not have — against the
+  registries the host booted. Nothing is written. It answers the FIRST
+  thing wrong, as Import does; a page whose source cannot be read is an
+  error, never checked against an empty page in its place.
+- **The process** — `node apps/playground/scripts/mcp.mjs`, named in
+  `.mcp.json` at the repository's root. It loads the host's own modules
+  through Vite (`scripts/host.mjs`, ADR-0032) and boots the host as the
+  browser does: registered, nothing rendered, no page opened. There is no
+  package script for it: pnpm writes its own lines to the standard
+  output, which carries the protocol alone.
+- **No port is opened.** Vite runs in middleware mode with its WebSocket
+  server off (`ws: false` — without it Vite listens for a browser's hot
+  updates even here).
+- **The answers follow the source.** An agent asks, writes a page file,
+  and asks again: the second answer must be of the file it wrote. Vite
+  watches the files it loaded, the process asks it for the application's
+  server at every message (`freshServer`), and a module is loaded anew
+  once a file under it changed — the host boots again only then. It
+  follows a moment after the write, when the file watcher has told of it:
+  nothing at an agent's pace, and not nothing. A source that cannot be
+  loaded (a JSON file left broken) is an answer that names the file
+  (`host.mjs` puts the file Vite's error carries into its message); once
+  it is mended the server answers again.
+  The part that carries the messages (`src/ai/serve.ts`) imports nothing
+  of the application, so a broken page cannot end the process. A file
+  CHANGED is Vite's to notice — it forgets the module and whatever
+  imports it; tried by hand for a page's JSON, a piece of the application
+  and a contract of a workspace package. A file ADDED or REMOVED changes
+  what a glob finds (a new page's folder), and telling the globs' modules
+  of it is part of the hot updates this process turns off: `host.mjs`
+  forgets every module instead — so the host boots again at the next
+  message after ANY file is added or removed under the playground, an
+  editor's save through a temporary file among them: a second or two,
+  paid at an agent's pace. (Turning the hot updates on would forget only
+  the globs' modules; it was left off, with the port they open.) Files
+  added outside the playground's
+  folder are not watched — they matter only once a file already loaded
+  imports them, which is a change.
+- **Every tool only reads**, and says so (`readOnlyHint`). The tools' own
+  descriptions are fixed text, about 2 600 characters in all — what every
+  session pays.
+- **Tested**: the protocol and the transport by unit tests
+  (`@wirework/mcp`); the server as a client meets it by
+  `scripts/mcp-check.mjs` — the process started, greeted, every tool
+  called with a page of the application, a draft that works and three
+  that do not, the descriptions held under a budget; an answer that does
+  not come within a minute, a server that does not end with its input
+  and one that ends badly fail it. It only reads. That the answers follow
+  the files is proven beside it, end to end, by `scripts/host-check.mjs`:
+  the very function that serves the application (`serveFollowing`,
+  `scripts/serve.mjs` — `mcp.mjs` is one call of it) serves a small
+  application of the check's own making — a glob over JSON files and a
+  tool that reads it, in `.claude-tmp/host-check/`, ignored by git and
+  removed when the check ends — and is asked over its streams as a client
+  asks: a file changed, broken (the answer is the error, naming the
+  file), mended, added, removed. NEVER on the real application's source:
+  a dev server that is running, an agent's own MCP server and a suite in
+  another terminal all watch those files. Both are part of `pnpm
+ai:check` and so of `pnpm check`.
+
+Departures from the design above: the server is a package and a script of
+the application, not `@wirework/cli`, which does not exist yet; "one core,
+two faces" holds in that the tools, the build-time script and the builder's
+export call the same functions, but there is no `--json` command beside
+them; codes (`WW-P012`) are not built — a problem is the engine's
+sentence.
+
 ### Not built, and not in this record
 
-- Everything above.
+- `page_resolve`, `pieces_check`, `piece_usage`, `steps_find`,
+  `scenario_check`, the three scaffolds that write, the prompts, the
+  refusal codes, a parity test with a command, the measurement.
+- The console's `wirework` that says more, and the stored application's
+  server.
 - An assistant INSIDE the builder — a panel that changes the page being
   built. A product of its own; `app_propose` is the door it would use.
 - A hosted server for Wirework's own documentation — when the packages
   are public.
 - A tool that asks the person a question or the client's model for text.
+- Left from the reviews of what is built, on purpose: no cap on an
+  answer's size (a page's file is as long as the page; only the indent
+  went); `page_check` takes the page file whole, not the four files of
+  its folder, and answers the first thing wrong, not all of them; a
+  tool's argument is a text, a number, a flag or an object — no list.
 
 ### For the owner to decide
 
-1. **Whether to build it**: after the measurement, and only if it moves
-   the numbers (proposed) — or stay with the command and the files.
+1. **Whether to build it**: DECIDED — the owner asked for it; the first
+   cut is built ("What is built"). The measurement is still owed.
 2. **Where it lives**: `wirework mcp` inside `@wirework/cli` (proposed)
-   or a package of its own.
+   or a package of its own — today the protocol is `@wirework/mcp` and the
+   server a script of the application.
 3. **The scaffolds as tools** (proposed: they write what the command
    writes) or a server that only reads.
 4. **A running page**: a browser server and a console that says more

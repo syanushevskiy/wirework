@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Button, Tag, Tooltip } from "antd";
 import { expect, fireEvent, waitFor, within } from "storybook/test";
+import { COLUMN_SLIDE } from "../column-slide";
 import { antdTable, createAntdTable } from "../widgets/antd-table";
 import { cutBoxOf } from "../hooks/use-cell-tip";
 import type { TableRowActionProps } from "../hooks/use-row-actions";
@@ -628,6 +629,344 @@ export const ColumnStateInTheStore: Story = {
     await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "Team"]));
     await expect(canvas.getByTestId("story-store")).toHaveTextContent('"hidden": [ "id", "status" ]');
     await expect(globalThis.localStorage.getItem("wirework:columns:demo.rows")).toBeNull();
+  },
+};
+
+/**
+ * A column's header cell, by its title — the title it says whole (`data-head-tip`): its accessible name holds its
+ * filter's icon too.
+ */
+function headerOfColumn(canvas: { getAllByRole: (role: string) => HTMLElement[] }, title: string): HTMLElement {
+  const header = canvas.getAllByRole("columnheader").find((cell) => cell.dataset["headTip"] === title);
+  if (header === undefined) throw new Error(`No header of a column titled "${title}"`);
+  return header;
+}
+
+/** Where over a header the pointer is: just inside its first or its second edge, or that far across it (0 to 1). */
+type Half = "first" | "second" | number;
+
+/**
+ * A header HELD — the browser's own drag, event by event: the press, the drag's start, then the pointer over
+ * another header (`over`, as often as the scenario moves on; it says where the pointer was). The drag ends LET
+ * GO — a drop, here on the page itself: anywhere is a place — or GIVEN UP: its end with no drop, what Escape is.
+ */
+async function holdHeader(from: HTMLElement, pressed = from) {
+  const dataTransfer = new DataTransfer();
+  await fireEvent.pointerDown(pressed);
+  // False when the header refused to be dragged.
+  const started = await fireEvent.dragStart(from, { dataTransfer });
+  // The pointer level with that header (the table decides by where the pointer is ACROSS it), at that place across.
+  const overAt = (other: HTMLElement, clientX: number) => {
+    const { top, height } = other.getBoundingClientRect();
+    return fireEvent.dragOver(other, { dataTransfer, clientX, clientY: top + height / 2 });
+  };
+  return {
+    started,
+    overAt,
+    /**
+     * The pointer coming over something new on the page, AWAY from the table (level with no column of it); false
+     * when that place says it takes the drop.
+     */
+    enter: (place: Element) => fireEvent.dragEnter(place, { dataTransfer, clientX: -10, clientY: -10 }),
+    over: async (other: HTMLElement, half: Half): Promise<number> => {
+      const { left, right, width } = other.getBoundingClientRect();
+      const clientX = half === "first" ? left + 2 : half === "second" ? right - 2 : left + width * half;
+      await overAt(other, clientX);
+      return clientX;
+    },
+    letGo: async () => {
+      await fireEvent.drop(document.body, { dataTransfer });
+      await fireEvent.dragEnd(from, { dataTransfer });
+    },
+    giveUp: () => fireEvent.dragEnd(from, { dataTransfer }),
+  };
+}
+
+/** A header held over a half of another and let go at once. */
+async function dragHeader(from: HTMLElement, other: HTMLElement, half: Half) {
+  const held = await holdHeader(from);
+  await held.over(other, half);
+  await held.letGo();
+}
+
+/** How a cell slides: the first frame of its slide, as the browser has it (`translateX(110px)`) — or nothing. */
+const slideOf = (cell: Element | null): string | undefined => {
+  const slide = cell?.getAnimations().find((animation) => animation.id === COLUMN_SLIDE);
+  const [first] = (slide?.effect as KeyframeEffect | null | undefined)?.getKeyframes() ?? [];
+  return typeof first?.["transform"] === "string" ? first["transform"] : undefined;
+};
+
+/**
+ * A HEADER IS DRAGGED to move its column (hooks/use-header-drag.ts) — the column menu's order, changed where the
+ * columns stand. THE COLUMNS SWAP WHILE THE HEADER IS HELD: once the pointer is past the middle of another header
+ * the dragged column takes that column's side, and the two SLIDE to their places — the one from the right to the
+ * left, the one from the left to the right. Letting go only ends the drag and keeps the order (the column state's:
+ * listed in the menu, undone by Reset); a drag given up puts the columns back, and nothing is kept. A press in a
+ * header's own control (its filter icon) drags nothing.
+ */
+export const DragAHeader: Story = {
+  loaders: [() => globalThis.localStorage.removeItem(COLUMNS_KEY)],
+  render: () => (
+    <WidgetStory
+      key="drag-a-header"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        inputs: { rows: "demo.rows", orderBy: "demo.orderBy" },
+        columns: headerColumns,
+        headerFilters: true,
+        columnMenu: true,
+        columnStateKey: COLUMNS_KEY,
+      }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const kept = () => JSON.parse(globalThis.localStorage.getItem(COLUMNS_KEY) ?? "{}") as { order?: string[] };
+    await expect(headerTitles(canvas)).toEqual(["#", "Name", "Team", "Status"]);
+    // Every data column's header can be dragged.
+    for (const title of ["#", "Name", "Team", "Status"]) {
+      await expect(headerOfColumn(canvas, title)).toHaveAttribute("draggable", "true");
+    }
+    // What the drag carries is a type of its own, never plain text: let go over a text field it types nothing.
+    // (Read from the event as it leaves the page: the document hears it after the header did.)
+    let carried: string[] = [];
+    document.addEventListener("dragstart", (event) => (carried = [...(event.dataTransfer?.types ?? [])]), {
+      once: true,
+    });
+    await fireEvent.dragStart(headerOfColumn(canvas, "Team"), { dataTransfer: new DataTransfer() });
+    await expect(carried).toEqual(["application/x-wirework-column"]);
+    await fireEvent.dragEnd(headerOfColumn(canvas, "Team"));
+    await expect(headerOfColumn(canvas, "Team")).not.toHaveAttribute("data-dragging");
+
+    // Status HELD over the first half of Name: the two columns swap AT ONCE — the header is not let go yet.
+    const status = headerOfColumn(canvas, "Status");
+    const held = await holdHeader(status);
+    await expect(held.started).toBe(true);
+    await held.over(headerOfColumn(canvas, "Name"), "first");
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Status", "Name", "Team"]));
+    // The header in hand is the element it was (its column was moved, not made anew), and says it is held.
+    await expect(headerOfColumn(canvas, "Status")).toBe(status);
+    await expect(status).toHaveAttribute("data-dragging", "true");
+    // They SLIDE to their places: Status came from the right and moves to the left, Name from the left to the
+    // right — the header and the cells of the column as one.
+    await expect(slideOf(status)).toMatch(/^translateX\(\d/);
+    await expect(slideOf(headerOfColumn(canvas, "Name"))).toMatch(/^translateX\(-\d/);
+    await expect(slideOf(document.querySelector('td[data-property="status"]'))).toBe(slideOf(status));
+    await expect(slideOf(headerOfColumn(canvas, "#"))).toBeUndefined();
+    // Nothing is kept while the header is held.
+    await expect(globalThis.localStorage.getItem(COLUMNS_KEY)).toBeNull();
+    // ANYWHERE on the page takes the drop, from the moment the pointer comes over it (a `dragenter` it answers):
+    // let go the instant it is over something new — the columns slide under it — the drag is still kept.
+    await expect(await held.enter(document.body)).toBe(false);
+    // Let go — anywhere: the columns stay as they stand, and the order is the column state's now.
+    await held.letGo();
+    await waitFor(() => expect(kept().order).toEqual(["id", "status", "name", "owner.team"]));
+    await expect(headerTitles(canvas)).toEqual(["#", "Status", "Name", "Team"]);
+    await expect(headerOfColumn(canvas, "Status")).not.toHaveAttribute("data-dragging");
+    // The drag over, the page answers for no drag any more: somebody else's (a file brought over it) is theirs.
+    await expect(await fireEvent.dragEnter(document.body, { dataTransfer: new DataTransfer() })).toBe(true);
+
+    // GIVEN UP (Escape: the drag ends with no drop), the columns go back where they stood and nothing changes.
+    const given = await holdHeader(headerOfColumn(canvas, "Team"));
+    await given.over(headerOfColumn(canvas, "Status"), "first");
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Team", "Status", "Name"]));
+    await given.giveUp();
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Status", "Name", "Team"]));
+    await expect(kept().order).toEqual(["id", "status", "name", "owner.team"]);
+    // The same of a drag to the RIGHT — where the header in hand is the element the page moved.
+    const right = await holdHeader(headerOfColumn(canvas, "#"));
+    await right.over(headerOfColumn(canvas, "Status"), 0.2);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Status", "#", "Name", "Team"]));
+    await right.giveUp();
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Status", "Name", "Team"]));
+    await expect(headerOfColumn(canvas, "#")).not.toHaveAttribute("data-dragging");
+    await expect(kept().order).toEqual(["id", "status", "name", "owner.team"]);
+
+    // Dragged back to where it was configured, nothing is left changed: no order is kept, nothing for Reset to undo.
+    await dragHeader(headerOfColumn(canvas, "Status"), headerOfColumn(canvas, "Team"), "second");
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Name", "Team", "Status"]));
+    await expect(globalThis.localStorage.getItem(COLUMNS_KEY)).toBeNull();
+
+    // ONE drag past several columns: each is passed as the pointer comes past its middle. (That a drag sorts
+    // nothing is a real pointer's to show — table-columns.feature: these events never click.)
+    const far = await holdHeader(headerOfColumn(canvas, "#"));
+    // BY WHERE THE POINTER IS ACROSS THE TABLE: it has drifted down among the rows — a cell of Name is under it,
+    // no header —, and the column is passed all the same.
+    const cellOfName = document.querySelector<HTMLElement>('td[data-property="name"]');
+    await expect(cellOfName).not.toBeNull();
+    await far.overAt(cellOfName ?? document.body, headerOfColumn(canvas, "Name").getBoundingClientRect().right - 2);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "#", "Team", "Status"]));
+    await far.over(headerOfColumn(canvas, "Team"), "second");
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "Team", "#", "Status"]));
+    // A column is passed EARLY — 15% of the way into its header, well before its middle: a tenth in, nothing
+    // moves; a fifth in, it has.
+    await far.over(headerOfColumn(canvas, "Status"), 0.1);
+    await expect(headerTitles(canvas)).toEqual(["Name", "Team", "#", "Status"]);
+    const swappedAt = await far.over(headerOfColumn(canvas, "Status"), 0.2);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "Team", "Status", "#"]));
+    // The pointer HOLDING STILL, the two do not swap back — whatever is under it now, as often as the browser asks.
+    for (const title of ["Status", "Team", "Status"]) await far.overAt(headerOfColumn(canvas, title), swappedAt);
+    await expect(headerTitles(canvas)).toEqual(["Name", "Team", "Status", "#"]);
+    // Brought back behind where they swapped, they do — and forth again.
+    await far.overAt(headerOfColumn(canvas, "Status"), swappedAt - 30);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "Team", "#", "Status"]));
+    await far.over(headerOfColumn(canvas, "Status"), 0.2);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Name", "Team", "Status", "#"]));
+    await far.letGo();
+    // One change, of the whole drag.
+    await waitFor(() => expect(kept().order).toEqual(["name", "owner.team", "status", "id"]));
+
+    // A press in the header's own control is the control's: the header is not dragged from it.
+    const name = headerOfColumn(canvas, "Name");
+    const trigger = name.querySelector<HTMLElement>(".ant-table-filter-trigger");
+    await expect(trigger).not.toBeNull();
+    const refused = await holdHeader(name, trigger ?? name);
+    await expect(refused.started).toBe(false);
+    await refused.over(headerOfColumn(canvas, "#"), "second");
+    await refused.letGo();
+    await expect(headerTitles(canvas)).toEqual(["Name", "Team", "Status", "#"]);
+
+    // The order is the column menu's: it lists the columns so, and Reset undoes the drags.
+    await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+    const body = within(document.body);
+    await waitFor(() =>
+      expect(
+        [...document.body.querySelectorAll<HTMLElement>('[data-testid="table-column-item"]')].map(
+          (line) => line.dataset["title"],
+        ),
+      ).toEqual(["Name", "Team", "Status", "#"]),
+    );
+    await userEvent.click(await body.findByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Name", "Team", "Status"]));
+    await expect(globalThis.localStorage.getItem(COLUMNS_KEY)).toBeNull();
+  },
+};
+
+/**
+ * A NARROW column past a WIDE one — the case the "not passed back at once" rule is for: the moment the two have
+ * changed places the pointer, which has not moved, is deep inside the wide column again, far enough to send the
+ * narrow one back. It does not go back — while the columns slide or after, however often the browser asks, and
+ * though the hand trembles — until the pointer has come back behind where they swapped. And with the `columnState`
+ * port BOUND the order held is nobody's but the drag's: the store is written once, when the header is let go.
+ */
+export const DragAHeaderPastAWideColumn: Story = {
+  loaders: [() => globalThis.localStorage.removeItem("wirework:columns:demo.rows")],
+  render: () => (
+    <WidgetStory
+      key="drag-past-a-wide-column"
+      definition={antdTable}
+      seed={{ demo: { rows, columnState: { order: [], hidden: [] } } }}
+      viewModel={{
+        inputs: { rows: "demo.rows", columnState: "demo.columnState" },
+        columns: [
+          { title: "#", property: "id", width: 60 },
+          { title: "Message", property: "message", width: 320 },
+          { title: "Team", property: "owner.team" },
+        ],
+        columnMenu: true,
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const store = canvas.getByTestId("story-store");
+    const sliding = () => document.getAnimations().filter((animation) => animation.id === COLUMN_SLIDE).length;
+    const message = () => headerOfColumn(canvas, "Message");
+    await expect(headerTitles(canvas)).toEqual(["#", "Message", "Team"]);
+
+    // "#" held a fifth of the way into Message: it has passed it.
+    const held = await holdHeader(headerOfColumn(canvas, "#"));
+    const swappedAt = await held.over(message(), 0.2);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Message", "#", "Team"]));
+
+    // The pointer HOLDS STILL — over Message, which now lies under it again: nothing goes back, sliding …
+    for (let asked = 0; asked < 3; asked += 1) await held.overAt(message(), swappedAt);
+    await expect(headerTitles(canvas)).toEqual(["Message", "#", "Team"]);
+    // … or come to rest.
+    await waitFor(() => expect(sliding()).toBe(0));
+    await held.overAt(message(), swappedAt);
+    // Nor when the hand trembles.
+    await held.overAt(message(), swappedAt - 6);
+    await held.overAt(message(), swappedAt + 3);
+    await expect(headerTitles(canvas)).toEqual(["Message", "#", "Team"]);
+
+    // Brought back behind where they swapped, the column goes back — and on again when the pointer does.
+    await held.overAt(message(), swappedAt - 7);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Message", "Team"]));
+    await held.overAt(message(), swappedAt);
+    await waitFor(() => expect(headerTitles(canvas)).toEqual(["Message", "#", "Team"]));
+
+    // Held, the order is the drag's own: the store says nothing of it …
+    await expect(store).toHaveTextContent('"order": []');
+    // … and let go, it is written there — the port is bound: local storage is left alone.
+    await held.letGo();
+    await waitFor(() => expect(store).toHaveTextContent('"order": [ "message", "id", "owner.team" ]'));
+    await expect(headerTitles(canvas)).toEqual(["Message", "#", "Team"]);
+    await expect(globalThis.localStorage.getItem("wirework:columns:demo.rows")).toBeNull();
+  },
+};
+
+/**
+ * A header is dragged AMONG ITS OWN: a pinned column stands at its edge whatever the order, so a drop across — a
+ * column that is not pinned onto a pinned one — is no place at all (pinning is the menu's). And a table WITHOUT the
+ * column menu keeps no order nobody could reset: its headers are not dragged.
+ */
+export const DragAHeaderAmongItsOwn: Story = {
+  loaders: [
+    () =>
+      globalThis.localStorage.setItem(
+        COLUMNS_KEY,
+        JSON.stringify({ order: [], hidden: [], pinned: { id: "left", name: "left" } }),
+      ),
+  ],
+  render: () => (
+    <>
+      <WidgetStory
+        key="drag-among-its-own"
+        definition={antdTable}
+        seed={{ demo: { rows } }}
+        viewModel={{
+          inputs: { rows: "demo.rows" },
+          columns: headerColumns,
+          columnMenu: true,
+          columnStateKey: COLUMNS_KEY,
+        }}
+      />
+      <div data-testid="no-menu">
+        <WidgetStory
+          key="drag-no-menu"
+          definition={antdTable}
+          seed={{ demo: { rows } }}
+          viewModel={{ inputs: { rows: "demo.rows" }, columns: headerColumns, columnMenu: false }}
+        />
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const [pinnedTable] = canvasElement.querySelectorAll<HTMLElement>('[data-testid="antd-table"]');
+    const table = within(pinnedTable ?? canvasElement);
+    await expect(headerTitles(table)).toEqual(["#", "Name", "Team", "Status"]);
+    await expect(headerOfColumn(table, "#")).toHaveAttribute("data-pinned", "left");
+    await expect(headerOfColumn(table, "Name")).toHaveAttribute("data-pinned", "left");
+    // Across the edge, either way: nothing moves — held there, or let go.
+    const across = await holdHeader(headerOfColumn(table, "Team"));
+    await expect(across.started).toBe(true);
+    await across.over(headerOfColumn(table, "#"), "first");
+    await expect(headerTitles(table)).toEqual(["#", "Name", "Team", "Status"]);
+    await across.letGo();
+    await dragHeader(headerOfColumn(table, "Name"), headerOfColumn(table, "Status"), "second");
+    await expect(headerTitles(table)).toEqual(["#", "Name", "Team", "Status"]);
+    // Among the ones pinned to one edge a pinned column moves — and stays pinned.
+    await dragHeader(headerOfColumn(table, "Name"), headerOfColumn(table, "#"), "first");
+    await waitFor(() => expect(headerTitles(table)).toEqual(["Name", "#", "Team", "Status"]));
+    await expect(headerOfColumn(table, "Name")).toHaveAttribute("data-pinned", "left");
+    // Among the ones not pinned it moves as anywhere.
+    await dragHeader(headerOfColumn(table, "Status"), headerOfColumn(table, "Team"), "first");
+    await waitFor(() => expect(headerTitles(table)).toEqual(["Name", "#", "Status", "Team"]));
+
+    // Without the column menu a header is not dragged at all.
+    const plain = within(canvasElement.querySelector<HTMLElement>('[data-testid="no-menu"]') ?? canvasElement);
+    await expect(headerOfColumn(plain, "Name")).not.toHaveAttribute("draggable");
+    globalThis.localStorage.removeItem(COLUMNS_KEY);
   },
 };
 
@@ -1271,5 +1610,203 @@ export const CustomRowActions: Story = {
     // The action says its own name — the one it was listed under — whatever it puts in the detail.
     await expect(store).toHaveTextContent('"name": "pin"');
     await expect(store).toHaveTextContent('"pinned": "2"');
+  },
+};
+
+const selectionViewModel = {
+  inputs: { rows: "demo.rows", selectedKeys: "demo.checked" },
+  columns: favoriteColumns,
+  rowSelection: "multiple",
+  on: {
+    "row-selected": [{ set: "demo.opened", from: "key" }],
+    "row-action": [{ set: "demo.acted" }],
+    "toolbar-action": [{ set: "demo.bulk" }],
+  },
+};
+const rowCheckbox = (canvas: ReturnType<typeof within>, key: string): HTMLElement =>
+  canvas.getByRole("checkbox", { name: `Select row ${key}` });
+
+/**
+ * ROW SELECTION (doc/ADR/0031-row-selection-and-bulk-actions.md): with
+ * `rowSelection: "multiple"` every row has a checkbox at its start and the
+ * header one for all the rows held. What is selected is the rows' keys at
+ * the `selectedKeys` port — the page's state; the bar says how many, with
+ * Clear. A checkbox never opens the row (`row-selected`).
+ */
+export const RowSelection: Story = {
+  render: () => (
+    <WidgetStory key="row-selection" definition={antdTable} seed={{ demo: { rows } }} viewModel={selectionViewModel} />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const store = canvas.getByTestId("story-store");
+    const all = canvas.getByRole("checkbox", { name: "Select all rows" });
+    // Nothing selected: nothing said in the bar.
+    await expect(canvas.getByTestId("table-selection")).toHaveAttribute("data-count", "0");
+    await expect(all).not.toBeChecked();
+
+    await userEvent.click(rowCheckbox(canvas, "2"));
+    await expect(rowCheckbox(canvas, "2")).toBeChecked();
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("1 selected");
+    // (antd keeps a hidden copy of a header for measuring: the one a person sees is found by its role.)
+    await expect(all.closest('[data-testid="table-select-all"]')).toHaveAttribute("data-held", "some");
+    await expect(canvasElement.querySelector(".ww-table")).toHaveAttribute("data-selected-rows", "1");
+    // The page's state — and the row was checked, not opened.
+    await waitFor(() => expect(store).toHaveTextContent(/"checked": \[\s*"2"\s*\]/));
+    await expect(store).not.toHaveTextContent('"opened"');
+
+    // The header's checkbox: every row held, then none of them.
+    await userEvent.click(all);
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("3 selected");
+    await expect(all).toBeChecked();
+    // In the order they were selected.
+    await waitFor(() => expect(store).toHaveTextContent(/"checked": \[\s*"2",\s*"1",\s*"3"\s*\]/));
+    await userEvent.click(all);
+    await expect(canvas.getByTestId("table-selection")).toHaveAttribute("data-count", "0");
+
+    // Shift: every row from the last one pressed to this one.
+    await userEvent.click(rowCheckbox(canvas, "1"));
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(rowCheckbox(canvas, "3"));
+    await userEvent.keyboard("{/Shift}");
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("3 selected");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveAttribute("data-count", "0");
+    await expect(rowCheckbox(canvas, "1")).not.toBeChecked();
+  },
+};
+
+/** Without the port bound the table keeps the selection itself — and the page still hears of every change. */
+export const RowSelectionUnbound: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-selection-unbound"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        ...selectionViewModel,
+        inputs: { rows: "demo.rows" },
+        on: { "row-selection-changed": [{ set: "demo.heard", from: "keys" }] },
+      }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(rowCheckbox(canvas, "3"));
+    await expect(rowCheckbox(canvas, "3")).toBeChecked();
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("1 selected");
+    await waitFor(() => expect(canvas.getByTestId("story-store")).toHaveTextContent(/"heard": \[\s*"3"\s*\]/));
+  },
+};
+
+/**
+ * The standard `button`s — actions a page DESCRIBES, no code of the host's:
+ * in a row an icon named by its label (`row-action` with `detail: { id }`),
+ * in the bar a tool (`toolbar-action` with `detail: { id }` and the rows
+ * selected). A bar button with `needsSelection: true` is a BULK action: it waits
+ * for a row to be selected, and its question counts them.
+ */
+export const ActionButtons: Story = {
+  render: () => (
+    <WidgetStory
+      key="action-buttons"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        ...selectionViewModel,
+        rowActions: [
+          { name: "button", params: { id: "approve", label: "Approve", icon: "check", pinned: true } },
+          { name: "button", params: { id: "remove", label: "Remove", icon: "delete", danger: true, confirm: "Sure?" } },
+        ],
+        toolbar: [
+          { name: "button", params: { id: "export", label: "Export all", icon: "download" } },
+          {
+            name: "button",
+            params: { id: "archive", label: "Archive", needsSelection: true, confirm: "Archive {count} rows?" },
+          },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const store = canvas.getByTestId("story-store");
+    const page = within(canvasElement.ownerDocument.body);
+    // A row's buttons, in the order the page lists them.
+    await expect(rowActions(canvasElement, "1").map((action) => action.dataset["name"])).toEqual(["button", "button"]);
+    const approve = within(rowAction(canvasElement, "1", "button")).getByRole("button", { name: "Approve" });
+    // Pinned: in view without a hover.
+    await expect(getComputedStyle(rowAction(canvasElement, "1", "button")).opacity).toBe("1");
+    await userEvent.click(approve);
+    await waitFor(() => expect(store).toHaveTextContent('"id": "approve"'));
+    await expect(store).toHaveTextContent('"key": "1"');
+    await expect(store).not.toHaveTextContent('"opened"');
+
+    // A question first: the press only asks, OK acts — and never opens the row.
+    const remove = canvasElement.querySelector<HTMLElement>('tr[data-row-key="2"] [data-id="remove"]');
+    if (remove === null) throw new Error("no remove button");
+    await userEvent.click(remove);
+    await expect(store).not.toHaveTextContent('"id": "remove"');
+    const ok = await page.findByRole("button", { name: "OK" });
+    // While its question is open the button says it is pinned — in view whatever the pointer does: the question
+    // points at it. Answered, it is under the pointer's rule again.
+    await expect(remove).toHaveAttribute("data-pinned", "true");
+    await userEvent.click(ok);
+    await waitFor(() => expect(remove).toHaveAttribute("data-pinned", "false"));
+    await waitFor(() => expect(store).toHaveTextContent('"id": "remove"'));
+    await expect(store).toHaveTextContent('"key": "2"');
+    await expect(store).not.toHaveTextContent('"opened"');
+
+    // The bar: a tool acts with nothing selected; a bulk action waits for a row.
+    const archive = canvas.getByRole("button", { name: "Archive" });
+    await expect(archive).toBeDisabled();
+    await expect(archive).toHaveAttribute("title", "Select rows first");
+    await userEvent.click(canvas.getByRole("button", { name: "Export all" }));
+    await waitFor(() => expect(store).toHaveTextContent('"id": "export"'));
+    await userEvent.click(rowCheckbox(canvas, "1"));
+    await userEvent.click(rowCheckbox(canvas, "3"));
+    await expect(archive).toBeEnabled();
+    await userEvent.click(archive);
+    // The question counts the rows selected.
+    await waitFor(() => expect(page.getByText("Archive 2 rows?")).toBeVisible());
+    await userEvent.click(await page.findByRole("button", { name: "OK" }));
+    await waitFor(() => expect(store).toHaveTextContent('"id": "archive"'));
+    await expect(store).toHaveTextContent(/"keys": \[\s*"1",\s*"3"\s*\]/);
+  },
+};
+
+/** A tool of the HOST's own that acts on the selection: it is handed the rows selected, `act` and `clearSelection`. */
+function AssignItem({ selection, act, clearSelection }: TableToolbarItemProps) {
+  return (
+    <Button
+      size="small"
+      disabled={selection.keys.length === 0}
+      onClick={() => {
+        act({ to: "me", names: selection.rows.map((row) => row["name"]) });
+        clearSelection();
+      }}
+    >
+      Assign {selection.keys.length} to me
+    </Button>
+  );
+}
+
+export const CustomBulkAction: Story = {
+  render: () => (
+    <WidgetStory
+      key="custom-bulk-action"
+      definition={createAntdTable({ toolbar: { assign: AssignItem } })}
+      seed={{ demo: { rows } }}
+      viewModel={{ ...selectionViewModel, toolbar: [{ name: "assign" }] }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const store = canvas.getByTestId("story-store");
+    await userEvent.click(rowCheckbox(canvas, "2"));
+    await userEvent.click(canvas.getByRole("button", { name: "Assign 1 to me" }));
+    await waitFor(() => expect(store).toHaveTextContent('"name": "assign"'));
+    await expect(store).toHaveTextContent('"to": "me"');
+    await expect(store).toHaveTextContent('"Smoke"');
+    // The tool cleared the selection itself.
+    await expect(canvas.getByTestId("table-selection")).toHaveAttribute("data-count", "0");
+    await expect(canvas.getByRole("button", { name: "Assign 0 to me" })).toBeDisabled();
   },
 };

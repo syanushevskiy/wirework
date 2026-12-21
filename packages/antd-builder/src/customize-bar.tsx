@@ -5,7 +5,8 @@
  * how many changes are unsaved, and offers Save and Discard. What is done with a view or the page file happens in a
  * dialog, what succeeded is confirmed in a toast, and nothing is thrown away without asking.
  *
- * The logic is @wirework/builder's hooks' (usePageToolbar, usePageViews, usePageExport, usePageImport); what is the
+ * The logic is @wirework/builder's hooks' (usePageToolbar, usePageViews, usePageExport, usePageImport,
+ * usePageInstructions); what is the
  * screen's — toasts, questions, the clipboard, the keyboard's place — is useCustomizeUi's. Every word is in
  * `customize-texts.ts`, which a host overrides through `texts`.
  */
@@ -17,6 +18,7 @@ import {
   ImportOutlined,
   LockOutlined,
   PlusOutlined,
+  RobotOutlined,
 } from "@ant-design/icons";
 import {
   Breadcrumb,
@@ -35,6 +37,7 @@ import type {
   AudienceOption,
   PageExportState,
   PageImportState,
+  PageInstructionsState,
   PageToolbarState,
   PageViewsState,
 } from "@wirework/builder";
@@ -48,7 +51,7 @@ import {
   type CustomizeTexts,
   type CustomizeTextsInput,
 } from "./customize-texts";
-import { ExportDialog, ImportDialog } from "./page-file-dialogs";
+import { ExportDialog, ImportDialog, InstructionsDialog } from "./page-file-dialogs";
 import { useCustomizeUi, type CustomizeUi } from "./use-customize-ui";
 import { ViewDialog } from "./view-dialog";
 import { ActionLabel, ViewSwitcher } from "./view-switcher";
@@ -60,6 +63,8 @@ export interface CustomizeBarProps {
   /** The page as a file — offered under "Admin" in the view's menu when given (in a menu of its own without views). */
   exporting?: PageExportState | undefined;
   importing?: PageImportState | undefined;
+  /** The instructions for an AI agent that is to change the page — offered beside the page's file when given. */
+  instructing?: PageInstructionsState | undefined;
   /** The words, over the defaults (English) — the labels one by one. */
   texts?: CustomizeTextsInput | undefined;
 }
@@ -198,7 +203,7 @@ function EditBanner({
   );
 }
 
-export function CustomizeBar({ toolbar, views, exporting, importing, texts }: CustomizeBarProps) {
+export function CustomizeBar({ toolbar, views, exporting, importing, instructing, texts }: CustomizeBarProps) {
   // The same words object while the host's are the same: what the hooks build from it keeps its identity.
   const words = useMemo(() => textsOf(texts), [texts]);
   const { labels } = words;
@@ -236,6 +241,23 @@ export function CustomizeBar({ toolbar, views, exporting, importing, texts }: Cu
               <ActionLabel testId="page-import-open" text={labels.importPage} reason={fileLock(importing.editLock)} />
             ),
             onClick: () => ui.endingEdit(importing.open),
+          },
+        ]),
+    ...(instructing === undefined
+      ? []
+      : [
+          {
+            key: "instructions",
+            icon: <RobotOutlined />,
+            disabled: !instructing.canExport,
+            label: (
+              <ActionLabel
+                testId="page-ai-open"
+                text={labels.exportInstructions}
+                reason={fileLock(instructing.editLock)}
+              />
+            ),
+            onClick: instructing.open,
           },
         ]),
   ];
@@ -333,6 +355,7 @@ export function CustomizeBar({ toolbar, views, exporting, importing, texts }: Cu
       )}
       {exporting === undefined ? null : <ExportDialog state={exporting} texts={words} ui={ui} />}
       {importing === undefined ? null : <ImportDialog state={importing} texts={words} ui={ui} />}
+      {instructing === undefined ? null : <InstructionsDialog state={instructing} texts={words} ui={ui} />}
     </section>
   );
 }

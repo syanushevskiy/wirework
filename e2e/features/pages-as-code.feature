@@ -98,7 +98,7 @@ Feature: Pages as code — the whole page as a file
     And the server has had time to answer
     Then the actions of the view have no "Admin" submenu
     When I sign in as "admin"
-    Then the "Admin" submenu of the actions offers "Export full page…, Import full page…"
+    Then the "Admin" submenu of the actions offers "Export full page…, Import full page…, Export AI instructions…"
     When I sign in as "qa"
     Then the actions of the view have no "Admin" submenu
 

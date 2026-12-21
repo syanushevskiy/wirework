@@ -42,6 +42,23 @@ export {
   updateUserLayoutAt,
 } from "./nesting";
 export type { ChainStep, HeldLayout, LocatedLayout } from "./nesting";
+export { describeCatalog } from "./catalog";
+export type {
+  Catalog,
+  CatalogAction,
+  CatalogEvent,
+  CatalogExtension,
+  CatalogField,
+  CatalogInput,
+  CatalogLayoutEngine,
+  CatalogPort,
+  CatalogPredicate,
+  CatalogWidget,
+} from "./catalog";
+export { aiInstructions } from "./ai-instructions";
+export type { AiInstructionsInput, ViewOnScreen } from "./ai-instructions";
+export { viewLayoutCells } from "./view-layouts";
+export type { ViewLayouts, ViewLayoutsInput } from "./view-layouts";
 export {
   exportPageFile,
   mergePageFiles,

@@ -15,6 +15,7 @@ import { actionsOf } from "@wirework/engine";
 import type { Store } from "@wirework/schema";
 import { sampleRuns } from "@wirework/view-data-models-examples";
 import type { ChoiceOption } from "@wirework/widget-contracts";
+import type { InstructionFile } from "./ai/files";
 import { createRunsServer, type RunsServer } from "./api/runs-server";
 import { createSessionApi, type SessionApi } from "./api/session-api";
 import { suiteOptionsFor } from "./api/suites-catalog";
@@ -47,20 +48,37 @@ export interface Services {
   navigator: Navigator;
   /** The suites on offer for the applications chosen. */
   suitesFor: (applications: readonly string[]) => ChoiceOption[];
+  /**
+   * What the application says of itself to an AI agent (doc/ADR/0032-ai-instructions.md), as files by name:
+   * `instructions.md` — the guide, the recipes and the catalog as one text — and `catalog.json`, the catalog as
+   * data. Made from the registries when asked.
+   */
+  describe: () => Readonly<Record<InstructionFile, string>>;
 }
+
+/** The names of those files — the ONE list of them (`ai/files.ts`), for a page's folder that hands them out. */
+export { INSTRUCTION_FILES, type InstructionFile } from "./ai/files";
 
 /** How many runs a fake server holds: its own count, unless a test asked for long lists (`window.wireworkListSize`). */
 const listSize = (own: number): number => {
-  const asked = window.wireworkListSize;
+  // No window: a script booted the host to ask what it registers (scripts/host.mjs) — there is no test to ask.
+  const asked = typeof window === "undefined" ? undefined : window.wireworkListSize;
   return typeof asked === "number" && Number.isInteger(asked) && asked > 0 ? asked : own;
 };
 
-export const createServices = (navigator: Navigator): Services => ({
+/** What only the HOST can give a service: its router, and what it has registered (known once the boot is over). */
+export interface HostServices {
+  navigator: Navigator;
+  describe: Services["describe"];
+}
+
+export const createServices = ({ navigator, describe }: HostServices): Services => ({
   runs: createRunsServer({ seed: sampleRuns, total: listSize(23), latencyMs: 600 }),
   archive: createRunsServer({ seed: sampleRuns, total: listSize(ARCHIVE_TOTAL), latencyMs: 300, details: true }),
   session: createSessionApi({ latencyMs: 300 }),
   navigator,
   suitesFor: suiteOptionsFor,
+  describe,
 });
 
 /** `defineAction` for this application: `uses` names services above, the handler is given exactly those. */

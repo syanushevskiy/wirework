@@ -38,6 +38,8 @@ export type {
   TableRowActionProps,
   TableRowActions,
 } from "./hooks/use-row-actions";
+export { useRowSelection } from "./hooks/use-row-selection";
+export type { RowSelectionView, SelectionEvents } from "./hooks/use-row-selection";
 export { useMenuColumns, useTableLoadingIndicator } from "./hooks/use-table";
 export type { TablePaths, TablePorts, TableSettings } from "./hooks/use-table";
 export type { TableCellProps, TableCellRenderer, TableCellRenderers } from "./hooks/use-table-cell";

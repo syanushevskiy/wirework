@@ -45,6 +45,18 @@ Feature: Infinite list — one table that scrolls its rows, with its filters in 
     And the "#" column header has no filter
     And the "Reference" column header has no filter
 
+  Scenario: The clear button of a values filter stands beside its arrow, not in its place
+    Given I open the "infinite-list" page
+    When I open the header filter of the "Status" column
+    # A list of several values stays open after a pick: the hand goes for the arrow to close it.
+    And I tick "Failed" in the header filter and leave its list open
+    Then the header filter shows its clear button beside its arrow
+    # The arrow under the pointer is the arrow still: it closes the list, and what is chosen stays chosen.
+    When I close the list of the header filter by its arrow
+    Then the header filter holds "Failed"
+    When I press the clear button of the header filter
+    Then the header filter holds ""
+
   Scenario: A values filter in a column header re-requests the rows that match
     Given I open the "infinite-list" page
     And I expand the "events" panel

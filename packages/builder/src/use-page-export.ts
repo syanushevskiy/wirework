@@ -48,9 +48,9 @@ export interface PageExportPanel {
   text: string;
 }
 
-/** Hand a text to the browser as a file to save: a blob behind a link, clicked. */
-export function downloadTextFile(fileName: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+/** Hand a text to the browser as a file to save: a blob behind a link, clicked. JSON unless another type is said. */
+export function downloadTextFile(fileName: string, text: string, type = "application/json"): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;

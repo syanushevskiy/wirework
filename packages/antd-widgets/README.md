@@ -37,8 +37,13 @@ import "@wirework/antd-widgets/styles.css";
   table's cell kinds over one record, so the same "copy" button serves
   both. Both tables offer each column's filter in its
   header — a Select of several values (searched by label, cleared with its
-  button, the chosen ones as tags that wrap; every pick filters at once,
-  Reset clears and Done closes), or a search icon for free text — and
+  button — which stands BESIDE the arrow, never in its place as antd draws
+  it: `styles.css` sets the two apart on every select of the widgets, so
+  the arrow is always the arrow; in the filter row, where a column's width
+  does not hold both, the clear button stands alone while something is
+  chosen —, the chosen ones as tags that wrap; every
+  pick filters at once, Reset clears and Done closes), or a search icon for
+  free text — and
   sorting on a header click, when the `headerFilters` setting says so (off
   for the table, on for the infinite table) — and, with `filterRow` on, each
   column's filter UNDER its title, always in view: a search field for free
@@ -53,7 +58,15 @@ import "@wirework/antd-widgets/styles.css";
   edge while the others scroll sideways, and stands first or last in the
   table and in the menu, which lists the pinned ones in sections of their
   own, PINNED LEFT and PINNED RIGHT, around COLUMNS),
-  Reset to bring the columns back as configured —; the state (`{ order,
+  Reset to bring the columns back as configured — and A COLUMN'S HEADER IS
+  DRAGGED to move it without opening the menu: THE COLUMNS SWAP WHILE THE
+  HEADER IS HELD — once the pointer is a little way (15%) into another
+  column, anywhere over the table, the two change places and slide there, the one from the
+  left to the right and the one from the right to the left; they do not
+  swap back until the pointer comes back —, letting go keeps the
+  order (the one the menu keeps: `columns-changed` once) and Escape puts
+  the columns back (among the pinned or among the others, never across;
+  not from the header's own field or icon) —; the state (`{ order,
 hidden, pinned? }`)
   lives at the `columnState` port when a page binds it, and otherwise in the
   browser's local storage under `columnStateKey` (or `wirework:columns:<rows
@@ -87,7 +100,23 @@ path>`), so it survives a reload. The `toolbar` setting lists the TOOLS
   `data-pinned="true"` stays in view. `act` emits the table's `row-action`
   with `{ name, key, row, detail }`: the table stores nothing, your action
   does the work — and sends the server the row's KEY, never a field of the
-  row. Both
+  row. ROWS ARE SELECTED WITH CHECKBOXES
+  (doc/ADR/0031-row-selection-and-bulk-actions.md) when the `rowSelection`
+  setting is `multiple`: a checkbox at the start of every row — in the row
+  actions' column —, one in the header for the rows the table holds,
+  Shift+click for a range. What is selected is the rows' keys at the
+  `selectedKeys` port (the page's state; unbound, the table keeps them
+  itself), every change emits `row-selection-changed`, and the bar says how
+  many are selected, with Clear. A BULK ACTION is a toolbar item: it is
+  handed `selection` (`{ keys, rows }`), `act(detail?)` — which emits
+  `toolbar-action` with `{ name, detail, keys, rows }` — and
+  `clearSelection()`. And an action a page only DESCRIBES needs no
+  component at all: the standard `button`, in both lists — `toolbar:
+[{ "name": "button", "params": { "id", "label", "icon?", "danger?",
+"confirm?", "needsSelection?" } }]` (`needsSelection: true`: not to be pressed
+  while no row is selected) and `rowActions: [{ "name": "button",
+"params": { "id", "label", "icon?", "danger?", "confirm?", "pinned?" } }]`
+  — emitting `detail: { id }`. Both
   tables SELECT CELLS like a spreadsheet (`cellSelection`, on by default):
   a click selects a cell, a drag, a drag of the small square at its corner
   or a Shift+click a rectangle (`data-selected="1-2/2-5"` on the widget);

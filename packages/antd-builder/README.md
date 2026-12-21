@@ -20,8 +20,13 @@ import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builde
 
 - `CustomizeBar` (doc/ADR/0026-customization-ux.md) takes what
   `usePageToolbar` returns (`toolbar`) and, optionally, what `usePageViews`
-  (`views`), `usePageExport` (`exporting`) and `usePageImport`
-  (`importing`) return, and `texts` over `DEFAULT_CUSTOMIZE_TEXTS`. One bar
+  (`views`), `usePageExport` (`exporting`), `usePageImport`
+  (`importing`) and `usePageInstructions` (`instructing` — "Export AI
+  instructions…": the text an AI assistant is handed to change this page,
+  doc/ADR/0032-ai-instructions.md; give `usePageInstructions` the exported
+  `AI_HAND_BACK` as `handBack` — it names this bar's menu — and
+  `usePageViews`' `shown` as `shown`) return, and `texts`
+  over `DEFAULT_CUSTOMIZE_TEXTS`. One bar
   above the page: **View** — the list grouped into Shared, role and Personal
   views with their kinds as chips, and an **Actions** menu (Save as a new
   view, Rename, Share as a file, Import a view, Delete view, each locked one
@@ -85,6 +90,9 @@ of its own, `page-actions`), `page-export-panel`,
 `page-export-close`, `page-import-panel`, `page-import-json`,
 `page-import-summary`, `page-import-problem`, `page-import-warnings`,
 `page-import-choose`, `page-import-apply`, `page-import-close`,
+`page-ai-open` (with `page-ai-open-reason`), `page-ai-panel` (with
+`data-all`), `page-ai-text`, `page-ai-all`, `page-ai-copy`,
+`page-ai-download`, `page-ai-close`,
 `widget-builder`, `add-widget`,
 `add-widget-locked`, `add-widget-missing`, `widget-selected` (with
 `data-widget`), `widget-change`, `widget-inputs`, `widget-palette`, `widget-search`,

@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ai:instructions": "node scripts/ai-instructions.mjs",
+    "ai:check": "node scripts/ai-instructions.mjs --check && node scripts/host-check.mjs && node scripts/mcp-check.mjs"
   },
   "dependencies": {
     "@wirework/ag-grid": "workspace:*",
@@ -21,6 +24,7 @@
     "@wirework/engine-gridstack": "workspace:*",
     "@wirework/engine-react-grid-layout": "workspace:*",
     "@wirework/events": "workspace:*",
+    "@wirework/mcp": "workspace:*",
     "@wirework/react": "workspace:*",
     "@wirework/schema": "workspace:*",
     "@wirework/store": "workspace:*",
@@ -41,6 +45,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

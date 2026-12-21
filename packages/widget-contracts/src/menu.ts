@@ -34,6 +34,13 @@
  *   at the width it had. The width and whether it is collapsed are KEPT in
  *   the browser's local storage under `wirework:menu:<stateKey>` (the
  *   `label` by default), so a reload shows the menu as it was left.
+ * - A BUTTON AT ITS TOP (the `toggleButton` setting, on by default) does
+ *   what the double click does — collapses the menu, and opens a collapsed
+ *   one at the width it had — for whoever does not know the line can be
+ *   dragged. Open, it is always in view, at the top's right. Collapsed, the
+ *   rail shows its icons alone: the button comes into view while the pointer
+ *   is over the menu or the keyboard's focus on the button, so it is there
+ *   to be pressed again and never in the way.
  *
  * Implementations render a navigation named by `label` (`data-state`
  * `open` / `collapsed`, `data-width` the open width in pixels), every item
@@ -205,6 +212,12 @@ export const menuContract = defineContract({
       .min(1)
       .optional()
       .describe("The name the width and the collapsed state are kept under in local storage; the label by default"),
+    toggleButton: z
+      .boolean()
+      .default(true)
+      .describe(
+        "Offer a button at the top of the menu that collapses it to its icons and opens it again; while the menu is collapsed it shows only under the pointer or the keyboard's focus",
+      ),
   }),
   preview: {
     seed: { preview: { page: "runs" } },

@@ -2,8 +2,9 @@
  * Menu — the antd implementation of the `menu` contract: an antd Menu of
  * the contract's items in a navigation as wide as the user made it, with
  * the line at its edge that is dragged, double clicked or moved by the
- * keyboard. Collapsed, the antd Menu shows its items' icons alone, each
- * naming itself in a tip. Render-only: logic in useMenu.
+ * keyboard — and a button at its top that collapses it and opens it again.
+ * Collapsed, the antd Menu shows its items' icons alone, each naming itself
+ * in a tip. Render-only: logic in useMenu.
  *
  * A factory, like the tables: `createAntdMenu({ icons })` for a host's own
  * icons by name, laid over the standard ones (`STANDARD_MENU_ICONS`).
@@ -19,13 +20,15 @@ import {
   FileTextOutlined,
   HomeOutlined,
   LayoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   SettingOutlined,
   StarOutlined,
   TableOutlined,
   TeamOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
-import { Menu, type MenuProps } from "antd";
+import { Button, Menu, Tooltip, type MenuProps } from "antd";
 import type { ContractProps } from "@wirework/schema";
 import { implementContract } from "@wirework/react";
 import { menuContract, type MenuItem, type MenuLeaf, type MenuNode } from "@wirework/widget-contracts";
@@ -61,6 +64,9 @@ export interface AntdMenuOptions {
 
 type AntdItems = NonNullable<MenuProps["items"]>;
 type AntdItem = AntdItems[number];
+
+/** What the toggle button does next, as its name and its tip say it: "Collapse Menu", "Open Menu". */
+const toggleLabel = (collapsed: boolean, label: string): string => `${collapsed ? "Open" : "Collapse"} ${label}`;
 
 /** What the line shows under the pointer: which ways it can go. */
 function EdgeHint({ moves }: { moves: MenuMoves }) {
@@ -177,6 +183,8 @@ export function createAntdMenu({ icons: own }: AntdMenuOptions = {}) {
       },
     );
     const { state, limits } = view;
+    // What the button does next: its name and its tip.
+    const toggleName = toggleLabel(state.collapsed, viewModel.label);
     return (
       <nav
         className="ww-menu"
@@ -190,6 +198,26 @@ export function createAntdMenu({ icons: own }: AntdMenuOptions = {}) {
         data-dragging={view.dragging}
         style={{ width: view.width }}
       >
+        {/*
+          The button that collapses the menu and opens it again: what the edge's double click does, for whoever does
+          not know the line. Collapsed, it shows under the pointer or the keyboard's focus (styles.css).
+        */}
+        {viewModel.toggleButton ? (
+          <div className="ww-menu__head">
+            <Tooltip title={toggleName} placement="right">
+              <Button
+                type="text"
+                size="small"
+                className="ww-menu__toggle"
+                icon={state.collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                onClick={view.toggle}
+                aria-label={toggleName}
+                aria-expanded={!state.collapsed}
+                data-testid="menu-toggle"
+              />
+            </Tooltip>
+          </div>
+        ) : null}
         <div className="ww-menu__items">
           <Menu
             mode="inline"

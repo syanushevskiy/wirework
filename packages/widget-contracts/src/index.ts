@@ -54,8 +54,17 @@ export {
   rowActionSchema,
   ROW_ACTIONS,
   tableRowActionEvents,
+  ROW_SELECTION_MODES,
+  ACTION_ICONS,
+  rowButtonSchema,
+  toolbarButtonSchema,
+  selectedKeysSchema,
 } from "./table";
 export type {
+  RowSelectionMode,
+  ActionIcon,
+  RowButton,
+  ToolbarButton,
   ToolbarItem,
   TableFilter,
   RowAction,
@@ -69,6 +78,7 @@ export type {
   PeriodValues,
 } from "./table";
 export { MENU_ICONS, TABLE_CELLS, TABLE_ROW_ACTIONS, TABLE_TOOLBAR_ITEMS } from "./extension-points";
+export { tableRecipes } from "./recipes";
 export { tableCellSchema, appPathSchema, cellText, cellTone, cellHref } from "./table-cell";
 export type { TableCell, TableCellKind } from "./table-cell";
 export { filterBarContract, filterDefinitionSchema, filterValuesSchema } from "./filter-bar";

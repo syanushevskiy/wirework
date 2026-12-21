@@ -68,6 +68,8 @@ export interface MenuView {
   moves: MenuMoves;
   dragging: boolean;
   pick: (pick: MenuPick) => void;
+  /** Collapse the menu, or open a collapsed one at the width it had — the button's press and the edge's double click. */
+  toggle: () => void;
   /** The edge's own handlers: a drag, a double click, the keyboard. */
   edge: {
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -179,7 +181,7 @@ export function useMenu(
     setKept({ key, state: going.before });
   }, [key]);
 
-  const onDoubleClick = useCallback(() => keep(toggled(state)), [keep, state]);
+  const toggle = useCallback(() => keep(toggled(state)), [keep, state]);
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       const next =
@@ -218,10 +220,10 @@ export function useMenu(
       onPointerUp,
       onPointerCancel,
       onLostPointerCapture: onPointerUp,
-      onDoubleClick,
+      onDoubleClick: toggle,
       onKeyDown,
     }),
-    [onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick, onKeyDown],
+    [onPointerDown, onPointerMove, onPointerUp, onPointerCancel, toggle, onKeyDown],
   );
 
   return {
@@ -235,6 +237,7 @@ export function useMenu(
     moves: movesOf(state, limits),
     dragging,
     pick,
+    toggle,
     edge,
   };
 }

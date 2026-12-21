@@ -112,8 +112,27 @@
  *   is — a row that IS a favourite — stays in view. Using one EMITS
  *   `row-action` with its name, the row's key, the row and its own detail;
  *   the table stores nothing, the reaction calls the action that does it.
+ *   The standard `button` is an action that needs no code: `params: { id,
+ *   label, icon?, danger?, confirm?, pinned? }`, emitting `detail: { id }`.
+ * - ROWS ARE SELECTED WITH CHECKBOXES (the `rowSelection` setting,
+ *   `multiple`; doc/ADR/0031-row-selection-and-bulk-actions.md): a checkbox
+ *   at the start of every row — in the row actions' column, before them —
+ *   and one in its header for every row the table HOLDS (all, some, none);
+ *   Shift+click takes the rows between. What is selected is the rows' KEYS at
+ *   the `selectedKeys` port — the page's state, so a page clears it, keeps
+ *   it or reads it anywhere; unbound, the table keeps it itself. Every
+ *   change EMITS `row-selection-changed` with all the keys and the rows of them
+ *   it holds, written back by default. The bar says how many rows are
+ *   selected, with Clear. A key stays selected while its row is not held (a
+ *   windowed list moved on, a filter); the page clears what it acted on.
+ * - A BULK ACTION is a toolbar item that acts on the selection: the standard
+ *   `button` with `needsSelection: true` (it cannot be pressed while no row is
+ *   selected), or a host's item, which is handed the selection and `act`.
+ *   Either EMITS `toolbar-action` with the item's name, its detail and the
+ *   keys and rows selected; the reaction calls the action that does it.
  * - A click on a row EMITS `row-selected` with the row's key and the row
  *   itself, so a reaction stores either (`from: "key"`, `from: "row.name"`).
+ *   It is the row OPENED, not checked: a checkbox never emits it.
  * - A plain click on a LINK cell EMITS `link-clicked` with the address
  *   instead (never `row-selected`): the reaction calls the host's navigation
  *   (`{ call: "nav/follow" }`). A modifier or middle click is the browser's
@@ -261,7 +280,95 @@ export const tableFilterSchema = z
 export type TableFilter = z.infer<typeof tableFilterSchema>;
 
 /** The toolbar items every implementation has. */
-export const TOOLBAR_ITEMS = ["reset-filters", "refresh"] as const;
+export const TOOLBAR_ITEMS = ["reset-filters", "refresh", "button"] as const;
+
+/** How rows are SELECTED with a checkbox: not at all, or several at once. */
+export const ROW_SELECTION_MODES = ["none", "multiple"] as const;
+export type RowSelectionMode = (typeof ROW_SELECTION_MODES)[number];
+
+/** The rows selected with their checkboxes: their keys, in the order they were selected. */
+export const selectedKeysSchema = z.array(z.string());
+
+/** The icons a standard `button` — a row's or the bar's — may name; each implementation draws them its own way. */
+export const ACTION_ICONS = [
+  "check",
+  "close",
+  "delete",
+  "edit",
+  "reload",
+  "download",
+  "send",
+  "play",
+  "stop",
+  "copy",
+  "eye",
+  "flag",
+] as const;
+export type ActionIcon = (typeof ACTION_ICONS)[number];
+
+/** What both standard `button`s — a row action's and a toolbar item's — take as `params`. */
+const actionButton = {
+  id: z
+    .string()
+    .regex(KEBAB_NAME, "A button's id is kebab-case")
+    .describe('What the button is, in the event it emits: detail.id ("approve")'),
+  label: z.string().min(1).describe("Its words: the text in the bar, the name and the tip of a row's icon"),
+  icon: z.enum(ACTION_ICONS).optional().describe("Its icon, by name"),
+  danger: z.boolean().default(false).describe("Shown as a dangerous action"),
+  confirm: z.string().optional().describe("A question asked before the press counts; the event is emitted on OK"),
+};
+
+/**
+ * The standard ROW ACTION `button`: an action on a row that needs no code of
+ * its own — an icon the page describes. A press emits `row-action` with
+ * `name: "button"` and `detail: { id }`.
+ */
+export const rowButtonSchema = z
+  .object({
+    ...actionButton,
+    pinned: z.boolean().default(false).describe("In view on every row, not only under the pointer"),
+  })
+  .strict();
+export type RowButton = z.infer<typeof rowButtonSchema>;
+
+/**
+ * The standard TOOLBAR ITEM `button`: a tool of the bar that needs no code of
+ * its own. A press emits `toolbar-action` with `name: "button"`, `detail:
+ * { id }` and the rows selected. With `needsSelection` it is a BULK action:
+ * it cannot be pressed while no row is selected, and `{count}` in its
+ * `confirm` is how many are.
+ */
+export const toolbarButtonSchema = z
+  .object({
+    ...actionButton,
+    needsSelection: z
+      .boolean()
+      .default(false)
+      .describe("A bulk action: it acts on the rows selected, and cannot be pressed while none is"),
+  })
+  .strict();
+export type ToolbarButton = z.infer<typeof toolbarButtonSchema>;
+
+/** The name both lists know the standard button by. */
+const BUTTON = "button";
+
+/**
+ * A list's entries named `button` are held to the standard button's params
+ * WHERE THE PAGE IS CHECKED — at boot, at Import, in a builder — and not
+ * only where the button renders: a page that describes a button wrongly (no
+ * id, an icon nobody draws, a misspelt key) is refused with the reason,
+ * never shown with the button silently missing. The name `button` means
+ * these params, whoever draws it: a host that registers its own item under
+ * the name takes the same.
+ */
+const buttonsChecked =
+  (params: z.ZodTypeAny) =>
+  (entries: { name: string; params?: Record<string, unknown> | undefined }[], context: z.RefinementCtx): void =>
+    entries.forEach((entry, index) => {
+      const read = entry.name === BUTTON ? params.safeParse(entry.params ?? {}) : undefined;
+      if (read === undefined || read.success) return;
+      for (const issue of read.error.issues) context.addIssue({ ...issue, path: [index, "params", ...issue.path] });
+    });
 
 /**
  * One ROW ACTION (doc/ADR/0020-row-actions.md): the name an implementation —
@@ -276,7 +383,7 @@ export const rowActionSchema = z
 export type RowAction = z.infer<typeof rowActionSchema>;
 
 /** The row actions every implementation has. */
-export const ROW_ACTIONS = ["favorite"] as const;
+export const ROW_ACTIONS = ["favorite", "button"] as const;
 
 export const tableRowsSchema = z.array(z.record(z.string(), z.unknown()));
 export type TableRow = z.infer<typeof tableRowsSchema>[number];
@@ -320,6 +427,12 @@ export const tablePorts = {
     description:
       "Store path holding the columns [{ title, property }] (optional; falls back to the setting) — for a table the SERVER describes",
     value: z.array(tableColumnSchema),
+    required: false,
+  },
+  selectedKeys: {
+    description:
+      'Store path holding the keys of the rows selected with their checkboxes, ["1", "7"] (optional; with the rowSelection setting — unbound, the table keeps the selection itself and the page only hears of it. BIND IT on a page that acts on the selection: only what is at a store path can be cleared by a reaction or an action)',
+    value: selectedKeysSchema,
     required: false,
   },
 } satisfies WidgetIO["inputs"];
@@ -392,6 +505,17 @@ export const tableToolbarEvents = {
       "Fired when the toolbar's refresh item is used — call the action that asks for the rows again (table-view/load with into)",
     payload: z.object({}),
   },
+  "toolbar-action": {
+    description:
+      "Fired when a tool of the bar acts — the standard \"button\" (detail: { id }), or a host's item calling act; carries the item's name, its detail, and the rows selected with their checkboxes: their keys, and the rows of them the table holds (both empty without a selection). Call the action that does it",
+    payload: z.object({
+      name: z.string(),
+      detail: z.record(z.string(), z.unknown()),
+      keys: selectedKeysSchema,
+      rows: tableRowsSchema,
+    }),
+    primary: "keys",
+  },
 } satisfies WidgetEvents;
 
 /** What the CELL SELECTION's menu emits: what was copied, what was exported (shared by every table kind). */
@@ -446,6 +570,14 @@ export const tableEvents = {
     payload: z.object({ key: z.string(), row: z.record(z.string(), z.unknown()) }),
     primary: "key",
   },
+  "row-selection-changed": {
+    description:
+      "Fired when rows are selected or deselected with their checkboxes (the rowSelection setting); carries the keys of every row selected and the rows of them the table holds",
+    payload: z.object({ keys: selectedKeysSchema, rows: tableRowsSchema }),
+    // What is selected is state the table itself reads: written back by default when the port is bound.
+    primary: "keys",
+    writesBack: "selectedKeys",
+  },
   "link-clicked": {
     description: "Fired when the user clicks a link cell; carries the address — call nav/follow",
     payload: z.object({
@@ -482,7 +614,7 @@ export const tableSettings = {
     .boolean()
     .default(true)
     .describe(
-      "Offer the column menu above the table: show, hide and reorder the columns, and Reset to bring them back as configured",
+      "Offer the column menu above the table: show, hide, reorder and pin the columns, and Reset to bring them back as configured. With it a column is also moved by dragging its header; without it the order cannot change",
     ),
   title: z.string().default("").describe("The table's title, shown above it at the left; empty = none"),
   filters: z
@@ -493,9 +625,10 @@ export const tableSettings = {
     ),
   toolbar: z
     .array(toolbarItemSchema)
+    .superRefine(buttonsChecked(toolbarButtonSchema))
     .default([])
     .describe(
-      'Tools above the table, in order: [{ "name": "reset-filters" }, { "name": "refresh" }] — the standard two — or names the host registered',
+      `Tools above the table, in order: [{ "name": "reset-filters" }, { "name": "refresh" }, { "name": "button", "params": { "id": "archive", "label": "Archive", "icon": "delete", "needsSelection": true, "confirm": "Archive the rows selected ({count})?" } }] — the standard three — or names the host registered. A button emits toolbar-action with detail { id } and the rows selected; with needsSelection: true it is a bulk action, not to be pressed while no row is selected. Its icon is one of ${ACTION_ICONS.join(", ")}`,
     ),
   loadingIndicator: z
     .enum(["always", "first"])
@@ -527,9 +660,16 @@ export const tableSettings = {
     .describe("The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path"),
   rowActions: z
     .array(rowActionSchema)
+    .superRefine(buttonsChecked(rowButtonSchema))
     .default([])
     .describe(
-      'Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row\'s "favorite" property (params.property for another) — or names the host registered. Each use emits row-action',
+      'Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row\'s "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action',
+    ),
+  rowSelection: z
+    .enum(ROW_SELECTION_MODES)
+    .default("none")
+    .describe(
+      "Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear",
     ),
   wrapCells: z
     .boolean()

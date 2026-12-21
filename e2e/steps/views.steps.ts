@@ -156,9 +156,29 @@ Then("the shared view JSON contains {string}", async ({ page }, fragment: string
   await expect(page.getByTestId("view-json")).toHaveValue(literally(fragment));
 });
 
-/** A view is the page's layout alone: what a container holds is the page's configuration, not the view's. */
+/**
+ * What a container holds is the page's configuration, not the view's — until the view has a layout of its own inside
+ * it: then the file carries that too (doc/ADR/0006-page-views.md, "The file").
+ */
 Then("the shared view JSON does not contain {string}", async ({ page }, fragment: string) => {
   await expect(page.getByTestId("view-json")).not.toHaveValue(literally(fragment));
+});
+
+/** A shared view's file as text, kept through the scenario: a fresh opening of a page is a colleague's browser. */
+const keptViews = new WeakMap<Page, string>();
+
+/** Copied, as a person takes it away — and the dialog closed, as they would close it. */
+When("I keep the shared view", async ({ page }) => {
+  keptViews.set(page, await page.getByTestId("view-json").inputValue());
+  await page.getByTestId("view-apply").click();
+  await expect(page.getByTestId("page-view-panel")).toHaveCount(0);
+});
+
+/** The kept file pasted and imported under a name; a refusal leaves the dialog open (see "the view panel says"). */
+When("I import the kept view as {string}", async ({ page }, name: string) => {
+  await viewDialog(page, "import", "view-import");
+  await page.getByTestId("view-json").fill(keptViews.get(page) ?? "");
+  await nameAndApply(page, name);
 });
 
 /** Paste a view file (the step's doc string) and import it under the file's own name. */

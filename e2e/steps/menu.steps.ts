@@ -147,12 +147,45 @@ Then("the item {string} is not to be seen in the menu", async ({ page }, key: st
   await expect(menuItemLabel(page, key).filter({ visible: true })).toHaveCount(0);
 });
 
+const besideTheRail = (page: Page) => submenuPopup(page).getByTestId("menu-item");
+
+/** A submenu INSIDE a submenu, while the menu is collapsed: its title is a line of the list beside the rail. */
+const submenuTitleBeside = (page: Page, key: string) =>
+  submenuPopup(page)
+    .getByRole("menuitem")
+    .filter({ has: page.locator(`[data-testid="menu-submenu"][data-key="${key}"]`) });
+
+/** The submenus the pointer rests on beside a collapsed menu, from the rail's inwards — a scenario's own page. */
+const restedOn = new WeakMap<Page, string[]>();
+
+/**
+ * The pointer brought along the submenus it rests on — the rail's, then each one inside — until every list is
+ * open. The suite's pointer does not travel as a hand does: it is at one place and then at another, and now and
+ * then a list closes behind it or the next one does not open. Then it goes AWAY first (a pointer that has not left
+ * does not come back) and walks the whole way again.
+ */
+async function restOnSubmenus(page: Page): Promise<void> {
+  const [outer, ...inner] = restedOn.get(page) ?? [];
+  if (outer === undefined) throw new Error("The pointer rests on no submenu of the menu yet");
+  const soon = { timeout: 1_500 };
+  let again = false;
+  await expect(async () => {
+    if (again) await page.mouse.move(1_500, 700);
+    again = true;
+    await submenuTitle(page, outer).hover(soon);
+    await expect(besideTheRail(page).first()).toBeVisible(soon);
+    for (const key of inner) {
+      await submenuTitleBeside(page, key).hover(soon);
+      await expect(submenuTitleBeside(page, key)).toHaveAttribute("aria-expanded", "true", soon);
+    }
+  }).toPass({ timeout: 20_000 });
+}
+
 /** Collapsed, a submenu is an icon: under the pointer its items open BESIDE the rail, outside the menu's own box. */
 When("I rest the pointer on the submenu {string} of the menu", async ({ page }, key: string) => {
-  await submenuTitle(page, key).hover();
+  restedOn.set(page, [key]);
+  await restOnSubmenus(page);
 });
-
-const besideTheRail = (page: Page) => submenuPopup(page).getByTestId("menu-item");
 
 Then("beside the menu its submenu shows {string}", async ({ page }, labels: string) => {
   await expect(besideTheRail(page).filter({ visible: true })).toHaveText(labels.split(", "));
@@ -163,14 +196,9 @@ Then("beside the menu its submenu shows {string}", async ({ page }, labels: stri
   expect(first.x).toBeGreaterThanOrEqual(menu.x + menu.width);
 });
 
-/** A submenu INSIDE a submenu, while the menu is collapsed: its title is a line of the list beside the rail. */
-const submenuTitleBeside = (page: Page, key: string) =>
-  submenuPopup(page)
-    .getByRole("menuitem")
-    .filter({ has: page.locator(`[data-testid="menu-submenu"][data-key="${key}"]`) });
-
 When("I rest the pointer on the submenu {string} beside the menu", async ({ page }, key: string) => {
-  await submenuTitleBeside(page, key).hover();
+  restedOn.set(page, [...(restedOn.get(page) ?? []), key]);
+  await restOnSubmenus(page);
 });
 
 /** Its items open in a list of their own, beside the list its title is in. */
@@ -184,10 +212,13 @@ Then("beside that the submenu {string} shows {string}", async ({ page }, key: st
   expect(first.x).toBeGreaterThanOrEqual(outer.x + outer.width);
 });
 
+/** The item pressed in a list beside the rail — the pointer brought along the submenus again when the list is gone. */
 When("I pick {string} beside the menu", async ({ page }, key: string) => {
-  await besideTheRail(page)
-    .and(page.locator(`[data-key="${key}"]`))
-    .click();
+  const item = besideTheRail(page).and(page.locator(`[data-key="${key}"]`));
+  await expect(async () => {
+    if (!(await item.isVisible())) await restOnSubmenus(page);
+    await item.click({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
 });
 
 /* -------------------------------- the width -------------------------------- */
@@ -216,6 +247,33 @@ Then("the menu is as tall as the window and at its top", async ({ page }) => {
       return box === null ? "" : `${box.y}/${box.height}`;
     })
     .toBe(`0/${page.viewportSize()?.height ?? 0}`);
+});
+
+/* ----------------------------- the toggle button ----------------------------- */
+
+/** The button at the menu's top that collapses it and opens it again. */
+const toggleButton = (page: Page) => menuOf(page).getByTestId("menu-toggle");
+
+/** What the button does next is its name: "Collapse Pages", "Open Pages". */
+Then("the toggle button of the menu is named {string}", async ({ page }, name: string) => {
+  await expect(toggleButton(page)).toHaveAccessibleName(name);
+});
+
+When("I press the toggle button of the menu", async ({ page }) => {
+  await toggleButton(page).click();
+});
+
+/** Out of sight it is still in the page (hidden by opacity, so the keyboard reaches it): what shows is its style. */
+Then(/^the toggle button of the menu is (in sight|out of sight)$/, async ({ page }, look: string) => {
+  await expect(toggleButton(page)).toHaveCSS("opacity", look === "in sight" ? "1" : "0");
+});
+
+/** The keyboard goes to the button: Tab, until the focus is on it — it is among the page's first stops. */
+When("I reach the toggle button of the menu with the keyboard", async ({ page }) => {
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(toggleButton(page)).toBeFocused({ timeout: 250 });
+  }).toPass({ timeout: 10_000 });
 });
 
 /* --------------------------------- the edge --------------------------------- */

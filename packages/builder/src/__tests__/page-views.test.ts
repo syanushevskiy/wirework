@@ -88,6 +88,27 @@ describe("the view file", () => {
     });
   });
 
+  it("carries the layouts inside the view's containers as `cells`, and says nothing of them when there are none", () => {
+    const cells = { "box-1": { settings: { default: { content: compact } } } };
+    const file = pageViewFile("demo", "mine", compact, undefined, cells);
+    expect(file.cells).toEqual(cells);
+    expect(parsePageViewFile(exportPageView(file), engines)).toEqual({ file });
+    expect(pageViewFile("demo", "mine", compact, undefined, {})).not.toHaveProperty("cells");
+    expect(pageViewFile("demo", "mine", compact)).not.toHaveProperty("cells");
+  });
+
+  it("refuses `cells` that are not cell entries: wiring, a misspelt key, another shape", () => {
+    const withCells = (cells: unknown) => JSON.stringify({ ...pageViewFile("demo", "mine", compact), cells });
+    const refusal = { problem: { kind: "not-a-view", detail: expect.stringMatching(/^cells: /) as unknown } };
+    // A view never rewires a widget: `inputs`, `on` and `when` are the page's.
+    expect(
+      parsePageViewFile(withCells({ c1: { settings: { default: { inputs: { value: "app.user" } } } } }), engines),
+    ).toMatchObject(refusal);
+    expect(parsePageViewFile(withCells({ c1: { on: { changed: [] } } }), engines)).toMatchObject(refusal);
+    expect(parsePageViewFile(withCells([1, 2]), engines)).toMatchObject(refusal);
+    expect(parsePageViewFile(withCells("card-1"), engines)).toMatchObject(refusal);
+  });
+
   it("refuses a template the registered engine does not accept", () => {
     const unknown = exportPageView(pageViewFile("demo", "x", { engine: "nope" }));
     expect(parsePageViewFile(unknown, engines)).toMatchObject({ problem: { kind: "invalid-template" } });
@@ -100,6 +121,7 @@ describe("the view file", () => {
     migrations.register(defineMigration({ owner: "app", to: 2, cell: renameWidget("old-counter", "counter") }));
     const door = { migrations, registry: registryWith(counter) };
     const cell = (widget: string) => ({ id: "c1", widget, model: "widgets.counter", template: "default" });
+    const layout = (...cells: unknown[]) => ({ engine: "list", cells });
     const old = exportPageView(pageViewFile("demo", "mine", { engine: "list", cells: [cell("old-counter")] }));
 
     it("says the format it is in when it is shared", () => {
@@ -110,6 +132,15 @@ describe("the view file", () => {
     it("is brought forward on import when it is older", () => {
       expect(parsePageViewFile(old, engines, door)).toEqual({
         file: pageViewFile("demo", "mine", { engine: "list", cells: [cell("counter")] }, { app: 2 }),
+      });
+    });
+
+    it("brings the layouts inside its containers forward with it", () => {
+      const inside = (widget: string) => ({ box: { settings: { default: { content: layout(cell(widget)) } } } });
+      const boxed = layout({ id: "box", widget: "box", model: "widgets.box", template: "default" });
+      const file = exportPageView(pageViewFile("demo", "mine", boxed, undefined, inside("old-counter")));
+      expect(parsePageViewFile(file, engines, door)).toEqual({
+        file: pageViewFile("demo", "mine", boxed, { app: 2 }, inside("counter")),
       });
     });
 

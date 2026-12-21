@@ -1,0 +1,4039 @@
+{
+  "widgets": [
+    {
+      "type": "ag-grid-table",
+      "kind": "grid-table",
+      "description": "A data grid: an infinite list with filters and sorting in its headers, a column menu, and a filters menu a host adds its own filters to",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "rows",
+          "required": true,
+          "description": "Store path holding the rows (an array of objects)"
+        },
+        {
+          "name": "loading",
+          "required": false,
+          "description": "Store path that is true while rows are being fetched (optional; shows a spinner over them)"
+        },
+        {
+          "name": "columns",
+          "required": false,
+          "description": "Store path holding the columns [{ title, property }] (optional; falls back to the setting) — for a table the SERVER describes"
+        },
+        {
+          "name": "selectedKeys",
+          "required": false,
+          "description": "Store path holding the keys of the rows selected with their checkboxes, [\"1\", \"7\"] (optional; with the rowSelection setting — unbound, the table keeps the selection itself and the page only hears of it. BIND IT on a page that acts on the selection: only what is at a store path can be cleared by a reaction or an action)"
+        },
+        {
+          "name": "filterIn",
+          "required": false,
+          "description": "Store path holding the values chosen in the headers, { <property>: [values] } (optional)"
+        },
+        {
+          "name": "filterLike",
+          "required": false,
+          "description": "Store path holding the texts searched for in the headers, { <property>: text } (optional)"
+        },
+        {
+          "name": "filterBetween",
+          "required": false,
+          "description": "Store path holding the periods chosen in the headers of date columns, { <property>: [from, to] } (optional)"
+        },
+        {
+          "name": "orderBy",
+          "required": false,
+          "description": "Store path holding the sort order, { <property>: \"ASC\" | \"DESC\" } (optional)"
+        },
+        {
+          "name": "filters",
+          "required": false,
+          "description": "Store path holding the filters shown above the table, [{ id, label?, kind?, options? }] (optional; falls back to the setting)"
+        },
+        {
+          "name": "columnState",
+          "required": false,
+          "description": "Store path holding the column menu's state, { order: [properties], hidden: [properties] } (optional; unbound, the browser's local storage keeps it)"
+        },
+        {
+          "name": "total",
+          "required": false,
+          "description": "Store path holding how many rows the server has (optional; without it nothing more is asked for)"
+        },
+        {
+          "name": "hasMore",
+          "required": false,
+          "description": "Store path holding whether the list GOES ON past the total — the total is then the rows known so far, not all of them (optional; a server that does not count its rows — the loader writes it)"
+        },
+        {
+          "name": "offset",
+          "required": false,
+          "description": "Store path holding where in the whole list the rows held begin, 0-based (optional; a windowed list's slice — the loader writes it)"
+        },
+        {
+          "name": "position",
+          "required": false,
+          "description": "Store path holding the first row in view, 0-based in the whole list (optional; the list writes it as it scrolls and scrolls to it when something else changes it — a list-position widget)"
+        }
+      ],
+      "events": [
+        {
+          "name": "load",
+          "description": "Fired once when the table appears — call the action that loads its data",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "row-selected",
+          "description": "Fired when the user clicks a row; carries its key and the row",
+          "payload": [
+            "key",
+            "row"
+          ],
+          "primary": "key",
+          "required": false
+        },
+        {
+          "name": "row-selection-changed",
+          "description": "Fired when rows are selected or deselected with their checkboxes (the rowSelection setting); carries the keys of every row selected and the rows of them the table holds",
+          "payload": [
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "writesBack": "selectedKeys",
+          "required": false
+        },
+        {
+          "name": "link-clicked",
+          "description": "Fired when the user clicks a link cell; carries the address — call nav/follow",
+          "payload": [
+            "href",
+            "key",
+            "property",
+            "row"
+          ],
+          "primary": "href",
+          "required": false
+        },
+        {
+          "name": "filter-changed",
+          "description": "Fired when a header filter changes, with everything chosen: filterIn { <property>: [values] }, filterLike { <property>: text } and filterBetween { <property>: [from, to] } (empty ones left out)",
+          "payload": [
+            "filterIn",
+            "filterLike",
+            "filterBetween"
+          ],
+          "primary": "filterIn",
+          "required": false
+        },
+        {
+          "name": "sort-changed",
+          "description": "Fired when a header is clicked to sort, with the whole order: { <property>: \"ASC\" | \"DESC\" } ({} = none)",
+          "payload": [
+            "orderBy"
+          ],
+          "primary": "orderBy",
+          "required": false
+        },
+        {
+          "name": "columns-changed",
+          "description": "Fired when the user shows, hides or reorders columns in the column menu, or resets them; carries the whole state { order, hidden }",
+          "payload": [
+            "columnState"
+          ],
+          "primary": "columnState",
+          "writesBack": "columnState",
+          "required": false
+        },
+        {
+          "name": "refresh",
+          "description": "Fired when the toolbar's refresh item is used — call the action that asks for the rows again (table-view/load with into)",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "toolbar-action",
+          "description": "Fired when a tool of the bar acts — the standard \"button\" (detail: { id }), or a host's item calling act; carries the item's name, its detail, and the rows selected with their checkboxes: their keys, and the rows of them the table holds (both empty without a selection). Call the action that does it",
+          "payload": [
+            "name",
+            "detail",
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "required": false
+        },
+        {
+          "name": "cells-copied",
+          "description": "Fired when the selected cells are copied (the context menu's Copy or Copy with headers, or Ctrl/Cmd+C); carries the text put on the clipboard — a line per row, the cells tab-separated — and its size",
+          "payload": [
+            "text",
+            "rows",
+            "columns",
+            "headers"
+          ],
+          "primary": "text",
+          "required": false
+        },
+        {
+          "name": "rows-exported",
+          "description": "Fired when the context menu's Export as CSV saved the rows the table holds; carries the file's name and its size",
+          "payload": [
+            "file",
+            "rows",
+            "columns"
+          ],
+          "primary": "file",
+          "required": false
+        },
+        {
+          "name": "row-action",
+          "description": "Fired when a row action is used (the rowActions setting); carries the action's name, the row's key, the row and the action's own detail — the standard \"favorite\" says { active: <the state asked for> }. Call the action that does it",
+          "payload": [
+            "name",
+            "key",
+            "row",
+            "detail"
+          ],
+          "primary": "key",
+          "required": false
+        },
+        {
+          "name": "more",
+          "description": "Fired when the end of the list comes into view and the server has more rows; carries the offset of the next one — call table-view/load with more: true",
+          "payload": [
+            "offset"
+          ],
+          "primary": "offset",
+          "required": false
+        },
+        {
+          "name": "window",
+          "description": "Windowed list: fired AHEAD OF TIME, when the rows in view passed three quarters of the ones held — edge \"after\" (offset: where the next batch begins) or \"before\" (offset: the first row held) — and when they are not among the ones held — edge \"around\" (offset: the first row wanted). Store the whole payload ({ set: \"<into>.wanted\" }) and call table-view/load with window: true",
+          "payload": [
+            "offset",
+            "edge"
+          ],
+          "primary": "offset",
+          "required": false
+        },
+        {
+          "name": "position-changed",
+          "description": "Fired as the list scrolls, with the first row in view (0-based in the whole list) and how many rows are in view",
+          "payload": [
+            "position",
+            "visible"
+          ],
+          "primary": "position",
+          "writesBack": "position",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "columns",
+          "kind": "json",
+          "required": false,
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "defaultValue": []
+        },
+        {
+          "name": "rowKey",
+          "kind": "text",
+          "required": false,
+          "description": "Row property holding each row's stable identity",
+          "defaultValue": "id"
+        },
+        {
+          "name": "emptyText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown when there are no rows",
+          "defaultValue": "No rows"
+        },
+        {
+          "name": "headerFilters",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer each column's filter and sorting in its header (what the column's filter and sortable say)",
+          "defaultValue": true
+        },
+        {
+          "name": "filterRow",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show each column's filter IN the table, under its header: a search field for text, a list of values otherwise — always visible, so the table says what it shows",
+          "defaultValue": false
+        },
+        {
+          "name": "columnMenu",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer the column menu above the table: show, hide, reorder and pin the columns, and Reset to bring them back as configured. With it a column is also moved by dragging its header; without it the order cannot change",
+          "defaultValue": true
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "The table's title, shown above it at the left; empty = none",
+          "defaultValue": ""
+        },
+        {
+          "name": "filters",
+          "kind": "json",
+          "required": false,
+          "description": "Filters of the table's own, shown above it and always in view: [{ \"id\": \"reference\", \"label\": \"Reference\", \"kind\": \"text\" }] — kind \"values\" (with options: [{ value, label? }]), \"text\" or \"dates\". They filter by the same filterIn / filterLike / filterBetween the headers do",
+          "defaultValue": []
+        },
+        {
+          "name": "toolbar",
+          "kind": "json",
+          "required": false,
+          "description": "Tools above the table, in order: [{ \"name\": \"reset-filters\" }, { \"name\": \"refresh\" }, { \"name\": \"button\", \"params\": { \"id\": \"archive\", \"label\": \"Archive\", \"icon\": \"delete\", \"needsSelection\": true, \"confirm\": \"Archive the rows selected ({count})?\" } }] — the standard three — or names the host registered. A button emits toolbar-action with detail { id } and the rows selected; with needsSelection: true it is a bulk action, not to be pressed while no row is selected. Its icon is one of check, close, delete, edit, reload, download, send, play, stop, copy, eye, flag",
+          "defaultValue": []
+        },
+        {
+          "name": "loadingIndicator",
+          "kind": "select",
+          "required": false,
+          "description": "When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)",
+          "options": [
+            "always",
+            "first"
+          ],
+          "defaultValue": "always"
+        },
+        {
+          "name": "toolbarAlign",
+          "kind": "select",
+          "required": false,
+          "description": "Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title",
+          "options": [
+            "left",
+            "right"
+          ],
+          "defaultValue": "right"
+        },
+        {
+          "name": "columnStateKey",
+          "kind": "text",
+          "required": false,
+          "description": "The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "cellSelection",
+          "kind": "boolean",
+          "required": false,
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "defaultValue": true
+        },
+        {
+          "name": "exportName",
+          "kind": "text",
+          "required": false,
+          "description": "The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "rowActions",
+          "kind": "json",
+          "required": false,
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "defaultValue": []
+        },
+        {
+          "name": "rowSelection",
+          "kind": "select",
+          "required": false,
+          "description": "Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear",
+          "options": [
+            "none",
+            "multiple"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "wrapCells",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column",
+          "defaultValue": false
+        },
+        {
+          "name": "oneLineHeaders",
+          "kind": "boolean",
+          "required": false,
+          "description": "Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps",
+          "defaultValue": false
+        },
+        {
+          "name": "height",
+          "kind": "number",
+          "required": false,
+          "description": "Height of the scrolling list, in pixels: the most it takes (heightMode max), exactly this (fixed), or the least (fill)",
+          "defaultValue": 400
+        },
+        {
+          "name": "heightMode",
+          "kind": "select",
+          "required": false,
+          "description": "What the height means: max — the list is as tall as its rows, at most the height; fixed — exactly the height; fill — from where the list starts down to the bottom of the window, never more, never less than the height; fill-cell — the height its layout cell has, under the table's bar (a grid cell, a flex row that takes the page's spare room), never less than the height",
+          "options": [
+            "max",
+            "fixed",
+            "fill",
+            "fill-cell"
+          ],
+          "defaultValue": "max"
+        },
+        {
+          "name": "bottomGap",
+          "kind": "number",
+          "required": false,
+          "description": "With heightMode fill: the room left under the list, in pixels — the page's padding and whatever stands under the table",
+          "defaultValue": 16
+        },
+        {
+          "name": "windowed",
+          "kind": "boolean",
+          "required": false,
+          "description": "Hold only a SLICE of a long list: the scrollbar spans the total, and scrolling out of the rows held asks for the slice there (the `window` event) instead of appending — needs the total and offset ports",
+          "defaultValue": false
+        },
+        {
+          "name": "loadingText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown in place of every row in view that a windowed list does not hold yet (after a jump, a fast scroll) — until the row arrives, so also after a request that failed —, and in the line under the rows while loadingIndicator first awaits the first answer; empty = such places say nothing",
+          "defaultValue": "Loading…"
+        },
+        {
+          "name": "fetchAhead",
+          "kind": "number",
+          "required": false,
+          "description": "How many rows before the end of the rows held the next ones are asked for — with batches of 200, 100 asks at row 100. 0 = the list's own rule: when its end comes into view, and for a windowed list past three quarters of the rows held. Windowed: keep it well under the batch size (a batch no larger than this plus the rows rendered is not fetched ahead); the batch before is asked for the same way while scrolling up",
+          "defaultValue": 0
+        },
+        {
+          "name": "filtersMenu",
+          "kind": "json",
+          "required": false,
+          "description": "Filters behind the \"Filters\" button above the table, in order: [{ \"name\": \"values\", \"params\": { \"id\": \"runner\", \"label\": \"Runner\", \"options\": [{ \"value\": \"qa-1\" }] } }, { \"name\": \"text\", \"params\": { \"id\": \"reference\" } }, { \"name\": \"dates\", \"params\": { \"id\": \"started\" } }] — the standard three — or names the host registered. They filter by the same filterIn / filterLike / filterBetween the headers do",
+          "defaultValue": []
+        }
+      ],
+      "example": {
+        "inputs": {
+          "rows": "preview.rows",
+          "total": "preview.total"
+        },
+        "columns": [
+          {
+            "title": "#",
+            "property": "id",
+            "sortable": true
+          },
+          {
+            "title": "Name",
+            "property": "name",
+            "filter": {
+              "kind": "text"
+            }
+          },
+          {
+            "title": "Status",
+            "property": "status",
+            "cell": {
+              "kind": "tag",
+              "tones": {
+                "Success": "success",
+                "Failed": "danger"
+              }
+            },
+            "filter": {
+              "kind": "values",
+              "options": [
+                {
+                  "value": "Success"
+                },
+                {
+                  "value": "Failed"
+                }
+              ]
+            }
+          }
+        ],
+        "height": 160
+      }
+    },
+    {
+      "type": "ai-document",
+      "kind": "document",
+      "description": "A text to read — Markdown drawn with its headings, lists and code — with its sections listed, a Copy and a Download",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "text",
+          "required": true,
+          "description": "Store path holding the text, in Markdown"
+        }
+      ],
+      "events": [
+        {
+          "name": "downloaded",
+          "description": "Fired when the text was handed to the browser as a file; carries the file's name",
+          "payload": [
+            "fileName"
+          ],
+          "required": false
+        },
+        {
+          "name": "copied",
+          "description": "Fired when the text was copied; carries how many characters it has",
+          "payload": [
+            "characters"
+          ],
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "What the document is named",
+          "defaultValue": "Document"
+        },
+        {
+          "name": "fileName",
+          "kind": "text",
+          "required": false,
+          "description": "The name of the file Download saves — a text file, ending .md or .txt",
+          "defaultValue": "document.md"
+        },
+        {
+          "name": "contents",
+          "kind": "boolean",
+          "required": false,
+          "description": "List the text's sections above it, each a jump to it",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "text": "preview.text"
+        },
+        "label": "Document",
+        "contents": false
+      },
+      "scope": "the page \"ai\""
+    },
+    {
+      "type": "antd-alert",
+      "kind": "alert",
+      "description": "A message with a severity",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "title",
+          "required": false,
+          "description": "Store path whose value replaces the static title (an empty value shows the static title)"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "Title while no title input is bound, or it is empty",
+          "defaultValue": "Notice"
+        },
+        {
+          "name": "description",
+          "kind": "text",
+          "required": false,
+          "description": "Second line with details"
+        },
+        {
+          "name": "tone",
+          "kind": "select",
+          "required": false,
+          "description": "Severity",
+          "options": [
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "defaultValue": "info"
+        },
+        {
+          "name": "showIcon",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the severity icon",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "title": "Saved",
+        "description": "All changes are stored.",
+        "tone": "success"
+      }
+    },
+    {
+      "type": "antd-button",
+      "kind": "button",
+      "description": "A button that emits `clicked` — wire the click to a reaction or an action",
+      "contains": [],
+      "inputs": [],
+      "events": [
+        {
+          "name": "clicked",
+          "description": "Fired on every click, with the button's caption",
+          "payload": [
+            "label"
+          ],
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Button caption",
+          "defaultValue": "Click me"
+        },
+        {
+          "name": "variant",
+          "kind": "select",
+          "required": false,
+          "description": "How much the button stands out",
+          "options": [
+            "primary",
+            "secondary",
+            "dashed",
+            "danger"
+          ],
+          "defaultValue": "primary"
+        },
+        {
+          "name": "confirm",
+          "kind": "text",
+          "required": false,
+          "description": "A question asked before the click counts; the click is emitted on OK"
+        }
+      ],
+      "example": {
+        "label": "Click me"
+      }
+    },
+    {
+      "type": "antd-card",
+      "kind": "card",
+      "description": "A card with a title around a layout of other widgets",
+      "contains": [
+        "content"
+      ],
+      "inputs": [],
+      "events": [],
+      "settings": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "The card's title"
+        },
+        {
+          "name": "size",
+          "kind": "select",
+          "required": false,
+          "description": "How much room the card takes around its content",
+          "options": [
+            "default",
+            "small"
+          ],
+          "defaultValue": "default"
+        },
+        {
+          "name": "content",
+          "kind": "json",
+          "required": false
+        }
+      ],
+      "example": {
+        "title": "Card",
+        "content": {
+          "engine": "react-grid-layout",
+          "cells": []
+        }
+      }
+    },
+    {
+      "type": "antd-checkbox",
+      "kind": "checkbox",
+      "description": "A yes/no choice; emits every change",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "checked",
+          "required": true,
+          "description": "Store path holding whether it is checked"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user checks or unchecks it",
+          "payload": [
+            "checked"
+          ],
+          "primary": "checked",
+          "writesBack": "checked",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Checkbox"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "checked": "preview.checked"
+        },
+        "label": "Remember me"
+      }
+    },
+    {
+      "type": "antd-collapse",
+      "kind": "collapse",
+      "description": "Panels that fold, a layout of widgets per panel",
+      "contains": [
+        "panels"
+      ],
+      "inputs": [],
+      "events": [],
+      "settings": [
+        {
+          "name": "panels",
+          "kind": "items",
+          "required": false,
+          "description": "The panels, each with its layout; `open` ones start unfolded",
+          "defaultValue": [
+            {
+              "key": "first",
+              "label": "First",
+              "open": true
+            }
+          ],
+          "itemFields": [
+            "content",
+            "open"
+          ]
+        }
+      ],
+      "example": {
+        "panels": [
+          {
+            "key": "details",
+            "label": "Details",
+            "open": true,
+            "content": {
+              "engine": "react-grid-layout",
+              "cells": []
+            }
+          },
+          {
+            "key": "more",
+            "label": "More",
+            "content": {
+              "engine": "react-grid-layout",
+              "cells": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "antd-counter",
+      "description": "Shows a number and emits the next value on click",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Number to display and increment"
+        }
+      ],
+      "events": [
+        {
+          "name": "incremented",
+          "description": "The next value; written back to the value port by default",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "step",
+          "kind": "number",
+          "required": false,
+          "defaultValue": 1
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "defaultValue": "Increment"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.count"
+        }
+      }
+    },
+    {
+      "type": "antd-crash",
+      "description": "Throws on render — proves the per-cell error boundary (testing only)",
+      "contains": [],
+      "inputs": [],
+      "events": [],
+      "settings": [
+        {
+          "name": "message",
+          "kind": "text",
+          "required": false,
+          "defaultValue": "intentional crash"
+        }
+      ]
+    },
+    {
+      "type": "antd-date",
+      "kind": "date",
+      "description": "A day or a moment, stored as text (\"YYYY-MM-DD\", or ISO with time); emits every pick",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the date as text (\"\" = nothing picked)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks or clears a date (\"\")",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Field label, also the accessible name",
+          "defaultValue": "Date"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Shown while nothing is picked"
+        },
+        {
+          "name": "withTime",
+          "kind": "boolean",
+          "required": false,
+          "description": "Pick a time of day too; stored as ISO date-time",
+          "defaultValue": false
+        },
+        {
+          "name": "picker",
+          "kind": "select",
+          "required": false,
+          "description": "What the calendar picks",
+          "options": [
+            "date",
+            "week",
+            "month",
+            "year"
+          ],
+          "defaultValue": "date"
+        },
+        {
+          "name": "format",
+          "kind": "text",
+          "required": false,
+          "description": "How the date is SHOWN (dayjs format); what is stored never changes"
+        },
+        {
+          "name": "allowClear",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user clear the date",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.day"
+        },
+        "label": "Report day"
+      }
+    },
+    {
+      "type": "antd-date-range",
+      "kind": "date-range",
+      "description": "Two dates, from and to, stored as a pair of texts ([\"\", \"\"] = nothing picked); emits every pick",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding [from, to] as text ([\"\", \"\"] = nothing picked)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks or clears the range, with both dates",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption of the pair, also the accessible name",
+          "defaultValue": "Between"
+        },
+        {
+          "name": "withTime",
+          "kind": "boolean",
+          "required": false,
+          "description": "Pick times of day too; stored as ISO date-times",
+          "defaultValue": false
+        },
+        {
+          "name": "format",
+          "kind": "text",
+          "required": false,
+          "description": "How the dates are SHOWN (dayjs format); what is stored never changes"
+        },
+        {
+          "name": "allowClear",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user clear the range",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.window"
+        },
+        "label": "Started between"
+      }
+    },
+    {
+      "type": "antd-descriptions",
+      "kind": "descriptions",
+      "description": "One record as labelled fields, in the table's cell kinds; a link cell emits link-clicked",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "record",
+          "required": true,
+          "description": "Store path holding the record (an object) whose properties the items show"
+        },
+        {
+          "name": "loading",
+          "required": false,
+          "description": "Store path holding whether the record is being loaded"
+        }
+      ],
+      "events": [
+        {
+          "name": "link-clicked",
+          "description": "Fired on a plain click on a link cell, with its address and the item's property",
+          "payload": [
+            "href",
+            "property",
+            "record"
+          ],
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "Heading above the fields"
+        },
+        {
+          "name": "items",
+          "kind": "json",
+          "required": false,
+          "description": "Fields { title, property, cell? } — the table's columns without filter and sorting; cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } }, { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } or { \"kind\": \"custom\", \"name\": \"copy\" }",
+          "defaultValue": [
+            {
+              "title": "Name",
+              "property": "name"
+            },
+            {
+              "title": "Status",
+              "property": "state",
+              "cell": {
+                "kind": "tag",
+                "tones": {
+                  "Success": "success",
+                  "Failed": "danger"
+                }
+              }
+            },
+            {
+              "title": "Reference",
+              "property": "reference"
+            }
+          ]
+        },
+        {
+          "name": "columns",
+          "kind": "number",
+          "required": false,
+          "description": "Fields side by side",
+          "defaultValue": 2
+        },
+        {
+          "name": "size",
+          "kind": "select",
+          "required": false,
+          "description": "How much room each field takes",
+          "options": [
+            "default",
+            "middle",
+            "small"
+          ],
+          "defaultValue": "small"
+        },
+        {
+          "name": "bordered",
+          "kind": "boolean",
+          "required": false,
+          "description": "Lines between the fields",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "record": "preview.run"
+        },
+        "title": "Run",
+        "columns": 1
+      }
+    },
+    {
+      "type": "antd-dialog",
+      "kind": "dialog",
+      "description": "A layout of widgets shown over the page as a modal or a drawer while its `open` path is true",
+      "contains": [
+        "content"
+      ],
+      "inputs": [
+        {
+          "name": "open",
+          "required": true,
+          "description": "Store path holding whether the dialog is open (a button sets it true)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user closes the dialog (the close icon, the mask, Escape)",
+          "payload": [
+            "open"
+          ],
+          "primary": "open",
+          "writesBack": "open",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "The dialog's title, also its accessible name"
+        },
+        {
+          "name": "as",
+          "kind": "select",
+          "required": false,
+          "description": "A modal in the middle, or a drawer from an edge",
+          "options": [
+            "modal",
+            "drawer"
+          ],
+          "defaultValue": "modal"
+        },
+        {
+          "name": "placement",
+          "kind": "select",
+          "required": false,
+          "description": "Which edge a drawer comes from",
+          "options": [
+            "right",
+            "left",
+            "top",
+            "bottom"
+          ],
+          "defaultValue": "right"
+        },
+        {
+          "name": "width",
+          "kind": "number",
+          "required": false,
+          "description": "Width in pixels (a modal, or a drawer from the side)"
+        },
+        {
+          "name": "inline",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show in place instead of over the page (previews, layout work)",
+          "defaultValue": false
+        },
+        {
+          "name": "content",
+          "kind": "json",
+          "required": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "open": "preview.open"
+        },
+        "title": "Dialog",
+        "inline": true,
+        "content": {
+          "engine": "react-grid-layout",
+          "cells": []
+        }
+      }
+    },
+    {
+      "type": "antd-divider",
+      "kind": "divider",
+      "description": "A line between parts of a page, with a title on it or not",
+      "contains": [],
+      "inputs": [],
+      "events": [],
+      "settings": [
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "description": "Title on the line (none: a plain line)"
+        },
+        {
+          "name": "orientation",
+          "kind": "select",
+          "required": false,
+          "description": "Where the title sits on the line",
+          "options": [
+            "left",
+            "center",
+            "right"
+          ],
+          "defaultValue": "center"
+        },
+        {
+          "name": "dashed",
+          "kind": "boolean",
+          "required": false,
+          "description": "A dashed line",
+          "defaultValue": false
+        }
+      ],
+      "example": {
+        "text": "Section"
+      }
+    },
+    {
+      "type": "antd-echo",
+      "description": "Shows whatever lives at a store path, as JSON (∅ when nothing does)",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Value to display"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.value"
+        },
+        "label": "Value"
+      }
+    },
+    {
+      "type": "antd-filter-bar",
+      "kind": "filter-bar",
+      "description": "Filters described by the store (what a server offers); emits everything chosen",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "filters",
+          "required": true,
+          "description": "Store path holding the filters [{ id, label?, options: [{ value, label? }] }]"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding what is chosen, { <filter id>: [values] }"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired on every change, with everything chosen: { <filter id>: [values] } (empty filters left out)",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Shown in a filter while nothing is chosen",
+          "defaultValue": "any"
+        },
+        {
+          "name": "emptyText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown while there are no filters",
+          "defaultValue": "No filters"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "filters": "preview.filters",
+          "value": "preview.chosen"
+        }
+      }
+    },
+    {
+      "type": "antd-infinite-table",
+      "kind": "infinite-table",
+      "description": "A scrolling list that asks for more rows at its end; filters and sorting in the column headers",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "rows",
+          "required": true,
+          "description": "Store path holding the rows (an array of objects)"
+        },
+        {
+          "name": "loading",
+          "required": false,
+          "description": "Store path that is true while rows are being fetched (optional; shows a spinner over them)"
+        },
+        {
+          "name": "columns",
+          "required": false,
+          "description": "Store path holding the columns [{ title, property }] (optional; falls back to the setting) — for a table the SERVER describes"
+        },
+        {
+          "name": "selectedKeys",
+          "required": false,
+          "description": "Store path holding the keys of the rows selected with their checkboxes, [\"1\", \"7\"] (optional; with the rowSelection setting — unbound, the table keeps the selection itself and the page only hears of it. BIND IT on a page that acts on the selection: only what is at a store path can be cleared by a reaction or an action)"
+        },
+        {
+          "name": "filterIn",
+          "required": false,
+          "description": "Store path holding the values chosen in the headers, { <property>: [values] } (optional)"
+        },
+        {
+          "name": "filterLike",
+          "required": false,
+          "description": "Store path holding the texts searched for in the headers, { <property>: text } (optional)"
+        },
+        {
+          "name": "filterBetween",
+          "required": false,
+          "description": "Store path holding the periods chosen in the headers of date columns, { <property>: [from, to] } (optional)"
+        },
+        {
+          "name": "orderBy",
+          "required": false,
+          "description": "Store path holding the sort order, { <property>: \"ASC\" | \"DESC\" } (optional)"
+        },
+        {
+          "name": "filters",
+          "required": false,
+          "description": "Store path holding the filters shown above the table, [{ id, label?, kind?, options? }] (optional; falls back to the setting)"
+        },
+        {
+          "name": "columnState",
+          "required": false,
+          "description": "Store path holding the column menu's state, { order: [properties], hidden: [properties] } (optional; unbound, the browser's local storage keeps it)"
+        },
+        {
+          "name": "total",
+          "required": false,
+          "description": "Store path holding how many rows the server has (optional; without it nothing more is asked for)"
+        },
+        {
+          "name": "hasMore",
+          "required": false,
+          "description": "Store path holding whether the list GOES ON past the total — the total is then the rows known so far, not all of them (optional; a server that does not count its rows — the loader writes it)"
+        },
+        {
+          "name": "offset",
+          "required": false,
+          "description": "Store path holding where in the whole list the rows held begin, 0-based (optional; a windowed list's slice — the loader writes it)"
+        },
+        {
+          "name": "position",
+          "required": false,
+          "description": "Store path holding the first row in view, 0-based in the whole list (optional; the list writes it as it scrolls and scrolls to it when something else changes it — a list-position widget)"
+        }
+      ],
+      "events": [
+        {
+          "name": "load",
+          "description": "Fired once when the table appears — call the action that loads its data",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "row-selected",
+          "description": "Fired when the user clicks a row; carries its key and the row",
+          "payload": [
+            "key",
+            "row"
+          ],
+          "primary": "key",
+          "required": false
+        },
+        {
+          "name": "row-selection-changed",
+          "description": "Fired when rows are selected or deselected with their checkboxes (the rowSelection setting); carries the keys of every row selected and the rows of them the table holds",
+          "payload": [
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "writesBack": "selectedKeys",
+          "required": false
+        },
+        {
+          "name": "link-clicked",
+          "description": "Fired when the user clicks a link cell; carries the address — call nav/follow",
+          "payload": [
+            "href",
+            "key",
+            "property",
+            "row"
+          ],
+          "primary": "href",
+          "required": false
+        },
+        {
+          "name": "filter-changed",
+          "description": "Fired when a header filter changes, with everything chosen: filterIn { <property>: [values] }, filterLike { <property>: text } and filterBetween { <property>: [from, to] } (empty ones left out)",
+          "payload": [
+            "filterIn",
+            "filterLike",
+            "filterBetween"
+          ],
+          "primary": "filterIn",
+          "required": false
+        },
+        {
+          "name": "sort-changed",
+          "description": "Fired when a header is clicked to sort, with the whole order: { <property>: \"ASC\" | \"DESC\" } ({} = none)",
+          "payload": [
+            "orderBy"
+          ],
+          "primary": "orderBy",
+          "required": false
+        },
+        {
+          "name": "columns-changed",
+          "description": "Fired when the user shows, hides or reorders columns in the column menu, or resets them; carries the whole state { order, hidden }",
+          "payload": [
+            "columnState"
+          ],
+          "primary": "columnState",
+          "writesBack": "columnState",
+          "required": false
+        },
+        {
+          "name": "refresh",
+          "description": "Fired when the toolbar's refresh item is used — call the action that asks for the rows again (table-view/load with into)",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "toolbar-action",
+          "description": "Fired when a tool of the bar acts — the standard \"button\" (detail: { id }), or a host's item calling act; carries the item's name, its detail, and the rows selected with their checkboxes: their keys, and the rows of them the table holds (both empty without a selection). Call the action that does it",
+          "payload": [
+            "name",
+            "detail",
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "required": false
+        },
+        {
+          "name": "cells-copied",
+          "description": "Fired when the selected cells are copied (the context menu's Copy or Copy with headers, or Ctrl/Cmd+C); carries the text put on the clipboard — a line per row, the cells tab-separated — and its size",
+          "payload": [
+            "text",
+            "rows",
+            "columns",
+            "headers"
+          ],
+          "primary": "text",
+          "required": false
+        },
+        {
+          "name": "rows-exported",
+          "description": "Fired when the context menu's Export as CSV saved the rows the table holds; carries the file's name and its size",
+          "payload": [
+            "file",
+            "rows",
+            "columns"
+          ],
+          "primary": "file",
+          "required": false
+        },
+        {
+          "name": "row-action",
+          "description": "Fired when a row action is used (the rowActions setting); carries the action's name, the row's key, the row and the action's own detail — the standard \"favorite\" says { active: <the state asked for> }. Call the action that does it",
+          "payload": [
+            "name",
+            "key",
+            "row",
+            "detail"
+          ],
+          "primary": "key",
+          "required": false
+        },
+        {
+          "name": "more",
+          "description": "Fired when the end of the list comes into view and the server has more rows; carries the offset of the next one — call table-view/load with more: true",
+          "payload": [
+            "offset"
+          ],
+          "primary": "offset",
+          "required": false
+        },
+        {
+          "name": "window",
+          "description": "Windowed list: fired AHEAD OF TIME, when the rows in view passed three quarters of the ones held — edge \"after\" (offset: where the next batch begins) or \"before\" (offset: the first row held) — and when they are not among the ones held — edge \"around\" (offset: the first row wanted). Store the whole payload ({ set: \"<into>.wanted\" }) and call table-view/load with window: true",
+          "payload": [
+            "offset",
+            "edge"
+          ],
+          "primary": "offset",
+          "required": false
+        },
+        {
+          "name": "position-changed",
+          "description": "Fired as the list scrolls, with the first row in view (0-based in the whole list) and how many rows are in view",
+          "payload": [
+            "position",
+            "visible"
+          ],
+          "primary": "position",
+          "writesBack": "position",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "columns",
+          "kind": "json",
+          "required": false,
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "defaultValue": []
+        },
+        {
+          "name": "rowKey",
+          "kind": "text",
+          "required": false,
+          "description": "Row property holding each row's stable identity",
+          "defaultValue": "id"
+        },
+        {
+          "name": "emptyText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown when there are no rows",
+          "defaultValue": "No rows"
+        },
+        {
+          "name": "headerFilters",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer each column's filter and sorting in its header (what the column's filter and sortable say)",
+          "defaultValue": true
+        },
+        {
+          "name": "filterRow",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show each column's filter IN the table, under its header: a search field for text, a list of values otherwise — always visible, so the table says what it shows",
+          "defaultValue": false
+        },
+        {
+          "name": "columnMenu",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer the column menu above the table: show, hide, reorder and pin the columns, and Reset to bring them back as configured. With it a column is also moved by dragging its header; without it the order cannot change",
+          "defaultValue": true
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "The table's title, shown above it at the left; empty = none",
+          "defaultValue": ""
+        },
+        {
+          "name": "filters",
+          "kind": "json",
+          "required": false,
+          "description": "Filters of the table's own, shown above it and always in view: [{ \"id\": \"reference\", \"label\": \"Reference\", \"kind\": \"text\" }] — kind \"values\" (with options: [{ value, label? }]), \"text\" or \"dates\". They filter by the same filterIn / filterLike / filterBetween the headers do",
+          "defaultValue": []
+        },
+        {
+          "name": "toolbar",
+          "kind": "json",
+          "required": false,
+          "description": "Tools above the table, in order: [{ \"name\": \"reset-filters\" }, { \"name\": \"refresh\" }, { \"name\": \"button\", \"params\": { \"id\": \"archive\", \"label\": \"Archive\", \"icon\": \"delete\", \"needsSelection\": true, \"confirm\": \"Archive the rows selected ({count})?\" } }] — the standard three — or names the host registered. A button emits toolbar-action with detail { id } and the rows selected; with needsSelection: true it is a bulk action, not to be pressed while no row is selected. Its icon is one of check, close, delete, edit, reload, download, send, play, stop, copy, eye, flag",
+          "defaultValue": []
+        },
+        {
+          "name": "loadingIndicator",
+          "kind": "select",
+          "required": false,
+          "description": "When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)",
+          "options": [
+            "always",
+            "first"
+          ],
+          "defaultValue": "always"
+        },
+        {
+          "name": "toolbarAlign",
+          "kind": "select",
+          "required": false,
+          "description": "Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title",
+          "options": [
+            "left",
+            "right"
+          ],
+          "defaultValue": "right"
+        },
+        {
+          "name": "columnStateKey",
+          "kind": "text",
+          "required": false,
+          "description": "The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "cellSelection",
+          "kind": "boolean",
+          "required": false,
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "defaultValue": true
+        },
+        {
+          "name": "exportName",
+          "kind": "text",
+          "required": false,
+          "description": "The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "rowActions",
+          "kind": "json",
+          "required": false,
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "defaultValue": []
+        },
+        {
+          "name": "rowSelection",
+          "kind": "select",
+          "required": false,
+          "description": "Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear",
+          "options": [
+            "none",
+            "multiple"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "wrapCells",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column",
+          "defaultValue": false
+        },
+        {
+          "name": "oneLineHeaders",
+          "kind": "boolean",
+          "required": false,
+          "description": "Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps",
+          "defaultValue": false
+        },
+        {
+          "name": "height",
+          "kind": "number",
+          "required": false,
+          "description": "Height of the scrolling list, in pixels: the most it takes (heightMode max), exactly this (fixed), or the least (fill)",
+          "defaultValue": 400
+        },
+        {
+          "name": "heightMode",
+          "kind": "select",
+          "required": false,
+          "description": "What the height means: max — the list is as tall as its rows, at most the height; fixed — exactly the height; fill — from where the list starts down to the bottom of the window, never more, never less than the height; fill-cell — the height its layout cell has, under the table's bar (a grid cell, a flex row that takes the page's spare room), never less than the height",
+          "options": [
+            "max",
+            "fixed",
+            "fill",
+            "fill-cell"
+          ],
+          "defaultValue": "max"
+        },
+        {
+          "name": "bottomGap",
+          "kind": "number",
+          "required": false,
+          "description": "With heightMode fill: the room left under the list, in pixels — the page's padding and whatever stands under the table",
+          "defaultValue": 16
+        },
+        {
+          "name": "windowed",
+          "kind": "boolean",
+          "required": false,
+          "description": "Hold only a SLICE of a long list: the scrollbar spans the total, and scrolling out of the rows held asks for the slice there (the `window` event) instead of appending — needs the total and offset ports",
+          "defaultValue": false
+        },
+        {
+          "name": "loadingText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown in place of every row in view that a windowed list does not hold yet (after a jump, a fast scroll) — until the row arrives, so also after a request that failed —, and in the line under the rows while loadingIndicator first awaits the first answer; empty = such places say nothing",
+          "defaultValue": "Loading…"
+        },
+        {
+          "name": "fetchAhead",
+          "kind": "number",
+          "required": false,
+          "description": "How many rows before the end of the rows held the next ones are asked for — with batches of 200, 100 asks at row 100. 0 = the list's own rule: when its end comes into view, and for a windowed list past three quarters of the rows held. Windowed: keep it well under the batch size (a batch no larger than this plus the rows rendered is not fetched ahead); the batch before is asked for the same way while scrolling up",
+          "defaultValue": 0
+        }
+      ],
+      "example": {
+        "inputs": {
+          "rows": "preview.rows",
+          "total": "preview.total"
+        },
+        "columns": [
+          {
+            "title": "#",
+            "property": "id",
+            "sortable": true
+          },
+          {
+            "title": "Name",
+            "property": "name",
+            "filter": {
+              "kind": "text"
+            }
+          },
+          {
+            "title": "Status",
+            "property": "status",
+            "cell": {
+              "kind": "tag",
+              "tones": {
+                "Success": "success",
+                "Failed": "danger"
+              }
+            },
+            "filter": {
+              "kind": "values",
+              "options": [
+                {
+                  "value": "Success"
+                },
+                {
+                  "value": "Failed"
+                }
+              ]
+            }
+          }
+        ],
+        "height": 160
+      }
+    },
+    {
+      "type": "antd-input",
+      "kind": "input",
+      "description": "A validated text field; emits every change with the text and its validity",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the current text"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired on every keystroke with the text and whether it is valid",
+          "payload": [
+            "value",
+            "valid",
+            "message"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Field label",
+          "defaultValue": "Text"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Placeholder text"
+        },
+        {
+          "name": "type",
+          "kind": "select",
+          "required": false,
+          "description": "HTML input type",
+          "options": [
+            "text",
+            "email",
+            "number",
+            "password"
+          ],
+          "defaultValue": "text"
+        },
+        {
+          "name": "validation",
+          "kind": "select",
+          "required": false,
+          "description": "Premade validation rule",
+          "options": [
+            "none",
+            "required",
+            "email",
+            "integer",
+            "url"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "pattern",
+          "kind": "text",
+          "required": false,
+          "description": "Custom rule: a regular expression the text must match"
+        },
+        {
+          "name": "patternMessage",
+          "kind": "text",
+          "required": false,
+          "description": "Message shown when the custom rule fails"
+        },
+        {
+          "name": "rows",
+          "kind": "number",
+          "required": false,
+          "description": "Lines of a multi-line field; a single line when absent"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.text"
+        },
+        "label": "Name",
+        "placeholder": "type here"
+      }
+    },
+    {
+      "type": "antd-label",
+      "kind": "label",
+      "description": "Static text, or the text at a store path, in a semantic tone",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "text",
+          "required": false,
+          "description": "Store path whose value replaces the static text"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "text",
+          "kind": "text",
+          "required": true,
+          "description": "Text to display (used when no text input is bound)"
+        },
+        {
+          "name": "tone",
+          "kind": "select",
+          "required": false,
+          "description": "Semantic colour role",
+          "options": [
+            "default",
+            "muted",
+            "accent",
+            "success",
+            "danger"
+          ],
+          "defaultValue": "default"
+        }
+      ],
+      "example": {
+        "text": "Sample text",
+        "tone": "accent"
+      }
+    },
+    {
+      "type": "antd-list-position",
+      "kind": "list-position",
+      "description": "Where a scrolling list stands — rows in view, of how many, as a percent — and a scale to jump along it",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "position",
+          "required": true,
+          "description": "Store path holding the first row in view, 0-based (what an infinite-table writes as it scrolls)"
+        },
+        {
+          "name": "total",
+          "required": true,
+          "description": "Store path holding how many rows the list has"
+        },
+        {
+          "name": "hasMore",
+          "required": false,
+          "description": "Store path holding whether the list GOES ON past the total — the total is then the rows known so far (optional; shown as \"of 800+\", no percent)"
+        },
+        {
+          "name": "visible",
+          "required": false,
+          "description": "Store path holding how many rows are in view (optional; one without it)"
+        },
+        {
+          "name": "pageSize",
+          "required": false,
+          "description": "Store path holding the rows a page, with mode pages (optional; wins over the pageSize setting while it holds a whole number from 1 — bound to the path the rows in view are written to, a page is what is in view)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user moves the scale; carries the first row to show",
+          "payload": [
+            "position"
+          ],
+          "primary": "position",
+          "writesBack": "position",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Names the scale for screen readers",
+          "defaultValue": "Position in the list"
+        },
+        {
+          "name": "showRange",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the rows in view and the total: \"401–425 of 2 000\"",
+          "defaultValue": true
+        },
+        {
+          "name": "showPercent",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show how far into the list the rows in view are, in percent",
+          "defaultValue": true
+        },
+        {
+          "name": "vertical",
+          "kind": "boolean",
+          "required": false,
+          "description": "Stand the scale upright, the start of the list at its top — for a place beside the list",
+          "defaultValue": false
+        },
+        {
+          "name": "mode",
+          "kind": "select",
+          "required": false,
+          "description": "How the position is shown and moved: scale — a slider over the whole list —, or pages — a pagination whose current page follows the list as it scrolls",
+          "options": [
+            "scale",
+            "pages"
+          ],
+          "defaultValue": "scale"
+        },
+        {
+          "name": "pageSize",
+          "kind": "number",
+          "required": false,
+          "description": "Rows a page, with mode pages (the list still scrolls: a page is only a way to say where it stands); the pageSize port, when bound, wins",
+          "defaultValue": 50
+        },
+        {
+          "name": "showQuickJumper",
+          "kind": "boolean",
+          "required": false,
+          "description": "With mode pages, offer a \"Go to\" field: a page number typed and entered is where the list goes, however far it is",
+          "defaultValue": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "position": "preview.position",
+          "visible": "preview.visible",
+          "total": "preview.total"
+        }
+      }
+    },
+    {
+      "type": "antd-menu",
+      "kind": "menu",
+      "description": "A side menu whose edge is dragged: as wide as the user made it, a rail of icons when collapsed",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "selected",
+          "required": false,
+          "description": "Store path holding the current item's key (optional; without it no item is current)"
+        },
+        {
+          "name": "items",
+          "required": false,
+          "description": "Store path holding the items (optional; wins over the items setting — a session describes the menu)"
+        }
+      ],
+      "events": [
+        {
+          "name": "selected",
+          "description": "Fired when the user picks an item, with its key and its address — call nav/go with the address",
+          "payload": [
+            "key",
+            "href"
+          ],
+          "primary": "key",
+          "writesBack": "selected",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "The accessible name of the navigation",
+          "defaultValue": "Menu"
+        },
+        {
+          "name": "items",
+          "kind": "items",
+          "required": false,
+          "description": "The items, in order",
+          "defaultValue": [
+            {
+              "key": "first",
+              "label": "First"
+            },
+            {
+              "key": "second",
+              "label": "Second"
+            }
+          ],
+          "itemFields": [
+            "icon",
+            "href",
+            "disabled",
+            "group",
+            "children"
+          ]
+        },
+        {
+          "name": "width",
+          "kind": "number",
+          "required": false,
+          "description": "How wide the menu is until the user drags its edge, in pixels",
+          "defaultValue": 240
+        },
+        {
+          "name": "minWidth",
+          "kind": "number",
+          "required": false,
+          "description": "The least width of an open menu, in pixels: dragged narrower, it collapses to its icons",
+          "defaultValue": 160
+        },
+        {
+          "name": "maxWidth",
+          "kind": "number",
+          "required": false,
+          "description": "The most the menu can be dragged to, in pixels",
+          "defaultValue": 400
+        },
+        {
+          "name": "stateKey",
+          "kind": "text",
+          "required": false,
+          "description": "The name the width and the collapsed state are kept under in local storage; the label by default"
+        },
+        {
+          "name": "toggleButton",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer a button at the top of the menu that collapses it to its icons and opens it again; while the menu is collapsed it shows only under the pointer or the keyboard's focus",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "selected": "preview.page"
+        },
+        "label": "Pages",
+        "items": [
+          {
+            "key": "runs",
+            "label": "Runs",
+            "icon": "table"
+          },
+          {
+            "key": "settings",
+            "label": "Settings",
+            "icon": "settings"
+          }
+        ],
+        "width": 200
+      }
+    },
+    {
+      "type": "antd-multi-select",
+      "kind": "multi-select",
+      "description": "Several choices from a dropdown; emits every change with all chosen values",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the chosen options' values"
+        },
+        {
+          "name": "options",
+          "required": false,
+          "description": "Store path holding the options [{ value, label? }] (optional; falls back to the setting)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user adds or removes a choice; carries every chosen value",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Field label, also the accessible name"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Shown while nothing is chosen",
+          "defaultValue": "Select…"
+        },
+        {
+          "name": "options",
+          "kind": "json",
+          "required": false,
+          "description": "Options while no options input is bound",
+          "defaultValue": [
+            {
+              "value": "one",
+              "label": "One"
+            },
+            {
+              "value": "two",
+              "label": "Two"
+            },
+            {
+              "value": "three",
+              "label": "Three"
+            }
+          ]
+        },
+        {
+          "name": "collapseTags",
+          "kind": "boolean",
+          "required": false,
+          "description": "Collapse chosen values that do not fit into +N",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.choices"
+        },
+        "label": "Choose several"
+      }
+    },
+    {
+      "type": "antd-number",
+      "kind": "number",
+      "description": "A number typed or stepped in a field; emits every change (empty = null, not 0)",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the number (null while the field is empty)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired on every change with the number, or null when the field was emptied",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Field label, also the accessible name",
+          "defaultValue": "Number"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Shown while the field is empty"
+        },
+        {
+          "name": "min",
+          "kind": "number",
+          "required": false,
+          "description": "The smallest number allowed"
+        },
+        {
+          "name": "max",
+          "kind": "number",
+          "required": false,
+          "description": "The largest number allowed"
+        },
+        {
+          "name": "step",
+          "kind": "number",
+          "required": false,
+          "description": "How far one step goes",
+          "defaultValue": 1
+        },
+        {
+          "name": "precision",
+          "kind": "number",
+          "required": false,
+          "description": "Decimal places; any when absent"
+        },
+        {
+          "name": "prefix",
+          "kind": "text",
+          "required": false,
+          "description": "Shown before the number (a currency sign)"
+        },
+        {
+          "name": "suffix",
+          "kind": "text",
+          "required": false,
+          "description": "Shown after the number (a unit)"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.seconds"
+        },
+        "label": "Refresh every",
+        "suffix": "s",
+        "min": 1
+      }
+    },
+    {
+      "type": "antd-pagination",
+      "kind": "pagination",
+      "description": "Page navigation over a total number of items; emits every page change",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "page",
+          "required": true,
+          "description": "Store path holding the current page (1-based)"
+        },
+        {
+          "name": "total",
+          "required": true,
+          "description": "Store path holding the total number of items"
+        },
+        {
+          "name": "pageSize",
+          "required": false,
+          "description": "Store path holding the page size (optional; falls back to the setting)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks a page or changes the page size",
+          "payload": [
+            "page",
+            "pageSize"
+          ],
+          "primary": "page",
+          "writesBack": "page",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "pageSize",
+          "kind": "number",
+          "required": false,
+          "description": "Items per page while no page-size input is bound",
+          "defaultValue": 10
+        },
+        {
+          "name": "showSizeChanger",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user change the page size",
+          "defaultValue": false
+        },
+        {
+          "name": "showTotal",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the item range and the total",
+          "defaultValue": true
+        },
+        {
+          "name": "showQuickJumper",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer a \"Go to\" field: a page number typed and entered is the page shown, however far it is",
+          "defaultValue": false
+        },
+        {
+          "name": "size",
+          "kind": "select",
+          "required": false,
+          "description": "Visual density",
+          "options": [
+            "default",
+            "small"
+          ],
+          "defaultValue": "default"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "page": "preview.page",
+          "total": "preview.total"
+        },
+        "size": "small",
+        "showTotal": false
+      }
+    },
+    {
+      "type": "antd-progress",
+      "kind": "progress",
+      "description": "A percentage as a bar",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "percent",
+          "required": true,
+          "description": "Store path holding the percentage (shown clamped to 0–100)"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name"
+        },
+        {
+          "name": "tone",
+          "kind": "select",
+          "required": false,
+          "description": "Semantic colour role",
+          "options": [
+            "default",
+            "success",
+            "danger"
+          ],
+          "defaultValue": "default"
+        },
+        {
+          "name": "showValue",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the percentage next to the bar",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "percent": "preview.percent"
+        },
+        "label": "Upload"
+      }
+    },
+    {
+      "type": "antd-radio-group",
+      "kind": "radio-group",
+      "description": "One choice from a few shown side by side; emits every pick",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the chosen option's value (\"\" = nothing chosen)"
+        },
+        {
+          "name": "options",
+          "required": false,
+          "description": "Store path holding the options [{ value, label? }] (optional; falls back to the setting)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks an option",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Choose"
+        },
+        {
+          "name": "options",
+          "kind": "json",
+          "required": false,
+          "description": "Options while no options input is bound",
+          "defaultValue": [
+            {
+              "value": "low",
+              "label": "Low"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "high",
+              "label": "High"
+            }
+          ]
+        },
+        {
+          "name": "buttons",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the options as a row of buttons instead of radios",
+          "defaultValue": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.priority"
+        },
+        "label": "Priority"
+      }
+    },
+    {
+      "type": "antd-rate",
+      "kind": "rate",
+      "description": "A score as stars; emits every pick",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the score (0 = none)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks a star, or clears the score (0)",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Rating"
+        },
+        {
+          "name": "count",
+          "kind": "number",
+          "required": false,
+          "description": "How many stars",
+          "defaultValue": 5
+        },
+        {
+          "name": "allowHalf",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user pick half a star",
+          "defaultValue": false
+        },
+        {
+          "name": "allowClear",
+          "kind": "boolean",
+          "required": false,
+          "description": "Picking the chosen star again clears the score",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.stars"
+        },
+        "label": "Quality"
+      }
+    },
+    {
+      "type": "antd-refresher",
+      "kind": "refresher",
+      "description": "Refresh on demand or every N seconds; emits `refresh` for a reaction to act on",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "schedule",
+          "required": true,
+          "description": "Store path holding the schedule { enabled, interval (seconds) }"
+        },
+        {
+          "name": "busy",
+          "required": false,
+          "description": "Store path that is true while a refresh is in flight (optional; the button spins, ticks are skipped)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user turns auto-refresh on/off or edits the interval; carries the whole schedule",
+          "payload": [
+            "enabled",
+            "interval"
+          ],
+          "writesBack": "schedule",
+          "required": false
+        },
+        {
+          "name": "refresh",
+          "description": "Fired on a Refresh click and on every tick while auto-refresh is on",
+          "payload": [
+            "trigger"
+          ],
+          "required": true
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption of the on/off checkbox",
+          "defaultValue": "Auto-refresh every"
+        },
+        {
+          "name": "buttonLabel",
+          "kind": "text",
+          "required": false,
+          "description": "Caption of the manual refresh button",
+          "defaultValue": "Refresh"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "schedule": "preview.schedule"
+        }
+      }
+    },
+    {
+      "type": "antd-result",
+      "kind": "result",
+      "description": "An outcome: a status picture, a title, a detail and one action to take next",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "title",
+          "required": false,
+          "description": "Store path whose value replaces the static title (an empty value shows the static title)"
+        },
+        {
+          "name": "detail",
+          "required": false,
+          "description": "Store path whose value replaces the static detail (an empty value shows the static detail)"
+        }
+      ],
+      "events": [
+        {
+          "name": "clicked",
+          "description": "Fired when the action is pressed, with its label",
+          "payload": [
+            "label"
+          ],
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "status",
+          "kind": "select",
+          "required": false,
+          "description": "What happened",
+          "options": [
+            "success",
+            "error",
+            "info",
+            "warning",
+            "not-found",
+            "forbidden",
+            "failed"
+          ],
+          "defaultValue": "info"
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "Title while no title input is bound, or it is empty",
+          "defaultValue": "Done"
+        },
+        {
+          "name": "detail",
+          "kind": "text",
+          "required": false,
+          "description": "A line of detail while no detail input is bound, or it is empty"
+        },
+        {
+          "name": "action",
+          "kind": "text",
+          "required": false,
+          "description": "Caption of the one action to take next; none when absent"
+        }
+      ],
+      "example": {
+        "status": "success",
+        "title": "Saved",
+        "detail": "Every change is stored.",
+        "action": "Back"
+      }
+    },
+    {
+      "type": "antd-select",
+      "kind": "select",
+      "description": "One choice from a dropdown; emits every pick",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the chosen option's value (\"\" = nothing chosen)"
+        },
+        {
+          "name": "options",
+          "required": false,
+          "description": "Store path holding the options [{ value, label? }] (optional; falls back to the setting)"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user picks an option, or clears the choice (\"\")",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Field label, also the accessible name"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "required": false,
+          "description": "Shown while nothing is chosen",
+          "defaultValue": "Select…"
+        },
+        {
+          "name": "options",
+          "kind": "json",
+          "required": false,
+          "description": "Options while no options input is bound",
+          "defaultValue": [
+            {
+              "value": "one",
+              "label": "One"
+            },
+            {
+              "value": "two",
+              "label": "Two"
+            },
+            {
+              "value": "three",
+              "label": "Three"
+            }
+          ]
+        },
+        {
+          "name": "allowClear",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user clear the choice",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.choice"
+        },
+        "label": "Choose one"
+      }
+    },
+    {
+      "type": "antd-slider",
+      "kind": "slider",
+      "description": "A number picked along a range; emits every move",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the number"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user moves the handle",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Slider"
+        },
+        {
+          "name": "min",
+          "kind": "number",
+          "required": false,
+          "description": "The range's lower end",
+          "defaultValue": 0
+        },
+        {
+          "name": "max",
+          "kind": "number",
+          "required": false,
+          "description": "The range's upper end",
+          "defaultValue": 100
+        },
+        {
+          "name": "step",
+          "kind": "number",
+          "required": false,
+          "description": "How far one move goes",
+          "defaultValue": 1
+        },
+        {
+          "name": "showValue",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show the number while moving",
+          "defaultValue": true
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.volume"
+        },
+        "label": "Volume"
+      }
+    },
+    {
+      "type": "antd-statistic",
+      "kind": "statistic",
+      "description": "One number that matters, large, with its title",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the number (or text) to show"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "What the number is",
+          "defaultValue": "Total"
+        },
+        {
+          "name": "prefix",
+          "kind": "text",
+          "required": false,
+          "description": "Shown before the number (a currency sign)"
+        },
+        {
+          "name": "suffix",
+          "kind": "text",
+          "required": false,
+          "description": "Shown after the number (a unit)"
+        },
+        {
+          "name": "precision",
+          "kind": "number",
+          "required": false,
+          "description": "Decimal places; the number's own when absent"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.total"
+        },
+        "title": "Active runs"
+      }
+    },
+    {
+      "type": "antd-steps",
+      "kind": "steps",
+      "description": "A pipeline of named steps with one current; a clicked step emits its key",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "current",
+          "required": true,
+          "description": "Store path holding the current step: its position from 0, or its key"
+        },
+        {
+          "name": "failed",
+          "required": false,
+          "description": "Store path holding whether the current step failed"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user clicks a step (with `clickable`), with its key",
+          "payload": [
+            "current"
+          ],
+          "primary": "current",
+          "writesBack": "current",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Steps"
+        },
+        {
+          "name": "items",
+          "kind": "items",
+          "required": false,
+          "description": "The steps, in order",
+          "defaultValue": [
+            {
+              "key": "first",
+              "label": "First"
+            },
+            {
+              "key": "second",
+              "label": "Second"
+            }
+          ],
+          "itemFields": [
+            "description"
+          ]
+        },
+        {
+          "name": "direction",
+          "kind": "select",
+          "required": false,
+          "description": "Side by side, or stacked",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "defaultValue": "horizontal"
+        },
+        {
+          "name": "small",
+          "kind": "boolean",
+          "required": false,
+          "description": "The compact size",
+          "defaultValue": true
+        },
+        {
+          "name": "clickable",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let the user pick a step by clicking it",
+          "defaultValue": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "current": "preview.stage"
+        },
+        "label": "Pipeline",
+        "items": [
+          {
+            "key": "queued",
+            "label": "Queued"
+          },
+          {
+            "key": "running",
+            "label": "Running"
+          },
+          {
+            "key": "finished",
+            "label": "Finished"
+          }
+        ]
+      }
+    },
+    {
+      "type": "antd-switch",
+      "kind": "switch",
+      "description": "An on/off toggle; emits every change",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "checked",
+          "required": true,
+          "description": "Store path holding whether it is on"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired when the user turns it on or off",
+          "payload": [
+            "checked"
+          ],
+          "primary": "checked",
+          "writesBack": "checked",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "Caption, also the accessible name",
+          "defaultValue": "Switch"
+        },
+        {
+          "name": "onText",
+          "kind": "text",
+          "required": false,
+          "description": "Text inside the switch while on"
+        },
+        {
+          "name": "offText",
+          "kind": "text",
+          "required": false,
+          "description": "Text inside the switch while off"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "checked": "preview.on"
+        },
+        "label": "Notifications"
+      }
+    },
+    {
+      "type": "antd-table",
+      "kind": "table",
+      "description": "Rows from the store in columns; emits the row a user clicks; filters and sorting in the headers on request",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "rows",
+          "required": true,
+          "description": "Store path holding the rows (an array of objects)"
+        },
+        {
+          "name": "loading",
+          "required": false,
+          "description": "Store path that is true while rows are being fetched (optional; shows a spinner over them)"
+        },
+        {
+          "name": "columns",
+          "required": false,
+          "description": "Store path holding the columns [{ title, property }] (optional; falls back to the setting) — for a table the SERVER describes"
+        },
+        {
+          "name": "selectedKeys",
+          "required": false,
+          "description": "Store path holding the keys of the rows selected with their checkboxes, [\"1\", \"7\"] (optional; with the rowSelection setting — unbound, the table keeps the selection itself and the page only hears of it. BIND IT on a page that acts on the selection: only what is at a store path can be cleared by a reaction or an action)"
+        },
+        {
+          "name": "filterIn",
+          "required": false,
+          "description": "Store path holding the values chosen in the headers, { <property>: [values] } (optional)"
+        },
+        {
+          "name": "filterLike",
+          "required": false,
+          "description": "Store path holding the texts searched for in the headers, { <property>: text } (optional)"
+        },
+        {
+          "name": "filterBetween",
+          "required": false,
+          "description": "Store path holding the periods chosen in the headers of date columns, { <property>: [from, to] } (optional)"
+        },
+        {
+          "name": "orderBy",
+          "required": false,
+          "description": "Store path holding the sort order, { <property>: \"ASC\" | \"DESC\" } (optional)"
+        },
+        {
+          "name": "filters",
+          "required": false,
+          "description": "Store path holding the filters shown above the table, [{ id, label?, kind?, options? }] (optional; falls back to the setting)"
+        },
+        {
+          "name": "columnState",
+          "required": false,
+          "description": "Store path holding the column menu's state, { order: [properties], hidden: [properties] } (optional; unbound, the browser's local storage keeps it)"
+        }
+      ],
+      "events": [
+        {
+          "name": "load",
+          "description": "Fired once when the table appears — call the action that loads its data",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "row-selected",
+          "description": "Fired when the user clicks a row; carries its key and the row",
+          "payload": [
+            "key",
+            "row"
+          ],
+          "primary": "key",
+          "required": false
+        },
+        {
+          "name": "row-selection-changed",
+          "description": "Fired when rows are selected or deselected with their checkboxes (the rowSelection setting); carries the keys of every row selected and the rows of them the table holds",
+          "payload": [
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "writesBack": "selectedKeys",
+          "required": false
+        },
+        {
+          "name": "link-clicked",
+          "description": "Fired when the user clicks a link cell; carries the address — call nav/follow",
+          "payload": [
+            "href",
+            "key",
+            "property",
+            "row"
+          ],
+          "primary": "href",
+          "required": false
+        },
+        {
+          "name": "filter-changed",
+          "description": "Fired when a header filter changes, with everything chosen: filterIn { <property>: [values] }, filterLike { <property>: text } and filterBetween { <property>: [from, to] } (empty ones left out)",
+          "payload": [
+            "filterIn",
+            "filterLike",
+            "filterBetween"
+          ],
+          "primary": "filterIn",
+          "required": false
+        },
+        {
+          "name": "sort-changed",
+          "description": "Fired when a header is clicked to sort, with the whole order: { <property>: \"ASC\" | \"DESC\" } ({} = none)",
+          "payload": [
+            "orderBy"
+          ],
+          "primary": "orderBy",
+          "required": false
+        },
+        {
+          "name": "columns-changed",
+          "description": "Fired when the user shows, hides or reorders columns in the column menu, or resets them; carries the whole state { order, hidden }",
+          "payload": [
+            "columnState"
+          ],
+          "primary": "columnState",
+          "writesBack": "columnState",
+          "required": false
+        },
+        {
+          "name": "refresh",
+          "description": "Fired when the toolbar's refresh item is used — call the action that asks for the rows again (table-view/load with into)",
+          "payload": [],
+          "required": false
+        },
+        {
+          "name": "toolbar-action",
+          "description": "Fired when a tool of the bar acts — the standard \"button\" (detail: { id }), or a host's item calling act; carries the item's name, its detail, and the rows selected with their checkboxes: their keys, and the rows of them the table holds (both empty without a selection). Call the action that does it",
+          "payload": [
+            "name",
+            "detail",
+            "keys",
+            "rows"
+          ],
+          "primary": "keys",
+          "required": false
+        },
+        {
+          "name": "cells-copied",
+          "description": "Fired when the selected cells are copied (the context menu's Copy or Copy with headers, or Ctrl/Cmd+C); carries the text put on the clipboard — a line per row, the cells tab-separated — and its size",
+          "payload": [
+            "text",
+            "rows",
+            "columns",
+            "headers"
+          ],
+          "primary": "text",
+          "required": false
+        },
+        {
+          "name": "rows-exported",
+          "description": "Fired when the context menu's Export as CSV saved the rows the table holds; carries the file's name and its size",
+          "payload": [
+            "file",
+            "rows",
+            "columns"
+          ],
+          "primary": "file",
+          "required": false
+        },
+        {
+          "name": "row-action",
+          "description": "Fired when a row action is used (the rowActions setting); carries the action's name, the row's key, the row and the action's own detail — the standard \"favorite\" says { active: <the state asked for> }. Call the action that does it",
+          "payload": [
+            "name",
+            "key",
+            "row",
+            "detail"
+          ],
+          "primary": "key",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "columns",
+          "kind": "json",
+          "required": false,
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "defaultValue": []
+        },
+        {
+          "name": "rowKey",
+          "kind": "text",
+          "required": false,
+          "description": "Row property holding each row's stable identity",
+          "defaultValue": "id"
+        },
+        {
+          "name": "emptyText",
+          "kind": "text",
+          "required": false,
+          "description": "Shown when there are no rows",
+          "defaultValue": "No rows"
+        },
+        {
+          "name": "headerFilters",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer each column's filter and sorting in its header (what the column's filter and sortable say)",
+          "defaultValue": false
+        },
+        {
+          "name": "filterRow",
+          "kind": "boolean",
+          "required": false,
+          "description": "Show each column's filter IN the table, under its header: a search field for text, a list of values otherwise — always visible, so the table says what it shows",
+          "defaultValue": false
+        },
+        {
+          "name": "columnMenu",
+          "kind": "boolean",
+          "required": false,
+          "description": "Offer the column menu above the table: show, hide, reorder and pin the columns, and Reset to bring them back as configured. With it a column is also moved by dragging its header; without it the order cannot change",
+          "defaultValue": true
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "required": false,
+          "description": "The table's title, shown above it at the left; empty = none",
+          "defaultValue": ""
+        },
+        {
+          "name": "filters",
+          "kind": "json",
+          "required": false,
+          "description": "Filters of the table's own, shown above it and always in view: [{ \"id\": \"reference\", \"label\": \"Reference\", \"kind\": \"text\" }] — kind \"values\" (with options: [{ value, label? }]), \"text\" or \"dates\". They filter by the same filterIn / filterLike / filterBetween the headers do",
+          "defaultValue": []
+        },
+        {
+          "name": "toolbar",
+          "kind": "json",
+          "required": false,
+          "description": "Tools above the table, in order: [{ \"name\": \"reset-filters\" }, { \"name\": \"refresh\" }, { \"name\": \"button\", \"params\": { \"id\": \"archive\", \"label\": \"Archive\", \"icon\": \"delete\", \"needsSelection\": true, \"confirm\": \"Archive the rows selected ({count})?\" } }] — the standard three — or names the host registered. A button emits toolbar-action with detail { id } and the rows selected; with needsSelection: true it is a bulk action, not to be pressed while no row is selected. Its icon is one of check, close, delete, edit, reload, download, send, play, stop, copy, eye, flag",
+          "defaultValue": []
+        },
+        {
+          "name": "loadingIndicator",
+          "kind": "select",
+          "required": false,
+          "description": "When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)",
+          "options": [
+            "always",
+            "first"
+          ],
+          "defaultValue": "always"
+        },
+        {
+          "name": "toolbarAlign",
+          "kind": "select",
+          "required": false,
+          "description": "Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title",
+          "options": [
+            "left",
+            "right"
+          ],
+          "defaultValue": "right"
+        },
+        {
+          "name": "columnStateKey",
+          "kind": "text",
+          "required": false,
+          "description": "The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "cellSelection",
+          "kind": "boolean",
+          "required": false,
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "defaultValue": true
+        },
+        {
+          "name": "exportName",
+          "kind": "text",
+          "required": false,
+          "description": "The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path",
+          "defaultValue": ""
+        },
+        {
+          "name": "rowActions",
+          "kind": "json",
+          "required": false,
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "defaultValue": []
+        },
+        {
+          "name": "rowSelection",
+          "kind": "select",
+          "required": false,
+          "description": "Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear",
+          "options": [
+            "none",
+            "multiple"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "wrapCells",
+          "kind": "boolean",
+          "required": false,
+          "description": "Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column",
+          "defaultValue": false
+        },
+        {
+          "name": "oneLineHeaders",
+          "kind": "boolean",
+          "required": false,
+          "description": "Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps",
+          "defaultValue": false
+        }
+      ],
+      "example": {
+        "inputs": {
+          "rows": "preview.rows"
+        },
+        "columns": [
+          {
+            "title": "#",
+            "property": "id"
+          },
+          {
+            "title": "Name",
+            "property": "name"
+          },
+          {
+            "title": "Status",
+            "property": "status",
+            "cell": {
+              "kind": "tag",
+              "tones": {
+                "Success": "success",
+                "Failed": "danger"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "antd-tabs",
+      "kind": "tabs",
+      "description": "Tabs, a layout of widgets per tab",
+      "contains": [
+        "tabs"
+      ],
+      "inputs": [],
+      "events": [],
+      "settings": [
+        {
+          "name": "tabs",
+          "kind": "items",
+          "required": false,
+          "description": "The tabs, each with its layout",
+          "defaultValue": [
+            {
+              "key": "first",
+              "label": "First"
+            }
+          ],
+          "itemFields": [
+            "content"
+          ]
+        }
+      ],
+      "example": {
+        "tabs": [
+          {
+            "key": "runs",
+            "label": "Runs",
+            "content": {
+              "engine": "react-grid-layout",
+              "cells": []
+            }
+          },
+          {
+            "key": "history",
+            "label": "History",
+            "content": {
+              "engine": "react-grid-layout",
+              "cells": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "antd-tag",
+      "kind": "tag",
+      "description": "Short status text in a semantic tone (a badge or chip)",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "text",
+          "required": false,
+          "description": "Store path whose value replaces the static text (an empty value shows the static text)"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "description": "Text while no text input is bound, or it is empty",
+          "defaultValue": "Tag"
+        },
+        {
+          "name": "tone",
+          "kind": "select",
+          "required": false,
+          "description": "Semantic colour role",
+          "options": [
+            "default",
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "defaultValue": "default"
+        }
+      ],
+      "example": {
+        "text": "Success",
+        "tone": "success"
+      }
+    },
+    {
+      "type": "antd-timeline",
+      "kind": "timeline",
+      "description": "A history: entries in order, each a text with a time and a tone",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "items",
+          "required": true,
+          "description": "Store path holding the entries [{ text, time?, title?, tone? }]"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "mode",
+          "kind": "select",
+          "required": false,
+          "description": "Which side of the line the entries sit on",
+          "options": [
+            "left",
+            "right",
+            "alternate"
+          ],
+          "defaultValue": "left"
+        },
+        {
+          "name": "reverse",
+          "kind": "boolean",
+          "required": false,
+          "description": "The latest entry first",
+          "defaultValue": false
+        },
+        {
+          "name": "pending",
+          "kind": "text",
+          "required": false,
+          "description": "Text of an open last entry (something still going on); none when absent"
+        }
+      ],
+      "example": {
+        "inputs": {
+          "items": "preview.history"
+        }
+      }
+    },
+    {
+      "type": "demo-code-editor",
+      "kind": "code-editor",
+      "description": "A code editor with line numbers; emits every change with the text",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "value",
+          "required": true,
+          "description": "Store path holding the code"
+        }
+      ],
+      "events": [
+        {
+          "name": "changed",
+          "description": "Fired on every change with the code",
+          "payload": [
+            "value"
+          ],
+          "primary": "value",
+          "writesBack": "value",
+          "required": false
+        }
+      ],
+      "settings": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "description": "What the editor is named",
+          "defaultValue": "Code"
+        },
+        {
+          "name": "language",
+          "kind": "select",
+          "required": false,
+          "description": "The language the code is in",
+          "options": [
+            "json",
+            "javascript",
+            "text"
+          ],
+          "defaultValue": "json"
+        },
+        {
+          "name": "rows",
+          "kind": "number",
+          "required": false,
+          "description": "Lines in view",
+          "defaultValue": 10
+        }
+      ],
+      "example": {
+        "inputs": {
+          "value": "preview.code"
+        },
+        "label": "Code",
+        "rows": 3
+      },
+      "scope": "the page \"editor\""
+    },
+    {
+      "type": "status-badge",
+      "kind": "status-badge",
+      "description": "A one-word status read from the store",
+      "contains": [],
+      "inputs": [
+        {
+          "name": "state",
+          "required": true,
+          "description": "Store path holding the status word"
+        }
+      ],
+      "events": [],
+      "settings": [
+        {
+          "name": "prefix",
+          "kind": "text",
+          "required": false,
+          "description": "Text shown before the status",
+          "defaultValue": ""
+        }
+      ],
+      "example": {
+        "inputs": {
+          "state": "preview.state"
+        },
+        "prefix": "Run: "
+      }
+    }
+  ],
+  "layoutEngines": [
+    {
+      "name": "css-grid",
+      "example": {
+        "engine": "css-grid",
+        "areas": [
+          "example"
+        ],
+        "cells": [
+          {
+            "id": "example",
+            "widget": "<a widget type>",
+            "model": "widgets.<page>.example",
+            "template": "default"
+          }
+        ]
+      }
+    },
+    {
+      "name": "flex-rows",
+      "example": {
+        "engine": "flex-rows",
+        "rows": [
+          {
+            "cells": [
+              {
+                "id": "example",
+                "widget": "<a widget type>",
+                "model": "widgets.<page>.example",
+                "template": "default"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "flexlayout",
+      "example": {
+        "engine": "flexlayout",
+        "cells": [
+          {
+            "id": "example",
+            "widget": "<a widget type>",
+            "model": "widgets.<page>.example",
+            "template": "default"
+          }
+        ],
+        "model": {
+          "global": {},
+          "layout": {
+            "type": "row",
+            "children": [
+              {
+                "type": "tabset",
+                "id": "main",
+                "children": [
+                  {
+                    "type": "tab",
+                    "id": "example",
+                    "name": "example",
+                    "component": "cell"
+                  }
+                ],
+                "selected": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "gridstack",
+      "example": {
+        "engine": "gridstack",
+        "cells": [
+          {
+            "id": "example",
+            "widget": "<a widget type>",
+            "model": "widgets.<page>.example",
+            "template": "default",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "react-grid-layout",
+      "example": {
+        "engine": "react-grid-layout",
+        "cells": [
+          {
+            "id": "example",
+            "widget": "<a widget type>",
+            "model": "widgets.<page>.example",
+            "template": "default",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 2
+          }
+        ]
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "ai/describe",
+      "description": "Put the application's instructions for an AI agent — how a page works, the recipes, the catalog of what is registered — at ai.instructions, as Markdown",
+      "params": [],
+      "scope": "the page \"ai\""
+    },
+    {
+      "name": "ai/download",
+      "description": "Save one of the application's files for an AI agent — the instructions as text, the catalog as data",
+      "params": [
+        {
+          "name": "file",
+          "kind": "select",
+          "required": true,
+          "description": "Which file: the instructions as one text, or the catalog as data",
+          "options": [
+            "instructions.md",
+            "catalog.json"
+          ]
+        }
+      ],
+      "scope": "the page \"ai\""
+    },
+    {
+      "name": "archive/set-favorite",
+      "description": "Mark the run a row action named \"favorite\" was used on as a favourite, or not (detail.active), on the server and in <into>.data — infinite-list.data unless the reaction says another list (with: { into })",
+      "params": []
+    },
+    {
+      "name": "clear-selected-run",
+      "description": "Forget the selected run",
+      "params": [],
+      "scope": "the page \"pagination\""
+    },
+    {
+      "name": "filters/sync-suites",
+      "description": "Offer the suites of the chosen applications (filters.applications); drop chosen suites that no longer belong",
+      "params": [],
+      "scope": "the page \"pagination\""
+    },
+    {
+      "name": "log-event",
+      "description": "console.log the event (debugging)",
+      "params": []
+    },
+    {
+      "name": "nav/follow",
+      "description": "Open the address the event carries (a table's link-clicked)",
+      "params": []
+    },
+    {
+      "name": "nav/go",
+      "description": "Open another page: with { to: \"/demo/pagination\" }",
+      "params": []
+    },
+    {
+      "name": "reset-counter",
+      "description": "Set demo.counter back to 0",
+      "params": []
+    },
+    {
+      "name": "run/load",
+      "description": "Request the run named by the address (route.params.runId) into run.data — for the page's load reaction",
+      "params": [],
+      "scope": "the page \"run\""
+    },
+    {
+      "name": "runs/delete-selected",
+      "description": "Delete the run at pagination.selected on the server (Wirework admins only)",
+      "params": [],
+      "scope": "the page \"pagination\""
+    },
+    {
+      "name": "runs/open-selected",
+      "description": "Open the page of the run at pagination.selected (nothing happens while none is selected)",
+      "params": [],
+      "scope": "the page \"pagination\""
+    },
+    {
+      "name": "runs/retry",
+      "description": "Run the page's run (route.params.runId) again on the server with the reason at run.retry.reason, then load it again",
+      "params": [],
+      "scope": "the page \"run\""
+    },
+    {
+      "name": "selection/act-on-row",
+      "description": "Do what a row's button says to that invoice — detail.id \"mark-paid\" or \"remove\" — in selection.rows, and say it at selection.last",
+      "params": [],
+      "scope": "the page \"selection\""
+    },
+    {
+      "name": "selection/act-on-selected",
+      "description": "Do what a tool of the invoices' bar says to the rows selected (the event's keys): the button \"mark-paid\" or \"remove\", the button \"restore\" (the list as it began), or the reminder the page's own tool asks for — and say it at selection.last",
+      "params": [],
+      "scope": "the page \"selection\""
+    },
+    {
+      "name": "settings/reset-all",
+      "description": "Put every setting back to its default",
+      "params": [],
+      "scope": "the page \"settings\""
+    },
+    {
+      "name": "table-view/load",
+      "description": "Load a table the server describes: with { url, into } declares it (columns, filters, rows and total land under <into>); with { into } re-requests it",
+      "params": [
+        {
+          "name": "url",
+          "kind": "text",
+          "required": false,
+          "description": "Address of the table's view API, e.g. /api/v1/view/runs"
+        },
+        {
+          "name": "into",
+          "kind": "text",
+          "required": true,
+          "description": "Where this table view lives in the store, e.g. builder.table — the table then reads builder.table.data, .columns and .loading (its suggested paths)"
+        },
+        {
+          "name": "metadata",
+          "kind": "boolean",
+          "required": false,
+          "description": "Send metadata: true — the server describes the table (columns, filter values). Off: rows only. Not set: automatic (asked with a url, or while no columns are known)"
+        },
+        {
+          "name": "more",
+          "kind": "boolean",
+          "required": false,
+          "description": "More: append the rows after those held (an infinite list's `more`). Off or not set: replace them"
+        },
+        {
+          "name": "window",
+          "kind": "boolean",
+          "required": false,
+          "description": "Window: load what <into>.wanted names (a windowed list's `window`) — the batch after or before the rows held joins them, a slice around a row replaces them. Off or not set: the page asked for"
+        },
+        {
+          "name": "pageSize",
+          "kind": "number",
+          "required": false,
+          "description": "Rows per request (default 50)"
+        },
+        {
+          "name": "columns",
+          "kind": "json",
+          "required": false,
+          "description": "Per column id: { \"id\": { \"required\": true } } keeps a column out of reach of the column menu's hiding; { \"inbound\": { \"hidden\": true },\"state\": { \"title\": \"Result\", \"cell\": { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } }, \"id\": { \"cell\": { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } } } — a link needs the table's reaction link-clicked → nav/follow"
+        },
+        {
+          "name": "filters",
+          "kind": "json",
+          "required": false,
+          "description": "Per column id: false for no filter, or { \"label\": \"Suite\", \"values\": [\"a\", \"b\"] }; for a date column { \"time\": false } filters by whole days instead of a date and a time"
+        },
+        {
+          "name": "request",
+          "kind": "json",
+          "required": false,
+          "description": "Sent with every request: { \"filterIn\": { \"state\": [\"RUNNING\"] }, \"orderBy\": { \"job_id\": \"DESC\" } }"
+        },
+        {
+          "name": "countRows",
+          "kind": "boolean",
+          "required": false,
+          "description": "Count rows: off — the server is not asked for the total; it is unknown until the end of the list is reached (for a long list a server counts slowly). On or not set: asked with every request"
+        }
+      ]
+    }
+  ],
+  "predicates": [
+    {
+      "name": "contains",
+      "description": "the value, as text, contains the given text (case-sensitive)",
+      "phrase": "contains",
+      "takesValue": true
+    },
+    {
+      "name": "empty",
+      "description": "nothing to show: no value, null, an empty text, an empty list or an empty object",
+      "phrase": "is empty",
+      "takesValue": false
+    },
+    {
+      "name": "equal",
+      "description": "the value, as text, equals the given text (5 equals \"5\")",
+      "phrase": "equals",
+      "takesValue": true
+    },
+    {
+      "name": "false",
+      "description": "the value is exactly false (a missing value is neither true nor false)",
+      "phrase": "is false",
+      "takesValue": false
+    },
+    {
+      "name": "greater",
+      "description": "the value is a number, or text that is one, greater than the given number",
+      "phrase": "is greater than",
+      "takesValue": true
+    },
+    {
+      "name": "less",
+      "description": "the value is a number, or text that is one, less than the given number",
+      "phrase": "is less than",
+      "takesValue": true
+    },
+    {
+      "name": "one-of",
+      "description": "the value, as text, equals one of the given values",
+      "phrase": "is one of",
+      "takesValue": true
+    },
+    {
+      "name": "runs/retryable",
+      "description": "A failed run the server would accept again (its id is even)",
+      "phrase": "can be retried",
+      "takesValue": false
+    },
+    {
+      "name": "true",
+      "description": "the value is exactly true (a missing value is neither true nor false)",
+      "phrase": "is true",
+      "takesValue": false
+    },
+    {
+      "name": "user/has-role",
+      "description": "The list of roles at the path contains the given role name (for app.user.roles)",
+      "phrase": "has the role",
+      "takesValue": true
+    }
+  ],
+  "appearances": [
+    {
+      "name": "drop",
+      "description": "Drops in from above"
+    },
+    {
+      "name": "fade",
+      "description": "Fades in"
+    },
+    {
+      "name": "flip",
+      "description": "Flips open from the top"
+    },
+    {
+      "name": "slide-down",
+      "description": "Slides down into place"
+    },
+    {
+      "name": "slide-up",
+      "description": "Slides up into place"
+    },
+    {
+      "name": "zoom",
+      "description": "Grows into place"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "table/toolbar-items",
+      "description": "A tool in the bar above a table",
+      "acceptedBy": [
+        "table",
+        "infinite-table",
+        "grid-table"
+      ],
+      "names": [
+        {
+          "name": "reset-filters"
+        },
+        {
+          "name": "button"
+        },
+        {
+          "name": "refresh",
+          "description": "The application's own Reload, in the standard one's place on the grid table"
+        },
+        {
+          "name": "top",
+          "description": "A button “Back to top”: the list is asked for again from its first rows",
+          "scope": "the page \"ag-grid\""
+        },
+        {
+          "name": "selection-remind",
+          "description": "A menu “Remind…”: a reminder about the rows selected, sent by email or by SMS (detail.by)",
+          "scope": "the page \"selection\""
+        }
+      ]
+    },
+    {
+      "id": "table/row-actions",
+      "description": "An action on every row of a table",
+      "acceptedBy": [
+        "table",
+        "infinite-table",
+        "grid-table"
+      ],
+      "names": [
+        {
+          "name": "favorite"
+        },
+        {
+          "name": "button"
+        },
+        {
+          "name": "mark",
+          "description": "A button “Mark” on a row: it tells the page which row, and the page's reaction decides what that means",
+          "scope": "the page \"ag-grid\""
+        }
+      ]
+    },
+    {
+      "id": "table/cells",
+      "description": "What a table shows in a cell no standard cell kind can",
+      "acceptedBy": [
+        "table",
+        "infinite-table",
+        "descriptions",
+        "grid-table"
+      ],
+      "names": [
+        {
+          "name": "copy",
+          "description": "The value with a Copy button that puts it on the clipboard"
+        },
+        {
+          "name": "run-status",
+          "description": "A run's state as a tag, with the failure's message in a tooltip"
+        }
+      ]
+    },
+    {
+      "id": "table/menu-filters",
+      "description": "A filter in the grid table's Filters menu",
+      "acceptedBy": [
+        "grid-table"
+      ],
+      "names": [
+        {
+          "name": "values"
+        },
+        {
+          "name": "dates"
+        },
+        {
+          "name": "text",
+          "description": "The application's own text filter, in the standard one's place in the filters menu"
+        },
+        {
+          "name": "failed-only",
+          "description": "A switch “Only failed runs”: the Status filtered by Failed alone",
+          "scope": "the page \"ag-grid\""
+        }
+      ]
+    },
+    {
+      "id": "menu/icons",
+      "description": "An icon a menu's item shows",
+      "acceptedBy": [
+        "menu"
+      ],
+      "names": []
+    }
+  ]
+}

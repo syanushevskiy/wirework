@@ -130,6 +130,21 @@ A `values` filter opens `HeaderValues` (`useHeaderValues`): a Select in
 - The box is `data-testid="header-values"`, a group named "Values of
   <title>", with `data-options` and `data-values`.
 - The filter row's control for values is a Select of one line of tags.
+- THE CLEAR BUTTON STANDS BESIDE THE ARROW, never in its place. antd
+  draws the two on one spot and swaps them under the pointer; a list of
+  several values stays open after a pick, so a hand going for the arrow to
+  close it found the clear button there and emptied the filter. The
+  widgets' stylesheet puts the button back in the line — after what is
+  chosen, before whatever stands at the select's end, so nothing is
+  counted in pixels and a status icon cannot come to lie over it —, keeps
+  the arrow in view and gives the button a press area larger than its
+  12 px. It is every select of the widgets (`.ww-select`). In the filter
+  row a column's width does not hold a value, the button and the arrow:
+  there the button stands alone while something is chosen, always in
+  view. Weighed and left: an opaque button over the arrow (antd 5's way —
+  still one spot for two controls), and no clear button at all (Reset
+  under the list does the same, but the bar's and the menu's filters have
+  no Reset of their own).
 
 ### A date column is filtered by a period
 
@@ -396,6 +411,124 @@ render-only `ColumnMenu`. Proven by `column-state.test.ts`,
 `table-columns.feature` and the stories `ColumnMenu`, `ColumnStateKept`,
 `ColumnStateInTheStore`, `RequiredAndPinnedColumns`.
 
+### A header is dragged
+
+The order is also changed WHERE THE COLUMNS STAND: a column's header is
+dragged past another — no menu opened. Both antd tables do it (the grid
+table does it with AG Grid's own drag, ADR-0024); there is no setting.
+
+- THE COLUMNS SWAP WHILE THE HEADER IS HELD, not when it is let go. Once
+  the pointer is a little way into another column's header, the dragged
+  column takes that column's side of it, at once; a drag across several
+  columns passes them one by one. Letting go only ends the drag: the
+  columns stay as they stand. The header in hand is marked
+  (`data-dragging`: tinted, a line under it) wherever its column stands
+  meanwhile.
+- BY WHERE THE POINTER IS ACROSS THE TABLE, whatever is under it: the
+  header of a column, a row of it, the room two sliding columns leave
+  between them. A hand does not keep to the header's line, so the column
+  the pointer is level with is found among the headers as they are drawn
+  (a pinned one lies over the ones scrolled under it: it is the one
+  meant). Outside the table nothing is passed.
+- EARLY, BY THE SIDE THE COLUMN COMES FROM (`passesColumn`): a column is
+  passed once the pointer is 15% of its header's width into it from the
+  near edge (`SWAP_AT`) — dragged to the right, 15% in from that header's
+  left; dragged to the left, 15% in from its right. The header is the
+  header AS IT IS DRAWN, a sliding one where the eye sees it.
+- THE COLUMN JUST PASSED IS NOT PASSED BACK until the pointer comes back
+  behind where the two swapped (`SWAP_SLACK`, 6 px). With a swap this
+  early the pointer is often deep in the passed column's header at once —
+  a narrow column past a wide one, and any two while they still slide —,
+  and without the rule the two would swap back and forth under a hand that
+  holds still. Only the column passed last is held back, and only the way
+  back.
+- THEY SLIDE TO THEIR PLACES: the column that stood on the left moves to
+  the right and the one from the right to the left, in 180 ms — the header
+  and every cell of the column the table renders, as one. Where every
+  column stands is remembered before the order changes, and after it each
+  column that stands elsewhere is drawn where it stood and let go (the Web
+  Animations API, one animation a cell; `column-slide.ts`). A slide that
+  begins before the last one ended goes on from where the column is drawn.
+  A system asked for less motion gets the columns in their places at once.
+- THE ORDER WHILE DRAGGED IS THE DRAG'S OWN: the table shows it, nothing
+  is kept and nothing is said. LET GO — anywhere on the page, which takes
+  the drop whole: it answers the pointer as it comes over anything
+  (`dragenter`) and for as long as it stays (`dragover`); answering only
+  the second lost a header let go the instant the pointer was over
+  something new, which under sliding columns is often — it becomes the
+  column state's through `reorder`: the
+  menu lists it, Reset undoes it, a reload keeps it, and `columns-changed`
+  says it ONCE, however many columns the drag passed. A hidden column
+  keeps its place among the others (`movedOrder`). GIVEN UP — Escape, or
+  let go outside the window: a drag that ends with no drop — the columns
+  slide back where they stood and nothing is kept. So is a drag the
+  columns CHANGED under (another answer of the server, another writer of
+  the column state): its order names columns that are no longer the
+  table's, and has no say — neither shown nor kept.
+- A COLUMN'S CELLS ARE MOVED, NOT MADE ANEW: an antd column's key stays
+  with the column when the order changes (`columnKeys`: its property,
+  counted among the columns of the same property), where it was the
+  column's place. So the header in hand stays the element the browser is
+  dragging — a drag whose source left the page never ends —, and the cells
+  that slide are the cells that were there.
+- AMONG ITS OWN: a pinned column moves among the ones pinned to its edge,
+  the others among themselves. A pinned column stands at its edge whatever
+  the order: a column dragged towards it passes the others on its way and
+  STOPS beside it — it does not pass it, and is not pinned. Pinning is the
+  menu's.
+- ONLY WITH THE COLUMN MENU: an order nobody could reset is not kept, so a
+  table with `columnMenu: false` has no header that drags (as the grid).
+  And only while every shown column has a property of its own: the order
+  is kept by property, and two columns of one property cannot be told
+  apart in it — such a table's headers are not dragged.
+- NEVER FROM A CONTROL: a press that began in the header's own field or
+  button — the filter row's control, the filter icon — is that control's:
+  text is selected, a dropdown opens, nothing is dragged. And only the
+  header's OWN drag counts: one that began in what the header opened
+  elsewhere on the page (text dragged in its filter's box) reaches the
+  header through React and is left alone.
+- A drag is no click: the column it began on is not sorted.
+- Dragged back to where the columns are configured, the order is EMPTY
+  again — nothing is kept, nothing is left for Reset (`reorder` keeps the
+  rule `movedColumn` has).
+- It is the browser's own drag and drop on the header cell (`draggable`),
+  so no library was added. What the drag carries is a type of its own
+  (`application/x-wirework-column`) and nothing as plain text: let go over
+  a text field, a header types nothing into it. The drag is heard ON THE
+  PAGE, not on the header: listeners set at its start — where the pointer
+  is, the drop, the end —, first on the page to hear (what is under the
+  pointer may keep an event to itself: a line of an open menu does), and
+  taken away at the drag's end or when the table goes.
+- The slide is for ONE change: what was remembered is slid from only when
+  the order it was remembered for is the one that comes; an order that
+  comes instead is not slid to from places no longer true. Where the page
+  cannot animate (a test's page that draws nothing) nothing slides and
+  nothing fails.
+- IT IS THE POINTER'S — and so is the menu's own reordering, a drag of its
+  lines: the order of the columns cannot be changed by the keyboard alone,
+  in either place (see "Not built"). What a header loses for it: its title
+  is no longer selected as text with the mouse.
+
+The pure `draggedOrder`, `passesColumn` and `columnKeys` in
+`column-state.ts`; the hook
+`useHeaderDrag` (`useMenuHeaderDrag` for both tables), which gives the
+columns in the order they stand now and what a header cell carries;
+`column-slide.ts` with its hook `useColumnSlide`; the attributes spread by
+`useTableHeaders` on each header cell (`data-head-property` among them: a
+column is found whole by its property); one rule in `styles.css`. Proven
+by `column-state.test.ts` (the swap point and the way back, both ways),
+five scenarios of `table-columns.feature` — the suite's drags of the
+pointer, which the browser is told of step by step: moved, kept and reset;
+swapped while held, kept when let go with ONE `columns-changed` for a
+drag past several columns (the log is counted), put back by Escape after
+a drag to the left and after one to the right; among the pinned and never
+across; not from a field; not without the menu — and the stories
+`DragAHeader` (the swap before the header is let go, the two slides in
+opposite directions, the header staying the element it was, a pointer
+among the rows, the page taking the drop), `DragAHeaderPastAWideColumn`
+(a narrow column past a wide one under a pointer that holds still and one
+that trembles; the bound store written once) and `DragAHeaderAmongItsOwn`.
+
 ### The toolbar, its items registered by name
 
 `toolbar` is a setting of both tables, EMPTY by default: a list of
@@ -537,6 +670,11 @@ the `Window` and `HeaderFilters` stories.
 - A pin a PAGE configures.
 - The bar's filters behind a button, and a count of active filters
   (ADR-0022).
+- THE ORDER OF THE COLUMNS BY THE KEYBOARD. Both ways to reorder — a
+  header dragged, a line of the menu dragged — need a pointer, and a drag
+  at that. "Move left" and "Move right" among a column's actions (the
+  three dots of its line, beside Pin) would give a keyboard's and a
+  single press's way to both.
 
 ## 4. Options weighed
 
@@ -598,6 +736,48 @@ Accepted with it:
   emit events, and rebuilding the row window on it.
 - **A pin a page configures** (`pin` on the column). Left out: the user's
   own pin would need a third value, "not pinned", to undo it.
+- **How a header is dragged.** A drag-and-drop library (dnd-kit, as antd's
+  own example of draggable columns has it): declined — a dependency, and
+  antd's header cells wrapped in components of ours, for what the
+  browser's drag and drop does on a `draggable` cell. A grip icon in every
+  header as the one place to grab: declined — a header's room is small, and
+  the whole header drags in the grid table, so both tables do the same. A
+  drop across the pinned edge that pins or unpins, as in the menu:
+  declined — in the menu the sections say what a drop there means; over a
+  header nothing does. A setting to turn dragging off: not added — it
+  follows `columnMenu`, the setting that says whether the order may change
+  at all.
+- **When the columns change places under a drag.** On the drop, with a
+  line where the column would land (built first): declined by the owner —
+  the hand learns where the column goes only by letting it go. While held,
+  each swap written to the column state at once: declined — a drag across
+  five columns would say `columns-changed` five times and write the store
+  five times, and Escape would be a sixth change instead of none. While
+  held, as the drag's own order, kept on letting go — chosen.
+- **Where in the next column the swap comes.** At its middle (built
+  first): stable by itself — the column passed is then on the other side,
+  where the same pointer asks for nothing — and declined by the owner: it
+  swaps too late. At 15% in, alone: declined — a narrow column past a wide
+  one swaps back at once, and so do any two while they slide. By the way
+  the pointer moves (only ever pass a column in the direction of travel):
+  declined — a hand that trembles travels both ways. At 15% in, and the
+  column just passed held back until the pointer comes back behind the
+  swap — chosen. (Measured from the POINTER. Measured from the leading
+  edge of the header in hand — a wide column grabbed at its far end
+  covers its neighbour long before the pointer is in it — is the next
+  answer if "too late" comes back; not built.)
+- **Where the pointer must be for a swap.** Over the header it passes
+  (built first): declined — the hand drifts a few pixels off the header's
+  line and the column stops following. Anywhere on the page, by its place
+  across alone: declined — a header let go far from the table would have
+  moved columns on the way. Anywhere over the table — chosen.
+- **How the columns slide.** A CSS transition on the cells: declined —
+  the cells do not change a property the browser can ease between, they
+  change places in the row. The whole table re-laid by transforms, held
+  until the drop (the columns never reorder while dragged): declined — a
+  second layout of ours beside antd's, pinned columns and the sticky
+  header among it. Remember, reorder, and let each cell go from where it
+  stood — chosen: the order on the page is always the real one.
 - **antd's RangePicker for a period.** Dropped for two fields: it loses a
   period with one end empty.
 - **Whole days as the period's default, `time: true` to opt in.** Dropped: a

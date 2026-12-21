@@ -35,6 +35,7 @@ import {
   usePageEditing,
   usePageExport,
   usePageImport,
+  usePageInstructions,
   usePageToolbar,
   usePageViews,
   type AddLock,
@@ -44,6 +45,8 @@ import {
   type SaveTrees,
 } from "@wirework/builder";
 import { DEMO_ROLES, samplePeople, type DemoRole } from "@wirework/view-data-models-examples";
+import { AI_HAND_BACK } from "@wirework/antd-builder";
+import { RECIPES, applicationCatalog } from "../ai/application";
 import type { PageVisit, Playground } from "../host/boot";
 import { PAGE_ROUTES } from "../host/routes";
 import { builderStateSections, demoStateSections } from "../state-sections";
@@ -431,6 +434,7 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
   const views = usePageViews({
     commit,
     editLock,
+    registry,
     layoutEngines,
     page,
     trees,
@@ -453,6 +457,20 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     return found === undefined ? undefined : { path: found.path, title: found.title, menu: found.menu };
   }, [page]);
   const exporting = usePageExport({ registry, layoutEngines, viewModels, page, route, editLock });
+
+  /**
+   * The instructions for an AI agent that is to change this page (doc/ADR/0032-ai-instructions.md): what the
+   * application has — its catalog, read from the registries — and the page's file, the one Export hands out.
+   */
+  const catalog = useCallback(() => applicationCatalog(playground), [playground]);
+  const instructing = usePageInstructions({
+    catalog,
+    recipes: RECIPES,
+    file: exporting.file,
+    editLock,
+    handBack: AI_HAND_BACK,
+    shown: views.shown,
+  });
 
   /**
    * The same file IMPORTED (doc/ADR/0011-pages-as-code.md, "Import page"):
@@ -521,6 +539,7 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
      */
     exporting: administers ? exporting : undefined,
     importing: administers ? importing : undefined,
+    instructing: administers ? instructing : undefined,
     /** The editor's wiring fields are locked in an overlay's session — a user's own view, a role's — except for an admin. */
     bindingsLocked: target !== "base" && !isAdmin,
     ...editing,

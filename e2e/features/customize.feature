@@ -24,7 +24,7 @@ Feature: Customizing a page — one bar, plain words, nothing lost without askin
     And the actions of the view have no "Admin" submenu
     When I sign in as "admin"
     Then the actions of the view are behind three dots, named "More actions"
-    And the "Admin" submenu of the actions offers "Export full page…, Import full page…"
+    And the "Admin" submenu of the actions offers "Export full page…, Import full page…, Export AI instructions…"
 
   Scenario: The edit banner says what is edited and for whom, and counts the unsaved changes
     Given I open the "settings" page

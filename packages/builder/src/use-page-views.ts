@@ -4,7 +4,8 @@
  * the user's own — which one is shown, choosing another, and the five
  * things a user does with views: Save as (a copy of the shown one under a
  * new name), Rename and Delete (their own only), Share (the shown one as a
- * JSON file) and Import (such a file, as a new view). doc/ADR/0006-page-views.md.
+ * JSON file — the page's layout and the layouts inside its containers) and
+ * Import (such a file, as a new view). doc/ADR/0006-page-views.md.
  *
  * Writes follow the EDIT TARGET, like every other edit: with the overlay on
  * a new view is the user's own; editing for a ROLE it is that role's
@@ -30,7 +31,9 @@ import {
   renameUserPageTemplate,
   resolveTemplate,
   selectUserPageView,
+  viewLayoutCells,
   type LayoutEngineRegistry,
+  type WidgetRegistry,
 } from "@wirework/engine";
 import type { EditLock, ViewProblem, ViewsLock } from "./locks";
 import {
@@ -74,6 +77,8 @@ export interface PageViewsInput {
   commit: Commit;
   /** Why pages cannot be changed right now — then views cannot be made, renamed, deleted or imported either. */
   editLock: EditLock | undefined;
+  /** The widgets as registered: which of them hold layouts — what a shared view carries of its containers, and what an imported one may. */
+  registry: WidgetRegistry;
   layoutEngines: LayoutEngineRegistry;
   page: string;
   trees: EditableTrees;
@@ -107,6 +112,7 @@ export interface PageViewsInput {
 export function usePageViews({
   commit,
   editLock,
+  registry,
   layoutEngines,
   page,
   trees,
@@ -129,15 +135,23 @@ export function usePageViews({
    * made of, and what the layers hold for the view alone (the layouts
    * inside its containers), which a copy takes along.
    */
-  const { shownTemplate, shownCells } = useMemo(() => {
-    if (shown === undefined) return { shownTemplate: undefined, shownCells: undefined };
+  const { shownTemplate, shownCells, sharedCells } = useMemo(() => {
+    if (shown === undefined) return { shownTemplate: undefined, shownCells: undefined, sharedCells: undefined };
     const source = shownTrees ?? trees;
     const overlays = overlayLayers(source.viewModels, roles, target === "user" ? source.userViewModels : undefined);
+    const template = resolveTemplate(layoutEngines, pageTemplates(source.viewModels, overlays, page)?.[shown]).template;
+    const cells = foldViewCells(overlays, page, shown);
     return {
-      shownTemplate: resolveTemplate(layoutEngines, pageTemplates(source.viewModels, overlays, page)?.[shown]).template,
-      shownCells: foldViewCells(overlays, page, shown),
+      shownTemplate: template,
+      shownCells: cells,
+      // A FILE carries of them what a view is: the layouts inside its containers, nothing beside.
+      sharedCells:
+        template === undefined
+          ? undefined
+          : viewLayoutCells({ registry, layoutEngines, viewModels: source.viewModels, overlays, page }, template, cells)
+              .cells,
     };
-  }, [layoutEngines, trees, shownTrees, page, roles, target, shown]);
+  }, [registry, layoutEngines, trees, shownTrees, page, roles, target, shown]);
 
   const viewsLock: ViewsLock | undefined =
     views.length === 0 ? "no-page" : target === "base" ? "overlay-off" : undefined;
@@ -205,9 +219,9 @@ export function usePageViews({
   }, [canManage]);
   const openShare = useCallback(() => {
     if (shown === undefined || shownTemplate === undefined) return;
-    const file = pageViewFile(page, shown, shownTemplate, door?.migrations.current());
+    const file = pageViewFile(page, shown, shownTemplate, door?.migrations.current(), sharedCells);
     setPanel({ kind: "share", name: shown, text: exportPageView(file) });
-  }, [page, shown, shownTemplate, door]);
+  }, [page, shown, shownTemplate, sharedCells, door]);
 
   const setName = useCallback((name: string) => {
     setPanel((current) => (current ? { kind: current.kind, name, text: current.text } : current));
@@ -241,11 +255,27 @@ export function usePageViews({
     const parsed = parsePageViewFile(panel.text, layoutEngines, door);
     if ("problem" in parsed) return refuse(parsed.problem);
     if (parsed.file.page !== page) return refuse({ kind: "other-page", page: parsed.file.page });
+    // The file is somebody else's: of its cells only the layouts inside this view's containers are taken — anything
+    // beside them, or a layout its engine refuses, refuses the file (doc/ADR/0019-security.md).
+    const overlays = overlayLayers(trees.viewModels, roles, target === "user" ? trees.userViewModels : undefined);
+    const inside = viewLayoutCells(
+      { registry, layoutEngines, viewModels: trees.viewModels, overlays, page },
+      parsed.file.template,
+      parsed.file.cells,
+    );
+    const [beside] = inside.beside;
+    if (beside !== undefined) return refuse({ kind: "not-a-layout", detail: beside });
+    const [refused] = inside.problems;
+    if (refused !== undefined) return refuse({ kind: "invalid-template", detail: refused });
+    // A view of the shared page has no layouts of its own inside containers: said, never dropped in silence.
+    if (overlay === undefined && inside.cells !== undefined) {
+      return refuse({ kind: "inner-layouts", containers: Object.keys(inside.cells) });
+    }
     const imported = name === "" ? parsed.file.name : name;
     const problem = templateNameProblem(imported, taken);
     if (problem) return refuse(problem);
     cancelEditing();
-    commit(put(imported, parsed.file.template));
+    commit(put(imported, parsed.file.template, inside.cells));
     return succeeded("import", imported);
   }, [
     panel,
@@ -262,7 +292,12 @@ export function usePageViews({
     page,
     cancelEditing,
     put,
+    registry,
     layoutEngines,
+    trees,
+    roles,
+    target,
+    overlay,
     door,
   ]);
 

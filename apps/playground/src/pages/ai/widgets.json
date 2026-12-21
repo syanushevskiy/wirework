@@ -1,0 +1,40 @@
+{
+  "widgets.ai.catalog": {
+    "default": {
+      "label": "Download catalog.json",
+      "variant": "secondary",
+      "on": {
+        "clicked": [
+          {
+            "call": "ai/download",
+            "with": {
+              "file": "catalog.json"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "widgets.ai.document": {
+    "default": {
+      "inputs": {
+        "text": "ai.instructions"
+      },
+      "label": "AI instructions",
+      "fileName": "wirework.ai-instructions.md",
+      "contents": true
+    }
+  },
+  "widgets.ai.how": {
+    "default": {
+      "text": "What an AI assistant working in this application's SOURCE is told: how a page works, the rules, and everything the application has — made from what is registered, never written by hand. It holds no page and expects the source's files to edit. Without the source, for ONE page with that page's file in it: sign in as an admin, choose ⋯ → Admin → Export AI instructions… on the page, and bring the answer back under Import full page….",
+      "tone": "muted"
+    }
+  },
+  "widgets.ai.title": {
+    "default": {
+      "text": "AI instructions — what an AI agent is told to change this application's pages",
+      "tone": "accent"
+    }
+  }
+}

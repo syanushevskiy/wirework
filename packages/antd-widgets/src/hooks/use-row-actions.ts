@@ -11,6 +11,11 @@
  * fires the table's `row-action` with THIS action's name and THIS row, and
  * nothing else. The table stores nothing about a row.
  *
+ * The same column holds the row's CHECKBOX when rows are selected with
+ * checkboxes (use-row-selection.ts), before the actions and always in view —
+ * so a table has one column of controls at the start of its rows, whatever
+ * is in it.
+ *
  * The column is no data column: it has no property, so it is not in the
  * column menu, takes no part in the cell selection, Copy or the export, and
  * has no cell tip. Whether an action SHOWS is CSS (styles.css): the row
@@ -22,6 +27,7 @@ import type { TableColumnType } from "antd";
 import type { Emit } from "@wirework/schema";
 import type { RowAction, TableRow, tableRowActionEvents } from "@wirework/widget-contracts";
 import { RowActionsCell, RowActionsTitle } from "../widgets/row-actions";
+import type { RowSelectionView } from "./use-row-selection";
 import type { RenderedRow } from "./use-table-rows";
 
 /** The event the row actions emit — the part of every table kind's events a row action decides. */
@@ -71,11 +77,18 @@ function warnUnknown(name: string): void {
   console.warn(`table: no row action is registered as "${name}" — it is left out`);
 }
 
-/** The actions a page listed, resolved by name, the way to use one and the width their column takes — whatever renders it. */
+/**
+ * What stands at the START of a row, whatever renders it: the row's checkbox
+ * (the row selection, use-row-selection.ts) and the actions a page listed,
+ * resolved by name — with the way to use one and the width their one column
+ * takes.
+ */
 export interface RowActionEntriesView {
   entries: RowActionEntry[];
   act: (name: string, rendered: RenderedRow, detail?: Record<string, unknown>) => void;
-  /** 0 with no action. */
+  /** The row selection, when rows are selected with checkboxes: the column's first control. */
+  selection: RowSelectionView | undefined;
+  /** 0 with no action and no checkbox: there is no column then. */
   width: number;
 }
 
@@ -83,6 +96,7 @@ export function useRowActionEntries(
   emit: Emit<RowActionEvents>,
   configured: RowAction[],
   actions: TableRowActions,
+  selection?: RowSelectionView,
 ): RowActionEntriesView {
   const entries = useMemo<RowActionEntry[]>(
     () =>
@@ -101,31 +115,34 @@ export function useRowActionEntries(
       emit("row-action", { name, key: rendered.key, row: rendered.row, detail }),
     [emit],
   );
-  const width = entries.length === 0 ? 0 : entries.length * ROW_ACTION_WIDTH + CELL_PADDING;
-  return useMemo(() => ({ entries, act, width }), [entries, act, width]);
+  // The checkbox takes an action's room.
+  const controls = entries.length + (selection === undefined ? 0 : 1);
+  const width = controls === 0 ? 0 : controls * ROW_ACTION_WIDTH + CELL_PADDING;
+  return useMemo(() => ({ entries, act, selection, width }), [entries, act, selection, width]);
 }
 
 export function useRowActions(
   emit: Emit<RowActionEvents>,
   configured: RowAction[],
   actions: TableRowActions,
+  selection?: RowSelectionView,
 ): RowActionsView {
-  const { entries, act, width } = useRowActionEntries(emit, configured, actions);
+  const { entries, act, width } = useRowActionEntries(emit, configured, actions, selection);
 
   return useMemo<RowActionsView>(() => {
-    if (entries.length === 0) return NO_ACTIONS;
+    if (width === 0) return NO_ACTIONS;
     return {
       width,
       column: {
         key: "row-actions",
-        title: createElement(RowActionsTitle),
+        title: createElement(RowActionsTitle, { selection }),
         width,
         // In view however far the table is scrolled sideways.
         fixed: "left",
         className: "ww-table__actions",
-        render: (_, rendered) => createElement(RowActionsCell, { entries, rendered, act }),
+        render: (_, rendered) => createElement(RowActionsCell, { entries, rendered, act, selection }),
         onCell: () => ({ "data-cell": "actions" }) as Record<string, string>,
       },
     };
-  }, [entries, act, width]);
+  }, [entries, act, selection, width]);
 }

@@ -161,6 +161,53 @@ export const LoadingRowsBlank: Story = {
   },
 };
 
+/**
+ * ROW SELECTION and the standard buttons, as every table has them (doc/ADR/0031-row-selection-and-bulk-actions.md):
+ * a checkbox at the start of every row and one in the header for the rows held, the keys in the store, a bulk action
+ * in the bar and an icon in the row — and neither a checkbox nor a button opens the row.
+ */
+export const RowSelection: Story = {
+  render: () => (
+    <WidgetStory
+      key="grid-row-selection"
+      definition={gridTable}
+      seed={{ demo: { rows, total: 3 } }}
+      viewModel={{
+        inputs: { ...inputs, selectedKeys: "demo.checked" },
+        on: { ...reactions, "row-action": [{ set: "demo.acted" }], "toolbar-action": [{ set: "demo.bulk" }] },
+        columns,
+        height: 280,
+        rowSelection: "multiple",
+        rowActions: [{ name: "button", params: { id: "approve", label: "Approve", icon: "check", pinned: true } }],
+        toolbar: [{ name: "button", params: { id: "archive", label: "Archive", needsSelection: true } }],
+      }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const store = canvas.getByTestId("story-store");
+    const archive = await canvas.findByRole("button", { name: "Archive" });
+    await expect(archive).toBeDisabled();
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Select row 2" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("1 selected");
+    await waitFor(() => expect(store).toHaveTextContent(/"checked": \[\s*"2"\s*\]/));
+    // Every cell of a selected row says so: the grid's row is several elements, each tinted.
+    await expect(canvas.getByText("Smoke").closest("[data-property]")).toHaveAttribute("data-row-selected", "true");
+    await expect(store).not.toHaveTextContent('"selected"');
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("3 selected");
+    await userEvent.click(archive);
+    await waitFor(() => expect(store).toHaveTextContent('"id": "archive"'));
+    await expect(store).toHaveTextContent(/"keys": \[\s*"2",\s*"1",\s*"3"\s*\]/);
+
+    await userEvent.click(canvas.getAllByRole("button", { name: "Approve" })[0] as HTMLElement);
+    await waitFor(() => expect(store).toHaveTextContent('"id": "approve"'));
+    await expect(store).not.toHaveTextContent('"selected"');
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveAttribute("data-count", "0");
+  },
+};
+
 /** A click on a row tells the page which — and so does Enter on one of its cells: the grid's cells hold the focus. */
 export const RowSelected: Story = {
   play: async ({ canvas, userEvent }) => {

@@ -66,6 +66,83 @@ export function movedOrder(all: readonly string[], moved: readonly string[]): st
   return all.map((property) => (among.has(property) ? (next.next().value ?? property) : property));
 }
 
+/**
+ * The SHOWN columns' properties after a dragged column has taken a place
+ * before or after another — what `movedOrder` is then given. Nothing
+ * (undefined) when that moves nothing: a column beside itself, beside one
+ * the table does not show, or to the place it already holds.
+ */
+export function draggedOrder(
+  shown: readonly string[],
+  dragged: string,
+  target: string,
+  place: "before" | "after",
+): string[] | undefined {
+  if (dragged === target || !shown.includes(dragged)) return undefined;
+  const others = shown.filter((property) => property !== dragged);
+  const at = others.indexOf(target);
+  if (at < 0) return undefined;
+  const to = place === "before" ? at : at + 1;
+  const next = [...others.slice(0, to), dragged, ...others.slice(to)];
+  return next.every((property, index) => property === shown[index]) ? undefined : next;
+}
+
+/**
+ * HOW FAR INTO THE NEXT COLUMN'S HEADER the pointer must be for a dragged column to pass that column: this much of
+ * the header's width, from the edge the dragged column comes to. Early on purpose (the owner's word: at the middle
+ * it "swaps too late") — the column gives way as soon as the hand is clearly in it.
+ */
+export const SWAP_AT = 0.15;
+
+/** How far the pointer must come BACK from where two columns swapped before the same two swap again, in pixels. */
+export const SWAP_SLACK = 6;
+
+/** A column the dragged one passed: which, to which side the dragged column went, and where the pointer was. */
+export interface ColumnPass {
+  property: string;
+  towards: "left" | "right";
+  x: number;
+}
+
+/**
+ * Whether a dragged column PASSES the column whose header the pointer is over — `towards` the side that column is
+ * on, `header` its header as it is drawn, `x` the pointer.
+ *
+ * Reached: the pointer is `SWAP_AT` of the header's width into it from the near edge. And — the rule that keeps
+ * two columns from swapping back and forth — the column it passed LAST is not passed back at once: once the two
+ * have changed places the same pointer is often deep in the other one's header already (a narrow column past a
+ * wide one; any two while they still slide), so going back takes the pointer coming back, `SWAP_SLACK` behind
+ * where they swapped.
+ */
+export function passesColumn(
+  towards: "left" | "right",
+  header: { left: number; width: number },
+  x: number,
+  target: string,
+  last: ColumnPass | undefined,
+): boolean {
+  const reached =
+    towards === "right" ? x > header.left + SWAP_AT * header.width : x < header.left + (1 - SWAP_AT) * header.width;
+  if (!reached) return false;
+  if (last === undefined || last.property !== target || last.towards === towards) return true;
+  return towards === "right" ? x > last.x + SWAP_SLACK : x < last.x - SWAP_SLACK;
+}
+
+/**
+ * A key per column that STAYS WITH THE COLUMN when the columns are put into another order: its property, counted
+ * among the columns of the same property before it ("0:name"; a second column of the same property is "1:name").
+ * With such keys a renderer moves a column's cells where it would re-create the cells of a column keyed by its
+ * place — and a header that is being dragged must stay the element it was (hooks/use-header-drag.ts).
+ */
+export function columnKeys(columns: readonly Named[]): string[] {
+  const seen = new Map<string, number>();
+  return columns.map(({ property }) => {
+    const nth = seen.get(property) ?? 0;
+    seen.set(property, nth + 1);
+    return `${nth}:${property}`;
+  });
+}
+
 /** The columns the table shows: in the state's order, without the hidden ones — a required one is never among them. */
 export function shownColumns<Column extends Named>(columns: Column[], state: ColumnState): Column[] {
   const ordered = orderedColumns(columns, state);

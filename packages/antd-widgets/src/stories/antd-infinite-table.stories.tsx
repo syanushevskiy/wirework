@@ -203,6 +203,19 @@ export const FilterRow: Story = {
     await userEvent.tab();
     await expect(store).toHaveTextContent('"filterLike": {}');
     await expect(store).toHaveTextContent('"filterIn": { "status": [ "Failed" ] }');
+    // In a column's width the clear button stands ALONE where the arrow was, always in view — the two are never on
+    // one spot —, and the value chosen is read as itself, not folded into "+ 1 …".
+    const select = canvas.getByRole("combobox", { name: "Filter Status" }).closest(".ant-select");
+    if (select === null) throw new Error("the filter is no select");
+    const part = (name: string) => {
+      const found = select.querySelector(`.ant-select-${name}`);
+      if (found === null) throw new Error(`the select has no ${name}`);
+      return getComputedStyle(found);
+    };
+    await waitFor(() => expect(part("clear").opacity).toBe("1"));
+    await expect(part("suffix").display).toBe("none");
+    const chosen = select.querySelector<HTMLElement>('.ant-select-selection-item[title="Failed"]');
+    await waitFor(() => expect(chosen?.parentElement?.style.opacity).toBe("1"));
   },
 };
 
@@ -747,6 +760,48 @@ export const RowActions: Story = {
     await expect(spacer?.colSpan).toBe(columns);
     await userEvent.click(within(rendered[0] as HTMLElement).getByRole("button", { name: "Favorite" }));
     await expect(canvas.getByTestId("story-store")).toHaveTextContent('"name": "favorite"');
+  },
+};
+
+/**
+ * ROW SELECTION, as the table has it (doc/ADR/0031-row-selection-and-bulk-actions.md):
+ * the header's checkbox selects every row HELD, not only the two dozen the
+ * window renders — and a row that scrolls out of the window and back is
+ * still selected: what is selected is the page's keys, never the DOM's.
+ */
+export const RowSelection: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-selection"
+      definition={antdInfiniteTable}
+      seed={{ demo: { rows: manyRows, total: 200 } }}
+      viewModel={{
+        inputs: { rows: "demo.rows", total: "demo.total", selectedKeys: "demo.checked" },
+        columns: headerColumns,
+        height: 240,
+        rowSelection: "multiple",
+        toolbar: [{ name: "button", params: { id: "archive", label: "Archive", needsSelection: true } }],
+        on: { "toolbar-action": [{ set: "demo.bulk", from: "detail" }] },
+      }}
+      showStore={false}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const box = canvas.getByTestId("infinite-table-scroll");
+    await expect(canvas.findByText("Run 1")).resolves.toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select row 2" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("1 selected");
+    // Out of the window and back: the row is selected still.
+    box.scrollTop = box.scrollHeight;
+    await expect(canvas.findByText("Run 200")).resolves.toBeVisible();
+    await expect(canvas.queryByRole("checkbox", { name: "Select row 2" })).toBeNull();
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("1 selected");
+    box.scrollTop = 0;
+    await expect(canvas.findByRole("checkbox", { name: "Select row 2" })).resolves.toBeChecked();
+    // Every row held — two hundred, of which the window renders a few dozen.
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows" }));
+    await expect(canvas.getByTestId("table-selection")).toHaveTextContent("200 selected");
+    await expect(canvas.getByRole("button", { name: "Archive" })).toBeEnabled();
   },
 };
 

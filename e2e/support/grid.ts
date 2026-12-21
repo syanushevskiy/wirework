@@ -12,9 +12,12 @@ const sameBox = (a: Box | null, b: Box | null): boolean =>
  * Bounding box once it has stopped changing: react-grid-layout animates
  * position/size for 200ms, and measuring mid-transition grabs thin air.
  * Settled = the same box on two readings 120ms apart.
+ *
+ * The FIRST reading only begins the wait: a poll checks at once, so two readings taken back to back — a few
+ * milliseconds apart, within one frame when the machine is busy — would call a thing in mid-motion settled.
  */
 export async function settledBox(locator: Locator): Promise<Box> {
-  let previous = await locator.boundingBox();
+  let previous: Box | null = null;
   let settled: Box | null = null;
   await expect
     .poll(

@@ -71,6 +71,7 @@ export function createAntdTable({
       filters,
       scroll,
       cells: selection,
+      selection: rowSelection,
     } = useTable(
       store,
       emit,
@@ -84,6 +85,7 @@ export function createAntdTable({
         orderBy: viewModel.inputs.orderBy,
         filters: viewModel.inputs.filters,
         columnState: viewModel.inputs.columnState,
+        selectedKeys: viewModel.inputs.selectedKeys,
       },
       tableContract.io.inputs,
       {
@@ -96,6 +98,7 @@ export function createAntdTable({
         toolbar: viewModel.toolbar,
         filters: viewModel.filters,
         rowActions: viewModel.rowActions,
+        rowSelection: viewModel.rowSelection,
         cellSelection: viewModel.cellSelection,
         exportName: viewModel.exportName,
         loadingIndicator: viewModel.loadingIndicator,
@@ -120,6 +123,8 @@ export function createAntdTable({
         data-wrap-cells={viewModel.wrapCells}
         data-one-line-headers={viewModel.oneLineHeaders}
         data-selected={selection.selected}
+        data-row-selection={viewModel.rowSelection}
+        data-selected-rows={rowSelection?.keys.length}
         {...selection.root}
         {...tip.root}
       >
@@ -132,6 +137,7 @@ export function createAntdTable({
             items={toolbar}
             columnMenu={columnMenu}
             align={viewModel.toolbarAlign}
+            selection={rowSelection}
           />
           <Table
             size="small"

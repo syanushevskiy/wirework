@@ -1,0 +1,57 @@
+{
+  "templates": {
+    "default": {
+      "engine": "flex-rows",
+      "rows": [
+        {
+          "cells": [
+            {
+              "id": "label-invoices",
+              "widget": "antd-label",
+              "model": "widgets.selection.title",
+              "template": "default",
+              "classes": "w-full"
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "id": "table-invoices",
+              "widget": "antd-table",
+              "model": "widgets.selection.table",
+              "template": "default",
+              "classes": "w-full"
+            }
+          ]
+        },
+        {
+          "classes": "gap-4",
+          "cells": [
+            {
+              "id": "echo-selected",
+              "widget": "antd-echo",
+              "model": "widgets.selection.selected",
+              "template": "default",
+              "classes": "flex-1"
+            },
+            {
+              "id": "echo-opened",
+              "widget": "antd-echo",
+              "model": "widgets.selection.opened",
+              "template": "default",
+              "classes": "flex-1"
+            },
+            {
+              "id": "echo-last",
+              "widget": "antd-echo",
+              "model": "widgets.selection.last",
+              "template": "default",
+              "classes": "flex-1"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "wirework-page",
+  "version": 1,
+  "page": "ai",
+  "route": {
+    "path": "/demo/ai",
+    "title": "AI instructions",
+    "menu": true
+  }
+}

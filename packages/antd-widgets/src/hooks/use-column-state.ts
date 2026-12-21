@@ -211,7 +211,11 @@ export function useColumnState(
       if (!offered) return;
       const all = orderedColumns(columns, state).map((column) => column.property);
       const order = movedOrder(all, moved);
-      if (order.join("\n") !== all.join("\n")) change({ ...state, order });
+      if (order.join("\n") === all.join("\n")) return;
+      // Brought back to how the columns are configured, the order is left EMPTY — "nothing changed" has one shape
+      // (movedColumn keeps the same rule): a column dragged away and back leaves nothing for Reset to undo.
+      const configured = columns.every((column, index) => column.property === order[index]);
+      change({ ...state, order: configured ? [] : order });
     },
     [offered, columns, state, change],
   );

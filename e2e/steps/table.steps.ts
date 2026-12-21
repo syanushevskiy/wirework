@@ -1,7 +1,16 @@
 /** The table the server describes, and its companions: the pagination and the filter bar — and the infinite table with its header filters. */
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
-import { closeDropdown, headerFilterDropdown, headerFilterTrigger, option } from "../support/antd";
+import {
+  closeDropdown,
+  dropdown,
+  expectClearBesideArrow,
+  headerFilterDropdown,
+  headerFilterTrigger,
+  option,
+  selectArrow,
+  selectClear,
+} from "../support/antd";
 import { settledBox } from "../support/grid";
 import { popupMenuItems } from "../support/menu";
 import { live } from "../support/page";
@@ -114,6 +123,32 @@ When("I tick {string} in the header filter", async ({ page }, value: string) => 
 /** What the open header filter holds: "Failed, Queued" ("" = nothing). */
 Then("the header filter holds {string}", async ({ page }, values: string) => {
   await expect(headerValues(page)).toHaveAttribute("data-values", values.split(", ").join(","));
+});
+
+/** The select's clear button is beside its arrow, never in its place (the pointer is brought over the select). */
+Then("the header filter shows its clear button beside its arrow", async ({ page }) => {
+  await expectClearBesideArrow(headerValues(page));
+});
+
+/** A pick with the list of options LEFT OPEN, as a hand leaves it: a list of several values stays open after a pick. */
+When("I tick {string} in the header filter and leave its list open", async ({ page }, value: string) => {
+  await headerValues(page).getByRole("combobox").click();
+  await option(page, value).click();
+  await expect(dropdown(page)).toBeVisible();
+});
+
+/** The arrow under the pointer is the arrow still: pressed with the list open, it closes the list — and no more. */
+When("I close the list of the header filter by its arrow", async ({ page }) => {
+  await expect(dropdown(page)).toBeVisible();
+  await headerValues(page).getByRole("combobox").hover();
+  await selectArrow(headerValues(page)).click();
+  await expect(dropdown(page)).toHaveCount(0);
+});
+
+/** The select's own clear button: nothing is filtered by, at once. */
+When("I press the clear button of the header filter", async ({ page }) => {
+  await headerValues(page).getByRole("combobox").hover();
+  await selectClear(headerValues(page)).click();
 });
 
 /** Done only closes the box: every pick was applied when it was made. */
@@ -641,6 +676,85 @@ When(
     await page.mouse.up();
   },
 );
+
+/**
+ * A column's HEADER on the antd tables, found by the title it says whole (`data-head-tip`): its accessible name
+ * holds its filter's icon too.
+ */
+const columnHeaderCell = (page: Page, title: string) =>
+  tableWidget(page)
+    .getByRole("columnheader")
+    .and(page.locator(`[data-head-tip="${title}"]`));
+
+/**
+ * A real drag of a header, HELD: grabbed by its title's side — never its filter icon, a press there drags
+ * nothing — and brought over the first or the second half of another header AS IT STOOD when the drag began (a
+ * quarter of its width in from that side), the button still down. The columns change places under the pointer on
+ * the way — a held header passes a column once the pointer is a little way into it — and the one aimed at is
+ * passed when the pointer comes into the half named from the far side: "before" a column from its right,
+ * "after" it from its left. The pointer is NOT brought to that header again once the columns have moved: that
+ * would be the hand going back, and the two would swap again.
+ */
+async function holdHeaderOver(page: Page, title: string, target: string, half: "first" | "second"): Promise<void> {
+  // The headers in view: the pointer cannot reach one above the window's edge — and the page may stand lower
+  // than it opened (a menu that was open took it there).
+  await columnHeaderCell(page, title).scrollIntoViewIfNeeded();
+  await columnHeaderCell(page, target).scrollIntoViewIfNeeded();
+  const from = await settledBox(columnHeaderCell(page, title));
+  const to = await settledBox(columnHeaderCell(page, target));
+  const start = { x: from.x + 12, y: from.y + from.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Past the browser's drag threshold first, then to the place: a drag starts only once the pointer has moved.
+  await page.mouse.move(start.x + 6, start.y, { steps: 3 });
+  await page.mouse.move(to.x + to.width * (half === "first" ? 0.25 : 0.75), to.y + to.height / 2, { steps: 12 });
+}
+
+/** A header dragged and let go (the grid's own step is "… onto the … column"): before or after another column. */
+When(
+  /^I drag the header of the "([^"]*)" column (before|after) the "([^"]*)" column$/,
+  async ({ page }, title: string, place: "before" | "after", target: string) => {
+    await holdHeaderOver(page, title, target, place === "before" ? "first" : "second");
+    await page.mouse.up();
+  },
+);
+
+/** The header held there — the button is NOT let go: what the table shows while a header is dragged. */
+When(
+  /^I hold the header of the "([^"]*)" column over the (first|second) half of the "([^"]*)" column$/,
+  async ({ page }, title: string, half: "first" | "second", target: string) => {
+    await holdHeaderOver(page, title, target, half);
+  },
+);
+
+When("I let the header go", async ({ page }) => {
+  await page.mouse.up();
+});
+
+/**
+ * The columns that changed places have reached them: no slide is on its way (the slides are animations named
+ * `ww-column-slide`). The pointer is then over whatever stands there now — the column in hand itself, as a rule.
+ */
+Then("the columns have stopped sliding", async ({ page }) => {
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((animation) => animation.id === "ww-column-slide").length),
+    )
+    .toBe(0);
+});
+
+/** Escape ends a drag with no drop — the header is given up; the button is let go after, as a hand does. */
+When("I give the drag of the header up with Escape", async ({ page }) => {
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+});
+
+/** The header in hand says so, wherever its column stands meanwhile. */
+Then(/^the header of the "([^"]*)" column is (held|not held)$/, async ({ page }, title: string, state: string) => {
+  const header = columnHeaderCell(page, title);
+  if (state === "held") await expect(header).toHaveAttribute("data-dragging", "true");
+  else await expect(header).not.toHaveAttribute("data-dragging");
+});
 
 When("I reset the columns of the table", async ({ page }) => {
   await columnReset(page).click();

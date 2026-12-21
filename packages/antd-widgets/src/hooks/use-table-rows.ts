@@ -9,14 +9,7 @@
  * (a link, a button, a form control) OWNS its click and never selects the
  * row. Hooks and pure helpers; each table's own hook composes them.
  */
-import {
-  createElement,
-  useCallback,
-  useMemo,
-  type MouseEvent,
-  type TdHTMLAttributes,
-  type ThHTMLAttributes,
-} from "react";
+import { createElement, useCallback, useMemo, type MouseEvent, type TdHTMLAttributes } from "react";
 import type { TableColumnType, TableProps } from "antd";
 import { getPath, type Emit, type PortDefinition, type ReadableStore } from "@wirework/schema";
 import { usePort } from "@wirework/react";
@@ -78,6 +71,8 @@ export interface ClickKeys {
  * rows another library renders and hands a DOM event (table-kit.ts).
  */
 export function clickedOn(target: EventTarget | null, within: Element, keys: ClickKeys): Clicked {
+  // A click React brings up from a box a cell OPENED outside the row (a question's OK, a menu) is that box's own.
+  if (target instanceof Node && !within.contains(target)) return { on: "control" };
   const control = target instanceof Element ? target.closest(INTERACTIVE) : null;
   if (control === null || !within.contains(control)) return { on: "row" };
   if (!control.matches("a[href]")) return { on: "control" };
@@ -135,13 +130,13 @@ export function antdColumnOf(
   rowKey: string,
   /** The cell selection's attributes of a cell of this column (use-cell-selection.ts), when cells are selected. */
   selection?: (column: number, rendered: RenderedRow) => Readonly<Record<string, string | undefined>>,
-): TableColumnType<RenderedRow> & { key: string } {
+): TableColumnType<RenderedRow> {
   return {
-    key: `${index}:${column.property}`,
+    // (Its KEY is whoever orders the columns' to give — one that stays with the column when it moves:
+    // `columnKeys` of column-state.ts, in use-table-headers.ts.)
     // The title stays TEXT: antd names the header by it for screen readers.
     title: column.title,
-    // With `oneLineHeaders` a title is one line, cut where it does not fit: what its tip then says (use-cell-tip.ts).
-    onHeaderCell: () => ({ "data-head-tip": column.title }) as ThHTMLAttributes<HTMLElement>,
+    // (What the header CELL says of itself — its title whole, its pin, its drag — is use-table-headers.ts's.)
     // The width the table's least width is the sum of (tableWidth): narrower than that, the table scrolls sideways.
     width: columnWidth(column, rowKey),
     render: (_, rendered) =>

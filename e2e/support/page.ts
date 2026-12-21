@@ -10,6 +10,8 @@ export const PAGE_PATHS: Record<string, string> = {
   flexlayout: "/demo/flexlayout",
   roles: "/demo/roles",
   editor: "/demo/editor",
+  selection: "/demo/selection",
+  ai: "/demo/ai",
   builder: "/builder",
 };
 

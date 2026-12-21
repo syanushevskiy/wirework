@@ -59,6 +59,7 @@ export function createAntdInfiniteTable({
         orderBy: viewModel.inputs.orderBy,
         filters: viewModel.inputs.filters,
         columnState: viewModel.inputs.columnState,
+        selectedKeys: viewModel.inputs.selectedKeys,
       },
       infiniteTableContract.io.inputs,
       {
@@ -71,6 +72,7 @@ export function createAntdInfiniteTable({
         toolbar: viewModel.toolbar,
         filters: viewModel.filters,
         rowActions: viewModel.rowActions,
+        rowSelection: viewModel.rowSelection,
         cellSelection: viewModel.cellSelection,
         exportName: viewModel.exportName,
         loadingIndicator: viewModel.loadingIndicator,
@@ -107,6 +109,8 @@ export function createAntdInfiniteTable({
         data-wrap-cells={viewModel.wrapCells}
         data-one-line-headers={viewModel.oneLineHeaders}
         data-selected={view.cells.selected}
+        data-row-selection={viewModel.rowSelection}
+        data-selected-rows={view.selection?.keys.length}
         {...view.cells.root}
         {...tip.root}
       >
@@ -119,6 +123,7 @@ export function createAntdInfiniteTable({
             items={view.toolbar}
             columnMenu={view.columnMenu}
             align={viewModel.toolbarAlign}
+            selection={view.selection}
           />
           {/*
           The box the rows scroll in: as tall as the settings say (at most the height, exactly it, or what fills the

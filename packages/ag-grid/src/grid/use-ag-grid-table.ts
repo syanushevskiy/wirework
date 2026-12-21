@@ -33,6 +33,7 @@ import {
   useRenderedRows,
   useRowActionEntries,
   useTableColumns,
+  useRowSelection,
   useTableLoadingIndicator,
   waitingStatus,
   useTableToolbar,
@@ -41,6 +42,7 @@ import {
   type CellSelectionView,
   type ColumnMenuView,
   type LoadingIndicatorView,
+  type RowSelectionView,
   type TableCellRenderers,
   type TablePaths,
   type TablePorts,
@@ -94,6 +96,8 @@ export interface AgGridTableView {
   toolbar: ToolbarEntry[];
   filters: ToolbarFilterEntry[];
   cells: CellSelectionView;
+  /** The row selection, when rows are selected with checkboxes (the `rowSelection` setting). */
+  selection: RowSelectionView | undefined;
   /** The box the grid and the line under its rows are in, and how tall it is. */
   boxRef: RefObject<HTMLDivElement | null>;
   boxStyle: BoxStyle;
@@ -173,14 +177,17 @@ export function useAgGridTable(
     paths.rows,
   );
   const filter = useFilterChoice(store, emit, paths, ports);
+  // Rows are selected among the rows HELD: the header's checkbox is for those, a key stays when its row is dropped.
+  const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
   const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {
     loading,
     filtered: filter.filtered,
     resetFilters: filter.resetFilters,
+    selection: rowSelection,
   });
   const filters = useToolbarFilters(store, paths.filters, ports.filters, settings.filters, filter);
   const filtersMenu = useFiltersMenu(settings.filtersMenu, menuFilters, filter);
-  const actions = useRowActionEntries(emit, settings.rowActions, rowActions);
+  const actions = useRowActionEntries(emit, settings.rowActions, rowActions, rowSelection);
 
   // A click on a cell, decided in one place as the tables decide it: the row's, a link's the page follows, or a
   // control's own.
@@ -241,7 +248,8 @@ export function useAgGridTable(
   // The definitions say what a column IS — its place, its width, the edge it is pinned to. Nothing that changes
   // as the table is used is in them: the grid would make every cell again.
   const { rowKey, wrapCells, oneLineHeaders } = settings;
-  const hasActions = actions.entries.length > 0;
+  // The column at the start of the rows: their checkbox, their actions — there with either.
+  const hasActions = actions.width > 0;
   const columnDefs = useMemo<ColDef<GridRow>[]>(() => {
     const data = menu.columns.map((column, at): ColDef<GridRow> => {
       const width = columnWidth(column, rowKey);
@@ -389,6 +397,7 @@ export function useAgGridTable(
     toolbar,
     filters,
     cells: selection,
+    selection: rowSelection,
     boxRef,
     boxStyle,
     minWidth,

@@ -22,7 +22,7 @@
  * reading the same two ports and emitting the same `filter-changed` — with
  * the dropdowns on too, both show one choice.
  */
-import { createElement, useCallback, useMemo } from "react";
+import { createElement, useCallback, useMemo, type ThHTMLAttributes } from "react";
 import { CalendarOutlined, SearchOutlined } from "@ant-design/icons";
 import type { TableColumnsType, TableColumnType, TableProps } from "antd";
 import type { Emit, PortDefinition, ReadableStore } from "@wirework/schema";
@@ -44,7 +44,9 @@ import { HeaderPeriod } from "../widgets/header-period";
 import { HeaderSearch } from "../widgets/header-search";
 import { HeaderValues } from "../widgets/header-values";
 import type { CellSelectionView } from "./use-cell-selection";
+import type { HeaderDrag } from "./use-header-drag";
 import type { TableCellRenderers } from "./use-table-cell";
+import { columnKeys } from "../column-state";
 import { antdColumnOf, type RenderedRow } from "./use-table-rows";
 
 /** The events the headers emit — the part of every table kind's events a header decides. */
@@ -178,6 +180,8 @@ export function useTableHeaders(
   selection?: CellSelectionView["cellAttributes"],
   /** The edge each pinned column stands at (the column menu's state): it stays in view while the others scroll sideways. */
   pinned: Readonly<Record<string, ColumnPin>> = NOT_PINNED,
+  /** What a header cell carries while headers are dragged to move their columns (use-header-drag.ts). */
+  drag?: HeaderDrag,
 ): TableHeadersView {
   const chosen = usePort(store, paths.filterIn, ports.filterIn) ?? NOTHING_CHOSEN;
   const searched = usePort(store, paths.filterLike, ports.filterLike) ?? NOTHING_SEARCHED;
@@ -196,20 +200,29 @@ export function useTableHeaders(
   // The antd columns, and the way back from antd's column key to the column.
   const { tableColumns, byKey } = useMemo(() => {
     const byKey = new Map<string, TableColumn>();
+    // Keys that stay with a column when it moves: its cells are moved, not made anew.
+    const keys = columnKeys(filterable);
     const tableColumns = filterable.map((column, index) => {
-      const base = antdColumnOf(column, index, cells, rowKey, selection);
-      byKey.set(base.key, column);
+      const key = keys[index] ?? column.property;
+      const base = { ...antdColumnOf(column, index, cells, rowKey, selection), key };
+      byKey.set(key, column);
       const { filter } = column;
       const edge = pinned[column.property];
       return {
         ...base,
-        // Pinned: antd keeps it at that edge; its header says so for tests.
-        ...(edge === undefined
-          ? {}
-          : {
-              fixed: edge,
-              onHeaderCell: () => ({ "data-head-tip": column.title, "data-pinned": edge }) as Record<string, string>,
-            }),
+        // Pinned: antd keeps it at that edge.
+        ...(edge === undefined ? {} : { fixed: edge }),
+        // The header cell: its title whole — with `oneLineHeaders` a title is cut where it does not fit, and this is
+        // what its tip then says (use-cell-tip.ts) —, its column's property (what the body's cells say too: a
+        // column is found whole by it, column-slide.ts), the edge it is pinned to, and — while headers are dragged —
+        // that it can be, with the drag's handlers and mark (use-header-drag.ts).
+        onHeaderCell: () =>
+          ({
+            "data-head-tip": column.title,
+            "data-head-property": column.property,
+            ...(edge === undefined ? {} : { "data-pinned": edge }),
+            ...drag?.(column.property),
+          }) as ThHTMLAttributes<HTMLElement>,
         ...(offered ? headerOf(column, current, order) : {}),
         // The filter row: the title above the column's own control.
         ...(filterRow && filter !== undefined
@@ -228,7 +241,7 @@ export function useTableHeaders(
       };
     });
     return { tableColumns, byKey };
-  }, [filterable, cells, offered, filterRow, current, order, emit, rowKey, selection, pinned]);
+  }, [filterable, cells, offered, filterRow, current, order, emit, rowKey, selection, pinned, drag]);
   // The least width the table needs: narrower than this its box scrolls sideways, wider and the table fills it.
   const scroll = useMemo(() => ({ x: tableWidth(columns, rowKey) }), [columns, rowKey]);
 

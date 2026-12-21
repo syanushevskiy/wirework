@@ -154,6 +154,48 @@
   }
 }
 
+/*
+ * ROW SELECTION (doc/ADR/0031-row-selection-and-bulk-actions.md): a row's checkbox stands before its actions and is
+ * always in view; a selected row is tinted — CSS alone, from the checkbox that says so.
+ */
+.ww-table__row-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+}
+
+.ww-table .ant-table-tbody > tr:has(.ww-table__row-select[data-row-selected="true"]) > td {
+  background: var(--ant-control-item-bg-active, #e6f4ff);
+}
+
+/* How many rows are selected, straight after the title: the title then keeps no room to its right. */
+.ww-table__selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.ww-table__title:has(+ .ww-table__selection) {
+  margin-right: 0;
+}
+
+/* `toolbarAlign: "left"`: the filters and the tools follow it, as they follow the title. */
+.ww-table__bar[data-align="left"] .ww-table__selection {
+  margin-right: 0;
+}
+
+/*
+ * A HEADER DRAGGED to move its column (hooks/use-header-drag.ts): the columns change places while it is held, so
+ * the header of the column in hand is marked — tinted, a line under it — wherever the column stands meanwhile.
+ * (How the columns slide to their places is column-slide.ts: an animation per cell, nothing here.)
+ */
+.ww-table .ant-table-thead > tr > th[data-dragging="true"] {
+  background: color-mix(in srgb, var(--ant-color-primary, #1677ff) 12%, var(--ant-color-bg-container, #fff));
+  box-shadow: inset 0 -2px 0 0 var(--ant-color-primary, #1677ff);
+}
+
 /* The header over the row actions: a name for a screen reader, nothing to see. */
 .ww-table__actions-title {
   position: absolute;
@@ -468,6 +510,60 @@
   width: 100%;
 }
 
+/*
+ * A select's CLEAR button stands BESIDE its arrow, never in its place. antd draws the two on one spot and swaps them
+ * under the pointer — so a hand going for the arrow, to close a list of several values that stays open after a pick,
+ * found the clear button there and emptied the filter. Here the button is IN THE LINE: after what is chosen and
+ * before whatever stands at the select's end (the arrow, a spinner, a status icon beside it), so no offset is
+ * counted and nothing can come to lie over it; the arrow stays in view under the pointer. The button is there while
+ * something is chosen, seen or not — its room does not come and go under the pointer. Every select of the widgets:
+ * the tables' filters, the filter bar, the two select widgets.
+ */
+.ww-select.ant-select.ant-select-allow-clear.ant-select-show-arrow .ant-select-clear {
+  /* antd places it absolutely, over the arrow: back into the line, in its own place. */
+  position: relative;
+  inset: auto;
+  order: 1;
+  flex: none;
+  align-self: center;
+  margin: 0;
+  margin-inline: 4px 6px;
+}
+
+.ww-select.ant-select.ant-select-allow-clear.ant-select-show-arrow .ant-select-suffix:not(:last-child) {
+  order: 2;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/*
+ * The button is 12 px, the arrow 6 px away: what TAKES the press is taller than the button and a little wider —
+ * 18 by 24 px, ending short of the arrow — so a finger or an unsteady pointer meets the one it went for.
+ */
+.ww-select.ant-select.ant-select-allow-clear.ant-select-show-arrow .ant-select-clear::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
+}
+
+/*
+ * UNDER A COLUMN'S TITLE (the filter row) a select is as narrow as its column, and a chosen value, the clear button
+ * and the arrow do not all fit: the value would be folded into "+ 1 …". So there, while something is chosen, the
+ * clear button stands ALONE where the arrow was — always in view, not only under the pointer: one thing at that
+ * spot at a time, and never one coming up in the other's place. (The list still opens by a press anywhere on the
+ * select.) The grid's filter row says the same in its own stylesheet.
+ */
+.ww-table__header
+  .ww-select.ant-select.ant-select-allow-clear.ant-select-show-arrow
+  .ant-select-suffix:not(:last-child) {
+  display: none;
+}
+
+.ww-table__header .ww-select.ant-select.ant-select-allow-clear.ant-select-show-arrow .ant-select-clear {
+  margin-inline-end: 0;
+  opacity: 1;
+}
+
 /* A dialog shown IN PLACE (previews, stories): antd renders it inside this positioned box instead of over the page. */
 .ww-dialog--inline {
   position: relative;
@@ -495,7 +591,10 @@
 .ww-menu {
   position: relative;
   box-sizing: border-box;
+  /* A column: the toggle button's row, when there is one, over the items, which take what is left. */
+  display: flex;
   flex: none;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   /* A double click or a key moves the edge at once but not abruptly; a drag follows the pointer, never behind it. */
@@ -509,8 +608,43 @@
 }
 
 .ww-menu__items {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: hidden auto;
+}
+
+/*
+  THE TOGGLE BUTTON (doc/ADR/0025-menu.md): at the top's right while the menu is open, always in view. Collapsed, it
+  stands over the rail's middle and is OUT OF SIGHT until the pointer is over the menu or the keyboard's focus on the
+  button — there to open the menu again, never in the way of the icons. Hidden by opacity, not removed: the rail
+  keeps its height and the keyboard still reaches it. Where nothing hovers (a touch screen) it is always in view.
+*/
+.ww-menu__head {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 0.5rem 0.75rem 0;
+}
+
+.ww-menu[data-state="collapsed"] .ww-menu__head {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.ww-menu[data-state="collapsed"] .ww-menu__toggle {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.ww-menu[data-state="collapsed"]:hover .ww-menu__toggle,
+.ww-menu[data-state="collapsed"] .ww-menu__toggle:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ww-menu[data-state="collapsed"] .ww-menu__toggle {
+    opacity: 1;
+  }
 }
 
 /* antd's inline menu is as wide as its box and draws its own right border: the menu's edge is the line below. */

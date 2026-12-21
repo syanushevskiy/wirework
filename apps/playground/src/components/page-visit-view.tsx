@@ -51,6 +51,7 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
     views,
     exporting,
     importing,
+    instructing,
     bindingsLocked,
     shownViewModels,
     shownUserViewModels,
@@ -136,7 +137,13 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
         {/* The page's customization in one bar (doc/ADR/0026-customization-ux.md): its views, who it is customized
             for, Edit layout — and, in its menu, the whole shared page as a file (doc/ADR/0011-pages-as-code.md). */}
         {leave.holder}
-        <CustomizeBar toolbar={toolbar} views={views} exporting={exporting} importing={importing} />
+        <CustomizeBar
+          toolbar={toolbar}
+          views={views}
+          exporting={exporting}
+          importing={importing}
+          instructing={instructing}
+        />
         <Typography.Paragraph type="secondary" data-testid="visit-note" className="pg-note">
           {page === BUILDER_PAGE
             ? "Opening this page starts it from its initial state: no data at all."

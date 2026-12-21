@@ -18,7 +18,14 @@ import { extensionOf, type ContractProps, type Piece } from "@wirework/schema";
 import { GRID_TABLE_KIND, gridTableContract, TABLE_MENU_FILTERS } from "./contract";
 import type { AgGridTableOptions, MenuFilterComponent } from "./options";
 
-export { GRID_TABLE_KIND, gridTableContract, menuFilterSchema, MENU_FILTERS, TABLE_MENU_FILTERS } from "./contract";
+export {
+  GRID_TABLE_KIND,
+  GRID_TABLE_POINTS,
+  gridTableContract,
+  menuFilterSchema,
+  MENU_FILTERS,
+  TABLE_MENU_FILTERS,
+} from "./contract";
 export type { MenuFilter } from "./contract";
 export type { AgGridTableOptions, MenuFilterComponent, MenuFilterProps, MenuFilters } from "./options";
 // The standard filters of the filters menu, for a host that registers its own under a standard name and builds it

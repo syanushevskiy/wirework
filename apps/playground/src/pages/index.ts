@@ -39,7 +39,7 @@ for (const [path, value] of Object.entries(
   folders.set(folder, { ...folders.get(folder), [part]: value });
 }
 
-const isDemoPage = (name: string): name is DemoPage => (DEMO_PAGES as readonly string[]).includes(name);
+export const isDemoPage = (name: string): name is DemoPage => (DEMO_PAGES as readonly string[]).includes(name);
 
 /** The page files, read from their folders — every demo page has one, and every folder is a demo page's. */
 export const demoPageFiles: Record<DemoPage, PageFile> = Object.fromEntries(

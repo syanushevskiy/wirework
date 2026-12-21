@@ -6,7 +6,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
-import { closeDropdown, headerFilterTrigger, option } from "../support/antd";
+import { closeDropdown, expectClearBesideArrow, headerFilterTrigger, option } from "../support/antd";
 import { GRID_HEADER, GRID_SIDEWAYS_SCROLLBAR, GRID_TABLE, gridFocusCell } from "../support/ag-grid";
 import type { Console } from "../support/console";
 import { settledBox } from "../support/grid";
@@ -84,6 +84,14 @@ When("I pick {string} in the {string} filter of the filters menu", async ({ page
   await closeDropdown(page);
   await expect(filtersMenu(page)).toBeVisible();
 });
+
+/** A menu filter's select — a small one — has its clear button beside its arrow, never in its place. */
+Then(
+  "the {string} filter of the filters menu shows its clear button beside its arrow",
+  async ({ page }, label: string) => {
+    await expectClearBesideArrow(menuControl(page, label));
+  },
+);
 
 /** The ends are TYPED key by key, each confirmed with Enter; "" leaves an end open. */
 When(

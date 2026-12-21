@@ -27,7 +27,7 @@ export interface CustomizeTexts {
   editLocks: Record<EditLock, string>;
   overlayLocks: Record<OverlayLock, string>;
   viewsLocks: Record<ViewsLock, string>;
-  /** Why a submit was refused; `{name}`, `{page}` and `{detail}` are filled in. */
+  /** Why a submit was refused; `{name}`, `{page}`, `{detail}` and `{containers}` are filled in. */
   problems: Record<ViewProblem["kind"], string>;
   /** Why the shown view cannot be renamed or deleted though the user may edit: it is not the audience's own. */
   notOwnView: string;
@@ -35,7 +35,7 @@ export interface CustomizeTexts {
   done: Record<PageViewDone["kind"], string>;
   copied: string;
   /** What each dialog says it is for. */
-  notes: { share: string; importView: string; exportPage: string; importPage: string };
+  notes: { share: string; importView: string; exportPage: string; importPage: string; instructions: string };
   /** The "add a role" field in the audience list. */
   addRole: string;
   /** Every other word on the bar, in its dialogs and in its questions; `{…}` slots are filled in. */
@@ -61,6 +61,11 @@ export interface CustomizeTexts {
     deleteView: string;
     exportPage: string;
     importPage: string;
+    /** The instructions for an AI agent: the menu's line, the dialog's title, its text's name, its one choice. */
+    exportInstructions: string;
+    instructionsTitle: string;
+    instructionsText: string;
+    instructionsAll: string;
     /** The banner: "Editing “{view}”", "Seen by {audience}", a copy's note, the counts, its buttons. */
     banner: string;
     editingView: string;
@@ -119,6 +124,15 @@ export interface CustomizeTexts {
   };
 }
 
+/**
+ * What the instructions for an AI agent say of how its answer goes back into the application, and in what form it
+ * is wanted — Markdown, written INTO the instructions: a host gives it to `usePageInstructions` as `handBack`. It
+ * is here because it names this bar's own menu; it is no text of the bar's (the bar never shows it), so a host
+ * with a menu worded otherwise writes its own.
+ */
+export const AI_HAND_BACK =
+  'Answer with the WHOLE page file, changed and complete, in one `json` code block a program can read — never a fragment, never "the rest is unchanged" — and, outside the block, a line or two on what you changed and anything the request needs that the catalog does not have. An administrator of the application brings the file back under **⋯ → Admin → Import full page…**. It then REPLACES the shared page — every view, what every role sees, the widgets — after the application has checked it: a file that would not work is refused, with the reason. People\'s personal views are kept.';
+
 export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
   kinds: { base: "Shared", role: "Role: {role}", user: "Personal" },
   groups: { base: "Shared views", role: "Role views", user: "Your views" },
@@ -146,6 +160,9 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     "not-a-view": "This is not a Wirework page view: {detail}",
     "other-page": 'This view is for the page "{page}"',
     "invalid-template": "The layout cannot be used here: {detail}",
+    "not-a-layout": "This file holds more than a layout, so it is not imported: {detail}",
+    "inner-layouts":
+      "This view has its own layouts inside {containers}, and a view made for everyone cannot keep them. Choose “Only me” or a role under Customizing for, then import it.",
     permission: "Your permissions do not include editing pages",
     "no-view": "There is no view on screen to use",
   },
@@ -158,12 +175,15 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
   },
   copied: "Copied to the clipboard",
   notes: {
-    share: "Anyone who opens this page can import this file under ⋯ → Import a view… It holds the layout only.",
+    share:
+      "Anyone who opens this page can import this file under ⋯ → Import a view… It holds the layout — the page's and the ones inside its cards and tabs — and none of your other settings.",
     importView: "Drop a view file shared from this page, or paste its text. It becomes a new view for this audience.",
     exportPage:
       "The whole shared page as one file — its views, what every role sees and the widgets inside its cards. Hand it to a developer to put in the application's source. Personal views are not in it.",
     importPage:
       "Drop a page file exported from this page, or paste its text. It REPLACES the whole shared page — its views, what every role sees and its widgets. Personal views are kept.",
+    instructions:
+      "Give this text to an AI assistant, with what you want changed on this page. It says how a page works, what this application has, and holds this page as it is now. The assistant answers with a page file: bring it back under ⋯ → Admin → Import full page…, which checks it before anything changes.",
   },
   addRole: "Add a role…",
   labels: {
@@ -185,6 +205,10 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     deleteView: "Delete view…",
     exportPage: "Export full page…",
     importPage: "Import full page…",
+    exportInstructions: "Export AI instructions…",
+    instructionsTitle: "Instructions for an AI assistant",
+    instructionsText: "The instructions",
+    instructionsAll: "Describe every widget of the application, not only the ones on this page",
     banner: "Editing the layout",
     editingView: "Editing “{view}”",
     editingLayout: "Editing the layout",
@@ -272,12 +296,17 @@ export const audienceHintText = (option: AudienceOption, texts: CustomizeTexts):
 export const filled = (text: string, facts: Record<string, string>): string =>
   text.replace(/\{(\w+)\}/g, (slot, key: string) => facts[key] ?? slot);
 
+/** A problem's fact as words: a word as it is, a list of them with commas between — nothing else is said. */
+const factText = (fact: unknown): string | undefined =>
+  typeof fact === "string" ? fact : Array.isArray(fact) ? fact.join(", ") : undefined;
+
 /** The words for a refusal, with the problem's own facts filled in. */
 export function viewProblemText(problem: ViewProblem, texts: CustomizeTexts): string {
   const facts: Record<string, string> = Object.fromEntries(
-    Object.entries(problem).filter(
-      (entry): entry is [string, string] => entry[0] !== "kind" && typeof entry[1] === "string",
-    ),
+    Object.entries(problem).flatMap(([name, fact]: [string, unknown]) => {
+      const text = name === "kind" ? undefined : factText(fact);
+      return text === undefined ? [] : [[name, text]];
+    }),
   );
   return filled(texts.problems[problem.kind], facts);
 }

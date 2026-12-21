@@ -43,8 +43,12 @@ export type ViewProblem =
   /** The text is not a Wirework page-view file: unparsable, another kind or version, a field missing. */
   | { kind: "not-a-view"; detail: string }
   | { kind: "other-page"; page: string }
-  /** The registered layout engine refuses the template, or there is no engine of that name. */
+  /** The registered layout engine refuses the template — the page's, or one inside a container —, or there is no engine of that name. */
   | { kind: "invalid-template"; detail: string }
+  /** The file's `cells` hold more than a view does: a widget template chosen, or a setting that is no layout inside a container — the first, at its place. */
+  | { kind: "not-a-layout"; detail: string }
+  /** The file holds layouts inside these containers, and a view of the SHARED page holds none of its own: they would be lost. */
+  | { kind: "inner-layouts"; containers: string[] }
   | { kind: "permission" }
   /** Nothing is shown to copy or share (the page did not resolve). */
   | { kind: "no-view" };

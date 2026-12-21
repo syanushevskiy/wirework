@@ -49,6 +49,8 @@ export const DEMO_PAGES = [
   "flexlayout",
   "roles",
   "editor",
+  "selection",
+  "ai",
 ] as const;
 export type DemoPage = (typeof DEMO_PAGES)[number];
 
@@ -242,6 +244,32 @@ export const samplePeople: Record<DemoRole, SessionUser> = {
 /** What every session answers may do. */
 export const samplePermissions: Permissions = { editPages: true };
 
+/** An invoice of the "Row selection" page: a row its actions mark as paid, remind about, or delete. */
+export interface Invoice {
+  id: string;
+  customer: string;
+  amount: number;
+  status: "Draft" | "Sent" | "Paid";
+  due: string;
+}
+
+const INVOICE_CUSTOMERS = ["Acme", "Globex", "Initech", "Umbrella", "Hooli", "Stark"];
+const INVOICE_STATUSES = ["Draft", "Sent", "Paid"] as const;
+
+/**
+ * The invoices the "Row selection" page starts with — a fresh list every
+ * time, because the page's actions change it: INV-1001 … INV-1012, the
+ * statuses in turn (Draft, Sent, Paid), two per customer.
+ */
+export const sampleInvoices = (): Invoice[] =>
+  Array.from({ length: 12 }, (_, index) => ({
+    id: `INV-${1001 + index}`,
+    customer: INVOICE_CUSTOMERS[index % INVOICE_CUSTOMERS.length] ?? "",
+    amount: 120 + index * 35,
+    status: INVOICE_STATUSES[index % INVOICE_STATUSES.length] ?? "Draft",
+    due: `2026-12-${String(10 + index).padStart(2, "0")}`,
+  }));
+
 /**
  * The DATA each page's visit starts with. Server data is deliberately NOT
  * here: runs and one run reach the store only when the (fake) server
@@ -259,6 +287,10 @@ export const demoPageData: Record<DemoPage, Record<string, unknown>> = {
   roles: {},
   // The code the editor opens with: three lines, so the page shows what a change does.
   editor: { editor: { source: '{\n  "hello": "world"\n}' } },
+  // Twelve invoices the page's actions change in the store: nothing selected, nothing done yet.
+  selection: { selection: { rows: sampleInvoices(), selected: [], last: "Nothing yet" } },
+  // The instructions for an AI agent: nothing until the page's `load` has asked the application for them.
+  ai: { ai: { instructions: "" } },
 };
 
 /**

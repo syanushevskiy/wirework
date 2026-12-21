@@ -27,6 +27,34 @@ export const option = (page: Page, label: string, match: "exact" | "prefix" = "e
     match === "exact" ? `.ant-select-item-option[title="${label}"]` : `.ant-select-item-option[title^="${label}"]`,
   );
 
+/** A Select's arrow (what opens and closes its list) and its clear button, the Select found inside `within`. */
+export const selectArrow = (within: Locator) => within.locator(".ant-select .ant-select-suffix");
+export const selectClear = (within: Locator) => within.locator(".ant-select .ant-select-clear");
+
+/**
+ * Under the pointer a Select shows its clear button BESIDE its arrow — both in view, the button before the arrow and
+ * apart from it, and what is chosen running under neither. (antd draws the two on one spot and swaps them; the
+ * widgets' stylesheet sets them apart.)
+ */
+export async function expectClearBesideArrow(within: Locator): Promise<void> {
+  const select = within.locator(".ant-select");
+  await select.hover();
+  // Both fade in over a fifth of a second: the assertions wait it out.
+  await expect(selectClear(within)).toHaveCSS("opacity", "1");
+  await expect(selectArrow(within)).toHaveCSS("opacity", "1");
+  const [clear, arrow, chosen] = await Promise.all([
+    selectClear(within).boundingBox(),
+    selectArrow(within).boundingBox(),
+    select.locator(".ant-select-content").boundingBox(),
+  ]);
+  if (clear === null || arrow === null || chosen === null) throw new Error("the select has no clear button or arrow");
+  expect(clear.x + clear.width, "the clear button ends before the arrow begins").toBeLessThanOrEqual(arrow.x);
+  expect(chosen.x + chosen.width, "what is chosen ends before the clear button").toBeLessThanOrEqual(clear.x);
+}
+
+/** More options than any Select of the application has: where a walk through a list gives up whatever happens. */
+const MOST_OPTIONS = 500;
+
 /** The option antd has highlighted in the open dropdown — where Enter would land. */
 const activeOption = (page: Page) => dropdown(page).locator(".ant-select-item-option-active");
 
@@ -46,15 +74,26 @@ export async function chooseOption(page: Page, testId: string, label: string, ma
   await expect(dropdown(page)).toBeVisible();
   const wanted = (title: string | null): boolean =>
     title !== null && (match === "exact" ? title === label : title.startsWith(label));
-  // One step per option at most, then one more to see that nothing matched.
-  const options = await dropdown(page).locator(".ant-select-item-option").count();
-  for (let step = 0; step <= options; step += 1) {
-    if (wanted(await activeOption(page).getAttribute("title"))) {
+  // The list is VIRTUAL: only the options near the highlighted one are in the page, so how many there are cannot be
+  // counted there (it was — and an option past the rendered ones was "not in the dropdown" the day the list grew).
+  // Down goes on until the highlight is back where it began: antd goes round from the last option to the first.
+  let first: string | null = null;
+  for (let step = 0; step < MOST_OPTIONS; step += 1) {
+    const title = await activeOption(page).getAttribute("title");
+    if (wanted(title)) {
       await control.press("Enter");
       await expect(dropdown(page)).toHaveCount(0);
       return;
     }
+    if (step === 0) first = title;
+    else if (title === first) break;
     await control.press("ArrowDown");
+    // The highlight moves a moment after the key: wait for it, or the same option is read twice and taken for
+    // the round's end. (A list of one option never moves: the wait gives up and the round ends.)
+    await expect
+      .poll(() => activeOption(page).getAttribute("title"), { timeout: 2_000 })
+      .not.toBe(title)
+      .catch(() => undefined);
   }
   throw new Error(`no option "${label}" in the dropdown of "${testId}"`);
 }
@@ -78,9 +117,11 @@ export const headerFilterDropdown = (page: Page) =>
 export const headerFilterTrigger = (header: Locator) =>
   header.locator(`.ant-table-filter-trigger, ${GRID_FILTER_TRIGGER}`);
 
-/** A button of the open Popconfirm (a question asked before a destructive click); it lives outside the trigger. */
-export const confirmButton = (page: Page, label: string) =>
-  page.locator(".ant-popconfirm:not(.ant-popover-hidden)").getByRole("button", { name: label });
+/** The open Popconfirm (a question asked before a destructive click); it lives outside the trigger. */
+export const confirmQuestion = (page: Page) => page.locator(".ant-popconfirm:not(.ant-popover-hidden)");
+
+/** A button of the open Popconfirm. */
+export const confirmButton = (page: Page, label: string) => confirmQuestion(page).getByRole("button", { name: label });
 
 /** Close an open Select's popup without choosing. */
 export const closeDropdown = async (page: Page) => {

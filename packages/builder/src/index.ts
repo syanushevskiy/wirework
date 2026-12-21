@@ -70,6 +70,8 @@ export type { PageViewDone, PageViewPanel, PageViewPanelKind, PageViewsInput, Pa
 
 export { downloadTextFile, usePageExport } from "./use-page-export";
 export type { PageExportInput, PageExportPanel, PageExportState } from "./use-page-export";
+export { usePageInstructions } from "./use-page-instructions";
+export type { PageInstructionsInput, PageInstructionsPanel, PageInstructionsState } from "./use-page-instructions";
 
 export { usePageImport } from "./use-page-import";
 export type { PageImportHookInput, PageImportPanel, PageImportState, PageImportSummary } from "./use-page-import";

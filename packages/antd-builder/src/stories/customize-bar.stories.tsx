@@ -10,7 +10,7 @@ import {
   type EditTarget,
 } from "@wirework/builder";
 import { CustomizeBar } from "../customize-bar";
-import { layoutEngines, treesWithViews } from "../__tests__/fixtures";
+import { counter, layoutEngines, registryWith, treesWithViews } from "../__tests__/fixtures";
 
 type Args = {
   editLock: EditLock | undefined;
@@ -58,6 +58,7 @@ function Bar(args: Args) {
   const views = usePageViews({
     commit,
     editLock: args.editLock,
+    registry: registryWith(counter),
     layoutEngines: layoutEngines(),
     page: "demo",
     trees,

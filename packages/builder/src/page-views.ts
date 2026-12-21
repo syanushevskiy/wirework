@@ -6,11 +6,19 @@
  * prebuilt for that role, doc/ADR/0012-roles.md) or one of the user's own
  * (`userViewModels.pages.<page>.templates.<name>`, mine). Nothing here is
  * stored: the list is derived from the trees, the file is the template with
- * its page and name around it.
+ * its page and name around it — and the layouts inside the view's
+ * containers, where it has its own.
  */
-import { isPlainObject, type FormatStamp, type PageViewModel } from "@wirework/schema";
+import {
+  isPlainObject,
+  userCellsSchema,
+  type FormatStamp,
+  type PageViewModel,
+  type WidgetUserViewModel,
+} from "@wirework/schema";
 import {
   errorText,
+  issuesText,
   resolveTemplate,
   stampProblem,
   upgradeTrees,
@@ -84,6 +92,13 @@ export interface PageViewFile {
   page: string;
   name: string;
   template: PageViewModel;
+  /**
+   * The layouts INSIDE the view's containers, where the view has its own —
+   * by the container's key (`card-1`, `card-1/card-2`), each the container's
+   * setting that holds the layout, as the overlay keeps it for the view
+   * (`viewCells.<view>`). Absent: the containers show the page's own.
+   */
+  cells?: Record<string, WidgetUserViewModel>;
 }
 
 /** The file of a view; `versions` is the format the trees it is taken from are in (`migrations.current()`). */
@@ -92,6 +107,7 @@ export const pageViewFile = (
   name: string,
   template: PageViewModel,
   versions?: FormatStamp,
+  cells?: Record<string, WidgetUserViewModel>,
 ): PageViewFile => ({
   kind: PAGE_VIEW_FILE_KIND,
   version: PAGE_VIEW_FILE_VERSION,
@@ -99,6 +115,7 @@ export const pageViewFile = (
   page,
   name,
   template,
+  ...(cells === undefined || Object.keys(cells).length === 0 ? {} : { cells }),
 });
 
 /** What reads a view file of ANOTHER data format: the steps, and the widgets as registered now. */
@@ -122,8 +139,10 @@ function parseJson(text: string): { value: unknown } | { problem: ViewProblem } 
  * Read a view file back: the shape, then the template by the registered
  * engine (`resolveTemplate`: no template, an unknown engine or a template
  * it refuses). The page and the name are checked by the caller, who knows
- * which page is open and which names are taken. The template kept is the
- * one the engine validated.
+ * which page is open and which names are taken — and so is what the file's
+ * `cells` hold (`viewLayoutCells`: the caller knows the page's containers);
+ * here they are read by their shape alone. The template kept is the one the
+ * engine validated.
  *
  * A file of an OLDER data format is brought forward first, through the same
  * door every stored tree goes through (`door`); one saved by a NEWER
@@ -148,20 +167,29 @@ export function parsePageViewFile(
   if (typeof name !== "string") return { problem: { kind: "not-a-view", detail: "no name" } };
   const unread = stampProblem(value["versions"], door?.migrations);
   if (unread !== undefined) return { problem: { kind: "not-a-view", detail: unread } };
-  // The template as an overlay of one view: the shape the door reads.
-  const template =
+  const cells = userCellsSchema.safeParse(value["cells"] ?? {});
+  if (!cells.success) return { problem: { kind: "not-a-view", detail: `cells: ${issuesText(cells.error)}` } };
+  // The view as an overlay of one view — its template, and what it holds for itself: the shape the door reads.
+  const given = { template: value["template"], cells: cells.data };
+  const held =
     door === undefined
-      ? value["template"]
+      ? undefined
       : upgradeTrees(
           {
             userViewModels: {
               versions: value["versions"] as FormatStamp | undefined,
-              pages: { [page]: { templates: { [name]: value["template"] as PageViewModel } } },
+              pages: {
+                [page]: {
+                  templates: { [name]: given.template as PageViewModel },
+                  viewCells: { [name]: given.cells },
+                },
+              },
             },
           },
           door,
-        ).userViewModels?.pages?.[page]?.templates?.[name];
-  const resolution = resolveTemplate(layoutEngines, template);
+        ).userViewModels?.pages?.[page];
+  const read = door === undefined ? given : { template: held?.templates?.[name], cells: held?.viewCells?.[name] };
+  const resolution = resolveTemplate(layoutEngines, read.template);
   if (resolution.problem !== undefined) return { problem: { kind: "invalid-template", detail: resolution.problem } };
-  return { file: pageViewFile(page, name, resolution.template, door?.migrations.current()) };
+  return { file: pageViewFile(page, name, resolution.template, door?.migrations.current(), read.cells) };
 }

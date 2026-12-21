@@ -35,6 +35,8 @@ export function GridCell({ data, tableColumn: column, at }: CustomCellRendererPr
       data-tip={cellText(value) || undefined}
       data-property={column.property}
       data-cell={column.cell?.kind ?? "text"}
+      // A row selected with its checkbox is tinted: the grid's row is several elements, so every cell says it.
+      data-row-selected={body.actions.selection?.isSelected(rendered.key)}
       {...body.attributes?.(at, rendered)}
     >
       <TableCell column={column} row={rendered.row} value={value} cells={body.cells} />
@@ -66,7 +68,12 @@ export function GridActionsCell({ data }: CustomCellRendererProps<GridRow>) {
   if (body === undefined || rendered === undefined) return null;
   return (
     <div className="ww-ag-grid__cell ww-ag-grid__cell--actions" data-cell="actions">
-      <RowActionsCell entries={body.actions.entries} rendered={rendered} act={body.actions.act} />
+      <RowActionsCell
+        entries={body.actions.entries}
+        rendered={rendered}
+        act={body.actions.act}
+        selection={body.actions.selection}
+      />
     </div>
   );
 }

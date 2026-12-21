@@ -34,6 +34,8 @@ const ICONS: Partial<Record<PageRoute["page"], string>> = {
   flexlayout: "layout",
   roles: "team",
   editor: "code",
+  selection: "file",
+  ai: "star",
   builder: "build",
 };
 

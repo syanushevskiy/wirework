@@ -242,6 +242,7 @@ Feature: The grid table's filters — in its headers, above it, and behind its "
     When I open the filters menu of the table
     And I pick "qa-2" in the "Runner" filter of the filters menu
     Then the "Runner" filter of the filters menu holds "qa-2"
+    And the "Runner" filter of the filters menu shows its clear button beside its arrow
     And the filters menu counts 1 filter
     And the first table row is "123457"
     And the table row "123457" shows "qa-2" for "runner"
