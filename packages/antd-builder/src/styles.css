@@ -458,3 +458,55 @@
 .ww-builder-params .ant-form-item {
   margin-bottom: 0;
 }
+
+/*
+ * ---- the page's structure as text (doc/ADR/0033-page-structure-as-text.md) ----
+ *
+ * The editor in the page's place: a box of its own that scrolls inside itself, so the banner's buttons stay in
+ * sight. `.cm-*` are CodeMirror's documented class names.
+ */
+.ww-structure {
+  overflow: hidden;
+  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  border-radius: 0.5rem;
+  background: var(--ant-color-bg-container, #ffffff);
+}
+
+.ww-structure .cm-editor {
+  height: 65vh;
+  min-height: 24rem;
+  font-size: 0.875rem;
+}
+
+.ww-structure .cm-scroller {
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The focus is seen as every other field's is. */
+.ww-structure:focus-within {
+  border-color: var(--ant-color-primary, #1677ff);
+}
+
+.ww-structure .cm-editor.cm-focused {
+  outline: none;
+}
+
+/* The page under the text: unseen and out of the way, yet as wide as it was — a layout that measures itself has nothing to redo. */
+.ww-structure-page {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Why the page cannot take the text: a line of its own under the banner's buttons; empty, it stays (a live region) and takes no line. */
+.ww-structure-problem {
+  flex: 1 0 100%;
+  /* The palette's darker red: about 5:1 on the banner's blue, where the theme's error colour falls under AA. */
+  color: var(--ant-red-7, #cf1322);
+  overflow-wrap: anywhere;
+}
+
+.ww-structure-problem:empty {
+  flex: 0 0 0;
+}

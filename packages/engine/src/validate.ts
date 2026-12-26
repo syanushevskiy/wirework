@@ -82,8 +82,8 @@ interface Layer {
   overlays: Overlays;
 }
 
-/** How a cell problem reads in a boot report. */
-function cellProblemMessage(problem: CellProblem, registry: WidgetRegistry): string {
+/** How a cell problem reads in a boot report — and to whoever checks a layout before it is taken (the builder). */
+export function cellProblemMessage(problem: CellProblem, registry: WidgetRegistry): string {
   switch (problem.kind) {
     case "unknown-widget":
       return `unknown widget "${problem.widget}" (registered: ${registry.keys().join(", ") || "none"})`;

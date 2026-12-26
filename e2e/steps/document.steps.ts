@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
+import { standInForClipboard } from "../support/clipboard";
 import { live } from "../support/page";
 
 const { When, Then } = createBdd();
@@ -124,31 +125,6 @@ Then("the file saved does not hold {string}", async ({ page }, fragment: string)
   expect(file, "a file was saved").toBeDefined();
   expect(file?.text.includes(fragment), `the file does not hold ${fragment}`).toBe(false);
 });
-
-/**
- * What this page was asked to copy, kept IN THE PAGE: the machine's clipboard is shared by every worker of a run —
- * another scenario reads it —, so the scenario's copy never reaches it. The page's `writeText` is stood in for
- * before the press; the widget is told the copy went well, as the browser would tell it.
- */
-declare global {
-  interface Window {
-    wireworkCopied?: string;
-  }
-}
-
-const standInForClipboard = (page: Page, refuses: boolean) =>
-  page.evaluate((refused) => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: (text: string) => {
-          if (refused) return Promise.reject(new Error("The clipboard is not this page's to write"));
-          window.wireworkCopied = text;
-          return Promise.resolve();
-        },
-      },
-    });
-  }, refuses);
 
 When("I copy the document {string}", async ({ page }, name: string) => {
   await standInForClipboard(page, false);

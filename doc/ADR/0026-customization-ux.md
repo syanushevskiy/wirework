@@ -139,7 +139,9 @@ Its rules:
   the reason. **Add a role…** is a field at the foot of the list.
 - **Layout engine**: a choice while the layout is empty ("Layout"), then a
   quiet fact (`engine`).
-- **Edit layout** (`page-edit`), primary; locked, its reason is IN SIGHT
+- **Edit layout** (`page-edit`), primary — with a host that gives the bar
+  `structure`, it opens on the page's structure as text, the page itself one
+  press away (ADR-0033); locked, its reason is IN SIGHT
   beside it (`edit-lock-reason`, the button's `aria-describedby`).
 - A bar given no views has no view menu: the page's file is then a **⋯** of
   the bar's own (`page-actions`), each action with its reason when locked.
@@ -153,7 +155,10 @@ Its rules:
 (`pending-changes`, polite live region), then **Discard** (`page-cancel`)
 and **Done** / **Save changes** (`page-save`) — Done while nothing changed —
 and, when the view is not the audience's own, a line of its own: "Saving
-keeps your changes as a new view of its own" (`edit-banner-note`).
+keeps your changes as a new view of its own" (`edit-banner-note`). Before
+Discard stand the ways between the page and its structure as text: **Copy**
+and **Go back** while the text is shown, **Show structure** while the page
+is (ADR-0033).
 
 ### The dialogs
 

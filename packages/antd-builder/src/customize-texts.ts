@@ -10,6 +10,7 @@ import type {
   PageViewChoice,
   PageViewDone,
   PageViewKind,
+  StructureProblem,
   ViewProblem,
   ViewsLock,
 } from "@wirework/builder";
@@ -29,6 +30,8 @@ export interface CustomizeTexts {
   viewsLocks: Record<ViewsLock, string>;
   /** Why a submit was refused; `{name}`, `{page}`, `{detail}` and `{containers}` are filled in. */
   problems: Record<ViewProblem["kind"], string>;
+  /** Why the page cannot take its structure as the text says it; `{detail}`, `{engine}` and `{cell}` are filled in. */
+  structureProblems: Record<StructureProblem["kind"], string>;
   /** Why the shown view cannot be renamed or deleted though the user may edit: it is not the audience's own. */
   notOwnView: string;
   /** What was just done, said for a moment; `{name}` is filled in. */
@@ -72,6 +75,12 @@ export interface CustomizeTexts {
     editingLayout: string;
     seenBy: string;
     makesCopy: string;
+    /** The page's structure as text: its name, the banner's ways to it and back, and the question before a text with a problem is dropped. */
+    structure: string;
+    showStructure: string;
+    goBack: string;
+    dropTextTitle: string;
+    dropTextOk: string;
     noChanges: string;
     unsaved: string;
     unsavedMany: string;
@@ -166,6 +175,14 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     permission: "Your permissions do not include editing pages",
     "no-view": "There is no view on screen to use",
   },
+  structureProblems: {
+    "not-json": "The text is not valid JSON: {detail}",
+    "invalid-layout": "The layout cannot be used here: {detail}",
+    "other-engine": "The page's layout engine cannot be changed here: keep “engine” as {engine}",
+    "broken-cell": "The cell “{cell}” would not work: {detail}",
+    "foreign-cell":
+      "The cell “{cell}” is not one of this page's. Your own view can move, resize and leave out what the page has; it cannot add to it.",
+  },
   notOwnView: "Only views made for this audience can be renamed or deleted — save a copy to change this one",
   done: {
     "save-as": "Saved the view “{name}”",
@@ -214,6 +231,11 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     editingLayout: "Editing the layout",
     seenBy: "seen by {audience}",
     makesCopy: "Saving keeps your changes as a new view of its own",
+    structure: "The page's structure",
+    showStructure: "Show structure",
+    goBack: "Go back",
+    dropTextTitle: "Discard what you changed in the text?",
+    dropTextOk: "Discard the text",
     noChanges: "No changes yet",
     unsaved: "{count} unsaved change",
     unsavedMany: "{count} unsaved changes",
@@ -300,13 +322,21 @@ export const filled = (text: string, facts: Record<string, string>): string =>
 const factText = (fact: unknown): string | undefined =>
   typeof fact === "string" ? fact : Array.isArray(fact) ? fact.join(", ") : undefined;
 
-/** The words for a refusal, with the problem's own facts filled in. */
-export function viewProblemText(problem: ViewProblem, texts: CustomizeTexts): string {
+/** A problem's own facts filled into its words. */
+function problemWords(words: string, problem: ViewProblem | StructureProblem): string {
   const facts: Record<string, string> = Object.fromEntries(
     Object.entries(problem).flatMap(([name, fact]: [string, unknown]) => {
       const text = name === "kind" ? undefined : factText(fact);
       return text === undefined ? [] : [[name, text]];
     }),
   );
-  return filled(texts.problems[problem.kind], facts);
+  return filled(words, facts);
 }
+
+/** The words for a refusal. */
+export const viewProblemText = (problem: ViewProblem, texts: CustomizeTexts): string =>
+  problemWords(texts.problems[problem.kind], problem);
+
+/** The words for a structure the page cannot take. */
+export const structureProblemText = (problem: StructureProblem, texts: CustomizeTexts): string =>
+  problemWords(texts.structureProblems[problem.kind], problem);

@@ -325,6 +325,22 @@ export const removeCellOp = (ctx: EditContext, cellId: string): Op => {
       : overlay.write(remove(source), (entry) => removeUserCell(entry, ctx.page, key));
 };
 
+/**
+ * The shown layout REPLACED whole by one its engine has validated — the page's structure edited as text
+ * (doc/ADR/0033-page-structure-as-text.md). A cell that is `gone` from it goes as a removed one does: in an
+ * overlay's view with its entry, on the shared page with the templates nobody uses any more.
+ */
+export const replaceLayoutOp = (ctx: EditContext, template: PageViewModel, gone: readonly string[]): Op => {
+  const overlay = overlayTargetOf(ctx.target);
+  const replace = pageOp(ctx, () => template);
+  return (source) =>
+    overlay === undefined
+      ? withoutOrphans(ctx, source, replace(source))
+      : overlay.write(replace(source), (entry) =>
+          gone.reduce((kept, cellId) => removeUserCell(kept, ctx.page, chained(ctx.at, cellId)), entry),
+        );
+};
+
 /** The PAGE's view an edit at a location belongs to — the plan's on the page, the page's own from inside a container. */
 const pageViewOf = (ctx: EditContext, source: EditableTrees): string | undefined =>
   ctx.at === undefined ? ctx.view : shownView(source.viewModels, layersOf(ctx, source), ctx.page);

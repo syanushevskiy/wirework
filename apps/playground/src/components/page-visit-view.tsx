@@ -8,7 +8,7 @@
  */
 import { Flex, Select, Typography } from "antd";
 import { PageView } from "@wirework/react";
-import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
+import { CustomizeBar, PageStructure, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
 import type { PageVisit, Playground } from "../host/boot";
 import { useLeaveGuard } from "../hooks/use-leave-guard";
 import { BUILDER_PAGE, usePlayground } from "../hooks/use-playground";
@@ -52,6 +52,7 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
     exporting,
     importing,
     instructing,
+    structure,
     bindingsLocked,
     shownViewModels,
     shownUserViewModels,
@@ -143,6 +144,7 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
           exporting={exporting}
           importing={importing}
           instructing={instructing}
+          structure={structure}
         />
         <Typography.Paragraph type="secondary" data-testid="visit-note" className="pg-note">
           {page === BUILDER_PAGE
@@ -150,70 +152,76 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
             : "Opening a page starts its own data over. The demo app's global state (app, view models, your overlay) stays until you open the builder or reload."}
         </Typography.Paragraph>
 
-        {adding ? (
-          <WidgetBuilder
+        {/* The page and what is done on it — or, while the edit shows it, the page's structure as text in their place
+            (doc/ADR/0033-page-structure-as-text.md). They stay mounted under it: a form half filled in is kept. */}
+        <PageStructure structure={structure}>
+          {adding ? (
+            <WidgetBuilder
+              registry={registry}
+              contracts={contracts}
+              store={store}
+              actions={actions}
+              predicates={predicates}
+              appearances={appearances}
+              page={page}
+              addLock={addLock}
+              onAdd={addWidget}
+            />
+          ) : null}
+
+          {editingCell ? (
+            <WidgetEditor
+              /* A fresh form per cell — and per template: a template chosen for an overlay prefills the form anew. */
+              key={`${editingCell.key}:${editingCell.template ?? ""}`}
+              cell={editingCell}
+              store={store}
+              actions={actions}
+              predicates={predicates}
+              appearances={appearances}
+              /* An overlay — the user's own view, a role's — carries settings (and, for a role, a template choice), never wiring. */
+              bindingsLocked={bindingsLocked}
+              templates={templateChoice}
+              onSave={saveWidget}
+              onCancel={clearCell}
+            />
+          ) : null}
+
+          <PageView
+            /* The page — or, inside a container, the layout shown under its nested name (doc/ADR/0009-containers.md). */
+            page={layoutPage}
+            viewModels={shownViewModels}
+            userViewModels={shownUserViewModels}
+            roles={roles}
             registry={registry}
-            contracts={contracts}
-            store={store}
+            layoutEngines={layoutEngines}
             actions={actions}
             predicates={predicates}
             appearances={appearances}
-            page={page}
-            addLock={addLock}
-            onAdd={addWidget}
-          />
-        ) : null}
-
-        {editingCell ? (
-          <WidgetEditor
-            /* A fresh form per cell — and per template: a template chosen for an overlay prefills the form anew. */
-            key={`${editingCell.key}:${editingCell.template ?? ""}`}
-            cell={editingCell}
+            /* The host already resolved this page (use-page-editing); reuse
+               that plan instead of resolving the same inputs again. */
+            plan={plan}
             store={store}
-            actions={actions}
-            predicates={predicates}
-            appearances={appearances}
-            /* An overlay — the user's own view, a role's — carries settings (and, for a role, a template choice), never wiring. */
-            bindingsLocked={bindingsLocked}
-            templates={templateChoice}
-            onSave={saveWidget}
-            onCancel={clearCell}
+            bus={bus}
+            editable={editing}
+            onLayoutChange={changeLayout}
+            onEditCell={selectCell}
+            onRemoveCell={removeCellById}
+            /* A container's content is edited as a layout — the user's own copy with the overlay on; a cell is wrapped in a card on the shared page only. */
+            onEditLayout={editLayout}
+            wrapCell={target === "base" ? { label: "Wrap in a card", onWrap: wrapInCard } : undefined}
+            /* In a user's or a role's view every container can go back to the layout it had: its own one is dropped. */
+            resetLayout={
+              target === "base"
+                ? undefined
+                : { label: "Reset to original", cells: ownLayoutCells, onReset: resetLayout }
+            }
+            /* After Add and after Save page the page loads again: its `load`
+               event and its widgets' run by the new configuration. */
+            reloadKey={reloadKey}
+            /* Every widget can be shown alone across the page (doc/ADR/0027-one-widget-alone.md). */
+            focusable
           />
-        ) : null}
-
-        <PageView
-          /* The page — or, inside a container, the layout shown under its nested name (doc/ADR/0009-containers.md). */
-          page={layoutPage}
-          viewModels={shownViewModels}
-          userViewModels={shownUserViewModels}
-          roles={roles}
-          registry={registry}
-          layoutEngines={layoutEngines}
-          actions={actions}
-          predicates={predicates}
-          appearances={appearances}
-          /* The host already resolved this page (use-page-editing); reuse
-             that plan instead of resolving the same inputs again. */
-          plan={plan}
-          store={store}
-          bus={bus}
-          editable={editing}
-          onLayoutChange={changeLayout}
-          onEditCell={selectCell}
-          onRemoveCell={removeCellById}
-          /* A container's content is edited as a layout — the user's own copy with the overlay on; a cell is wrapped in a card on the shared page only. */
-          onEditLayout={editLayout}
-          wrapCell={target === "base" ? { label: "Wrap in a card", onWrap: wrapInCard } : undefined}
-          /* In a user's or a role's view every container can go back to the layout it had: its own one is dropped. */
-          resetLayout={
-            target === "base" ? undefined : { label: "Reset to original", cells: ownLayoutCells, onReset: resetLayout }
-          }
-          /* After Add and after Save page the page loads again: its `load`
-             event and its widgets' run by the new configuration. */
-          reloadKey={reloadKey}
-          /* Every widget can be shown alone across the page (doc/ADR/0027-one-widget-alone.md). */
-          focusable
-        />
+        </PageStructure>
       </div>
     </div>
   );

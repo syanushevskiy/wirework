@@ -24,7 +24,7 @@
  * Contract proof: depends on @wirework/schema, @wirework/engine and the
  * @wirework/react adapter only, with react as a peer.
  */
-export type { AddLock, EditLock, EngineLock, OverlayLock, ViewProblem, ViewsLock } from "./locks";
+export type { AddLock, EditLock, EngineLock, OverlayLock, StructureProblem, ViewProblem, ViewsLock } from "./locks";
 
 export { commitTrees, useCommit } from "./use-commit";
 export type { Commit, CommitInput, EditableTrees, SaveError, SaveTrees, TreesChange } from "./use-commit";
@@ -38,6 +38,7 @@ export {
   overlayTargetOf,
   plannedInput,
   removeCellOp,
+  replaceLayoutOp,
   roleOf,
   saveWidgetOp,
   setCellViewOp,
@@ -48,6 +49,12 @@ export {
 export type { EditContext, EditLocation, EditTarget, Op, OverlayTarget } from "./page-edits";
 export { usePageEditing } from "./use-page-editing";
 export type { PageEditingInput, SaveOutcome, TemplateChoice } from "./use-page-editing";
+
+// The page's structure as text: what "Edit layout" opens on (doc/ADR/0033-page-structure-as-text.md).
+export { readStructure, structureText } from "./page-structure";
+export type { StructureInput, StructureReading } from "./page-structure";
+export { usePageStructure } from "./use-page-structure";
+export type { PageStructureState, StructureSaveOutcome, StructureSession } from "./use-page-structure";
 
 export { useLayoutNavigation } from "./use-layout-navigation";
 export type { LayoutNavigation, LayoutNavigationInput } from "./use-layout-navigation";

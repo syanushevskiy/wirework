@@ -9,8 +9,8 @@
  */
 import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { message, Modal } from "antd";
-import type { PageToolbarState, PageViewsState } from "@wirework/builder";
-import { counted, filled, type CustomizeTexts } from "./customize-texts";
+import type { PageStructureState, PageToolbarState, PageViewsState } from "@wirework/builder";
+import { counted, filled, structureProblemText, type CustomizeTexts } from "./customize-texts";
 import { TOAST } from "./widget-words";
 
 /** The text onto the clipboard; false where the browser refuses (a page not served over https, a denied permission). */
@@ -86,6 +86,13 @@ export interface CustomizeUi {
    * and ending the edit when the person answers "Discard changes", so the answer is true at once.
    */
   endingEdit: (action: () => void) => void;
+  /**
+   * Run an action that KEEPS what was changed (a copy of the shown view, a step up the breadcrumb, which saves) —
+   * asking first only when it cannot: the page's structure as text has a problem, so the edit would end without it.
+   */
+  keepingEdit: (action: () => void) => void;
+  /** From the page's structure as text to the page — asking first when the text has a problem and is dropped. */
+  leaveStructure: () => void;
   /** Delete the shown view, once the person has confirmed it — told, too, of the unsaved changes it ends. */
   confirmDelete: () => void;
   copy: (text: string) => void;
@@ -100,6 +107,7 @@ export function useCustomizeUi(
   toolbar: PageToolbarState,
   views: PageViewsState | undefined,
   texts: CustomizeTexts,
+  structure?: PageStructureState,
 ): CustomizeUi {
   const [toast, toastHolder] = message.useMessage();
   const [modal, modalHolder] = Modal.useModal();
@@ -116,16 +124,18 @@ export function useCustomizeUi(
   }, [done, toast, texts]);
 
   // The keyboard's place: Edit layout goes away when pressed and comes back when the edit ends — the focus goes to
-  // the banner that replaced it, and back to Edit layout after Save or Discard, never to the page's top.
+  // the banner that replaced it, and back to Edit layout after Save or Discard, never to the page's top. Within an
+  // edit, "Show structure" and "Go back" take each other's place: the focus stays with the banner that holds them.
   const bannerId = useId();
   const editId = useId();
   const { editing } = toolbar;
-  const wasEditing = useRef(editing);
+  const mode = editing ? (structure?.open === true ? "structure" : "page") : "view";
+  const wasMode = useRef(mode);
   useEffect(() => {
-    if (editing === wasEditing.current) return;
-    wasEditing.current = editing;
-    document.getElementById(editing ? bannerId : editId)?.focus();
-  }, [editing, bannerId, editId]);
+    if (mode === wasMode.current) return;
+    wasMode.current = mode;
+    document.getElementById(mode === "view" ? editId : bannerId)?.focus();
+  }, [mode, bannerId, editId]);
 
   const { cancel } = toolbar;
   const { guarded } = guard;
@@ -137,6 +147,28 @@ export function useCustomizeUi(
       }),
     [guarded, editing, cancel],
   );
+
+  const problem = structure?.problem;
+  const goBack = structure?.goBack;
+  const keepingEdit = useCallback(
+    (action: () => void) => (problem === undefined ? action() : endingEdit(action)),
+    [problem, endingEdit],
+  );
+  const leaveStructure = useCallback(() => {
+    if (goBack === undefined) return;
+    if (problem === undefined) {
+      goBack();
+      return;
+    }
+    void modal.confirm({
+      title: labels.dropTextTitle,
+      content: structureProblemText(problem, texts),
+      okText: labels.dropTextOk,
+      okButtonProps: { danger: true },
+      cancelText: labels.keepEditing,
+      onOk: goBack,
+    });
+  }, [goBack, problem, modal, labels, texts]);
 
   const unsaved = toolbar.editing ? toolbar.pendingChanges : 0;
   const name = views?.shown?.name;
@@ -179,6 +211,8 @@ export function useCustomizeUi(
     guardHolder: guard.holder,
     guarded,
     endingEdit,
+    keepingEdit,
+    leaveStructure,
     confirmDelete,
     copy,
     readFile,

@@ -49,6 +49,7 @@ import {
   type EditTarget,
   type Op,
 } from "./page-edits";
+import { readStructure, structureText, type StructureReading } from "./page-structure";
 import type { BuilderNaming } from "./use-builder";
 import type { Commit, EditableTrees } from "./use-commit";
 import type { EditableCell } from "./use-widget-editor";
@@ -185,22 +186,29 @@ export function usePageEditing({
     setSelected(null);
     setOps([]);
   }, [canEdit]);
-  const save = useCallback((): SaveOutcome => {
-    // Gated here too: a session opened before the permission changed must
-    // not be able to write after it. And only a session that CHANGED
-    // something commits — an untouched one has nothing to ask the host to
-    // persist (`ops` is `[]`, not null, while a session is open).
-    let outcome: SaveOutcome;
-    if (ops === null || ops.length === 0) outcome = "unchanged";
-    else if (!canEdit) outcome = "refused";
-    else {
-      commit(shown);
-      outcome = "committed";
-    }
-    setOps(null);
-    setSelected(null);
-    return outcome;
-  }, [ops, canEdit, shown, commit]);
+  /** Save, with one last edit that is not among the session's yet: the layout changed as text. */
+  const finish = useCallback(
+    (last: Op | undefined): SaveOutcome => {
+      // Gated here too: a session opened before the permission changed must
+      // not be able to write after it. And only a session that CHANGED
+      // something commits — an untouched one has nothing to ask the host to
+      // persist (`ops` is `[]`, not null, while a session is open).
+      let outcome: SaveOutcome;
+      if (ops === null || (ops.length === 0 && last === undefined)) outcome = "unchanged";
+      else if (!canEdit) outcome = "refused";
+      else {
+        commit(last === undefined ? shown : last(shown));
+        outcome = "committed";
+      }
+      setOps(null);
+      setSelected(null);
+      return outcome;
+    },
+    [ops, canEdit, shown, commit],
+  );
+  // Takes nothing: a host may give it to a button as it is, and a press is no edit.
+  const save = useCallback(() => finish(undefined), [finish]);
+  const saveWith = useCallback((last: Op) => finish(last), [finish]);
   const cancel = useCallback(() => {
     setOps(null);
     setSelected(null);
@@ -218,6 +226,22 @@ export function usePageEditing({
       if (plugin) push(changeLayoutOp(ctx, plugin.change.parse(change)));
     },
     [mayEdit, engine, layoutEngines, ctx, push],
+  );
+
+  /* The shown layout as TEXT (doc/ADR/0033-page-structure-as-text.md): what it says, what a changed one would do, the change. */
+  const layoutText = useMemo(() => (plan.problem === undefined ? structureText(plan.template) : undefined), [plan]);
+  const readLayout = useCallback(
+    (text: string): StructureReading =>
+      readStructure(text, { ctx, shown, plan, checks: { actions, predicates, appearances, migrations } }),
+    [ctx, shown, plan, actions, predicates, appearances, migrations],
+  );
+  const changeWhole = useCallback(
+    (op: Op) => {
+      if (!mayEdit) return;
+      setSelected(null);
+      push(op);
+    },
+    [mayEdit, push],
   );
 
   const removeCellById = useCallback(
@@ -306,8 +330,12 @@ export function usePageEditing({
     pendingChanges: ops?.length ?? 0,
     startEditing,
     save,
+    saveWith,
     cancel,
     changeLayout,
+    layoutText,
+    readLayout,
+    changeWhole,
     removeCellById,
     wrapCell,
     resetLayout,

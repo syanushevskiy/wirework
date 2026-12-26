@@ -52,3 +52,19 @@ export type ViewProblem =
   | { kind: "permission" }
   /** Nothing is shown to copy or share (the page did not resolve). */
   | { kind: "no-view" };
+
+/**
+ * Why a layout edited AS TEXT cannot be taken (doc/ADR/0033-page-structure-as-text.md) — a code the UI says in
+ * words; while there is one, nothing of the text is saved.
+ */
+export type StructureProblem =
+  /** The text is no JSON; the parser's own words say where. */
+  | { kind: "not-json"; detail: string }
+  /** The layout engine refuses it. */
+  | { kind: "invalid-layout"; detail: string }
+  /** It names another layout engine: there is no conversion between engines. */
+  | { kind: "other-engine"; engine: string }
+  /** A cell would show a problem in place of its widget — and did not before. */
+  | { kind: "broken-cell"; cell: string; detail: string }
+  /** In a user's OWN view: a cell the page does not have (doc/ADR/0019-security.md, finding 1). */
+  | { kind: "foreign-cell"; cell: string };
