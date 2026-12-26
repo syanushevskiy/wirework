@@ -31,6 +31,7 @@ import {
   renameUserPageTemplate,
   resolveTemplate,
   selectUserPageView,
+  shownView as viewShownBy,
   viewLayoutCells,
   type LayoutEngineRegistry,
   type WidgetRegistry,
@@ -139,8 +140,11 @@ export function usePageViews({
     if (shown === undefined) return { shownTemplate: undefined, shownCells: undefined, sharedCells: undefined };
     const source = shownTrees ?? trees;
     const overlays = overlayLayers(source.viewModels, roles, target === "user" ? source.userViewModels : undefined);
-    const template = resolveTemplate(layoutEngines, pageTemplates(source.viewModels, overlays, page)?.[shown]).template;
-    const cells = foldViewCells(overlays, page, shown);
+    // An edit of a prebuilt view is a view of the target's own in the session's trees: what is on screen is THAT one,
+    // also while the host still names the view the session began on (a layout changed as text, ADR-0033).
+    const name = (shownTrees === undefined ? undefined : viewShownBy(source.viewModels, overlays, page)) ?? shown;
+    const template = resolveTemplate(layoutEngines, pageTemplates(source.viewModels, overlays, page)?.[name]).template;
+    const cells = foldViewCells(overlays, page, name);
     return {
       shownTemplate: template,
       shownCells: cells,

@@ -63,31 +63,47 @@ There is one edit session, `usePageEditing`'s, and the text is a part of it:
   counts it, and everything that asks before changes are lost — another
   view, another audience, the menu, "Sign in as", a reload — asks for it too.
 - Go back makes it a change of the session like a drag: the shown layout
-  replaced whole (`replaceLayoutOp`).
+  replaced whole (`replaceLayoutOp`). So what somebody else changes on the
+  page between Go back and Save is replaced too; while the text is still
+  open, it is noticed (`page-changed`, below).
 - Save commits it with the others. It goes where the edit target says
   (ADR-0003, ADR-0012): the shared page, the role's own view, or the
   person's own.
-- Save as a new view takes it along.
+- Save as a new view takes it along, and so does Share: what is copied is
+  the view the session's trees show, with the text's change in them.
 - A text that says the same in other spacing is no change.
-- The end of the edit is the end of the text.
+- The end of the edit is the end of the text — also when the next edit
+  begins at once, as it does after a layout engine is chosen.
 
 A cell left out of the text goes as a removed cell does: with its entry in
-an overlay, with the builder's own templates on the shared page.
+an overlay, with the builder's own templates on the shared page. A cell
+under another id is another cell: the settings kept for the old id go. An
+engine that places its cells in a part of its own — FlexLayout's `model`,
+css-grid's `areas` — wants the cell taken out of both, and says so.
 
 ### What is checked
 
 On every change of the text, in this order (`readStructure`; the reasons are
 codes, `StructureProblem`, and the bar says them in words):
 
-1. `not-json` — it is no JSON; the parser says where.
-2. `invalid-layout` — the layout engine refuses it, or nobody registered it.
-3. `other-engine` — it names another engine than the page's. There is no
+1. `page-changed` — the page is another one than the text was begun on. The
+   text replaces the whole layout, so it would undo what came since; Copy
+   still takes it.
+2. `not-json` — it is no JSON; the parser says where.
+3. `invalid-layout` — the layout engine refuses it, or nobody registered it.
+4. `other-engine` — it names another engine than the page's. There is no
    conversion between engines.
-4. `foreign-cell` — in a person's OWN view: a cell whose widget, model and
-   template are not together in any view of the page.
-5. `broken-cell` — a cell would show a problem in place of its widget: a
-   widget nobody registered, a template that is not there, an id twice. A
-   cell that was broken before may stay so.
+5. `unknown-key` — a word the layout has no place for, `class` for
+   `classes`: the engine's schema would leave it out without a word.
+6. `foreign-cell` — in a person's OWN view: a cell this layout does not have
+   in any view, by its id, widget, model and template together.
+7. `invalid-layout` again — the engine finds fault with it: a tab without a
+   cell, a cell without a place. Import refuses the same. FlexLayout also
+   says when its library cannot show the document at all.
+8. `broken-cell` — a cell would show a problem in place of its widget: a
+   widget nobody registered, a template that is not there, an id twice.
+
+A fault or a broken cell that was there before may stay.
 
 While there is a problem, Save is locked and the reason stands under it. Go
 back asks before it drops the text.
@@ -97,9 +113,11 @@ back asks before it drops the text.
 A person's own view may name any widget over any template of the
 application: that is ADR-0019's finding 1, which is open, and Import of a
 view is a way to it. The text must not be a shorter one. So for a person's
-own view it takes the page's cells and no others — moved, resized, renamed,
-left out, put back. This is the rule ADR-0019 proposes for overlays, kept
-here at the text alone; it does not close the finding. A role's view and the
+own view it takes the cells of the layout it shows and no others — moved,
+resized, left out, put back. The id belongs to a cell: a role's settings and
+the template a role was given for it are found by it, and another id would
+shed them. This is the rule ADR-0019 proposes for overlays, kept here at the
+text alone; it does not close the finding. A role's view and the
 shared page are not held to it: whoever edits those may place widgets.
 
 ### On the screen

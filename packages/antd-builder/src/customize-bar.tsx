@@ -362,7 +362,7 @@ export function CustomizeBar({
               className="ww-customize-engine-select"
               placeholder={labels.chooseLayout}
               {...(engineChoice.chosen === undefined ? {} : { value: engineChoice.chosen })}
-              onChange={toolbar.selectEngine}
+              onChange={(name: string) => ui.guarded(() => toolbar.selectEngine(name))}
               options={engineChoice.engines.map((name) => ({ value: name, label: name }))}
             />
           </span>

@@ -137,6 +137,8 @@ export function usePageEditing({
 }: PageEditingInput) {
   /** null = view mode; [] = an open session with nothing changed yet. */
   const [ops, setOps] = useState<Op[] | null>(null);
+  /** Which session is open, counted: one that follows another at once — an engine chosen, a widget added — is a new one. */
+  const [session, setSession] = useState(0);
   /** The cell the editor is open on, with where it was opened: another target or location closes it. */
   const [selected, setSelected] = useState<{ cellId: string; target: EditTarget; at: string | undefined } | null>(null);
 
@@ -185,6 +187,7 @@ export function usePageEditing({
     if (!canEdit) return;
     setSelected(null);
     setOps([]);
+    setSession((count) => count + 1);
   }, [canEdit]);
   /** Save, with one last edit that is not among the session's yet: the layout changed as text. */
   const finish = useCallback(
@@ -326,6 +329,8 @@ export function usePageEditing({
     engine,
     cells,
     editing: inSession,
+    /** The open session's number: what belongs to a session — its text — ends with it, also when the next one follows at once. */
+    session,
     /** Ops recorded in the open session (0 when nothing changed yet). */
     pendingChanges: ops?.length ?? 0,
     startEditing,

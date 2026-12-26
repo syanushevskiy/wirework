@@ -5,7 +5,7 @@ import { flexLayoutEngine } from "../engine";
 import type { FlexLayoutModelJson } from "../schema";
 import { addTab, emptyModel, reconcile, removeTab, tabIds } from "../tree";
 
-const withTabs = (ids: string[], selected: number): FlexLayoutModelJson => ({
+const withTabs = (ids: string[], selected: number) => ({
   global: {},
   layout: {
     type: "row",
@@ -38,6 +38,37 @@ describe("flexLayoutEngine", () => {
     // The library reports a model that still has a tab for a removed cell and lacks "a".
     const changed = flexLayoutEngine.applyChange(template, withTabs(["gone"], 0));
     expect(tabIds(changed.model)).toEqual(["a"]);
+  });
+});
+
+describe("validate", () => {
+  const cell = (id: string) => ({ id, widget: "w", model: `widgets.${id}`, template: "default" });
+  const template = (model: FlexLayoutModelJson, ...ids: string[]) => ({
+    engine: "flexlayout" as const,
+    cells: ids.map(cell),
+    model,
+  });
+
+  it("says nothing about a document the library shows, whose tabs are the cells", () => {
+    expect(flexLayoutEngine.validate?.(template(withTabs(["a", "b"], 0), "a", "b"))).toEqual([]);
+  });
+
+  it("names a tab without a cell and a cell without a tab", () => {
+    expect(flexLayoutEngine.validate?.(template(withTabs(["a", "gone"], 0), "a", "b"))).toEqual([
+      'tab "gone" has no cell',
+      'cell "b" has no tab in the model',
+    ]);
+  });
+
+  it("finds a document the library cannot build its model from: the page would crash on it", () => {
+    const model = withTabs(["a"], 0);
+    const nonsense = {
+      ...model,
+      layout: { ...model.layout, children: [...model.layout.children, { type: "nonsense" }] },
+    };
+    const problems = flexLayoutEngine.validate?.(template(nonsense, "a")) ?? [];
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("the model is not one FlexLayout can show");
   });
 });
 

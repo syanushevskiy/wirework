@@ -9,12 +9,14 @@
  * then nothing is saved, and it is dropped only by who was asked.
  */
 import { useCallback, useId, useMemo, useState } from "react";
+import type { StructureReading } from "./page-structure";
 import type { SaveOutcome, usePageEditing } from "./use-page-editing";
 
 /** The edit session the text is of: what `usePageEditing` returns. */
 export type StructureSession = Pick<
   ReturnType<typeof usePageEditing>,
   | "editing"
+  | "session"
   | "pendingChanges"
   | "startEditing"
   | "save"
@@ -29,8 +31,16 @@ export type StructureSession = Pick<
 /** What Save did — or `invalid`: the text has a problem, nothing was written and the session is still open. */
 export type StructureSaveOutcome = SaveOutcome | "invalid";
 
+/** A text somebody changed: in which session, and what the page's own text was when they began. */
+interface Draft {
+  session: number;
+  text: string;
+  from: string | undefined;
+}
+
 export function usePageStructure({
   editing,
+  session,
   pendingChanges,
   startEditing,
   save: saveSession,
@@ -44,19 +54,22 @@ export function usePageStructure({
   /** Whether the open session shows the text; the page itself otherwise. */
   const [wanted, setWanted] = useState(false);
   /** The text as changed; undefined while it is the page's own. */
-  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const [changed, setDraft] = useState<Draft | undefined>(undefined);
   // The session ended — saved, discarded, or because another view was chosen: the text went with it.
-  if (!editing && (wanted || draft !== undefined)) {
+  if (!editing && (wanted || changed !== undefined)) {
     setWanted(false);
     setDraft(undefined);
   }
+  // … and another that followed at once has a text of its own.
+  const draft = changed?.session === session ? changed : undefined;
 
   const problemId = useId();
   const open = editing && wanted && layoutText !== undefined;
-  const reading = useMemo(
-    () => (open && draft !== undefined ? readLayout(draft) : undefined),
-    [open, draft, readLayout],
-  );
+  const reading = useMemo<StructureReading | undefined>(() => {
+    if (!open || draft === undefined) return undefined;
+    // The whole layout is replaced: over a page that is not the one the text was begun on, it would undo what came since.
+    return draft.from === layoutText ? readLayout(draft.text) : { problem: { kind: "page-changed" } };
+  }, [open, draft, layoutText, readLayout]);
   const problem = reading?.problem;
   const op = reading === undefined || reading.problem !== undefined || reading.same ? undefined : reading.op;
 
@@ -70,7 +83,14 @@ export function usePageStructure({
     clearCell();
     setWanted(true);
   }, [clearCell]);
-  const change = useCallback((text: string) => setDraft(text === layoutText ? undefined : text), [layoutText]);
+  const change = useCallback(
+    (text: string) =>
+      setDraft((current) => {
+        const from = current?.session === session ? current.from : layoutText;
+        return text === from || text === layoutText ? undefined : { session, text, from };
+      }),
+    [session, layoutText],
+  );
   /** To the page itself: what the text changed is a change of the session. A text with a problem is dropped — ask first. */
   const goBack = useCallback(() => {
     if (op !== undefined) changeWhole(op);
@@ -85,7 +105,7 @@ export function usePageStructure({
   return {
     /** The text is what the open session shows, in the page's place. */
     open,
-    text: draft ?? layoutText ?? "",
+    text: draft?.text ?? layoutText ?? "",
     /** Why the page cannot take the text as it is. */
     problem,
     /** The id of the element that says it: the bar's words, the editor's description. */

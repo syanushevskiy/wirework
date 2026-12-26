@@ -39,6 +39,15 @@ Feature: The page's structure as text — what Edit layout opens on
     Then the page has 11 cells
     And the page uses the "my-own" view, which is "Personal"
 
+  Scenario: Saved as a new view from the text, the view holds what was changed
+    Given I open the "settings" page
+    When I open the page's structure with Edit layout
+    And I take the cell "echo-demo" out of the structure
+    And I save the view as "without-echo"
+    Then the page uses the "without-echo" view, which is "Personal"
+    And the page has 11 cells
+    And there is no edit banner
+
   Scenario: Discard asks first, and leaves the page as it was
     Given I open the "settings" page
     When I open the page's structure with Edit layout
@@ -58,8 +67,36 @@ Feature: The page's structure as text — what Edit layout opens on
     Then I am asked to discard what I changed in the text
     When I discard the text
     Then the page is shown to be edited, and not its structure
+    And the edit banner holds the keyboard's focus
     And the page has 12 cells
     And the edit banner counts no changes
+
+  Scenario: A word the layout has no place for is named, not lost
+    Given I open the "settings" page
+    When I open the page's structure with Edit layout
+    And I give the cell "echo-demo" the "class" "w-1/2" in the structure
+    Then the structure's problem says ".class”, so it would be lost"
+    And the page cannot be saved
+
+  Scenario: A tab left without its cell is refused, and so is a layout the library cannot show
+    Given I open the "flexlayout" page
+    When I open the page's structure with Edit layout
+    And I take the cell "card-counter" out of the structure
+    Then the structure's problem says "has no cell"
+    And the page cannot be saved
+    When I put a "nonsense" node into the structure's tree
+    Then the structure's problem says "the model is not one FlexLayout can show"
+    And the page cannot be saved
+
+  Scenario: Choosing a layout engine with a changed text asks first
+    Given I open the "builder" page
+    When I open the page's structure with Edit layout
+    And I write "{ not json" as the structure
+    And I try to select the "flex-rows" layout engine
+    Then I am asked to discard the unsaved changes
+    When I keep editing
+    Then the page's structure is shown in the page's place
+    And the page cannot be saved
 
   Scenario: Leaving the page by the menu with a changed text asks first
     Given I open the "settings" page

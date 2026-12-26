@@ -5,6 +5,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
+import { chooseOption } from "../support/antd";
 import { copiedText, standInForClipboard } from "../support/clipboard";
 
 const { When, Then } = createBdd();
@@ -77,6 +78,27 @@ When("I make the cell {string} a {string} in the structure", async ({ page }, id
   const structure = read(await structureOf(page));
   const cells = structure.cells.map((cell) => (cell.id === id ? { ...cell, widget } : cell));
   await write(page, JSON.stringify({ ...structure, cells }, null, 2));
+});
+
+When(
+  "I give the cell {string} the {string} {string} in the structure",
+  async ({ page }, id: string, key: string, value: string) => {
+    const structure = read(await structureOf(page));
+    const cells = structure.cells.map((cell) => (cell.id === id ? { ...cell, [key]: value } : cell));
+    await write(page, JSON.stringify({ ...structure, cells }, null, 2));
+  },
+);
+
+/** FlexLayout's own document is a tree of nodes, each with a `type` the library knows. */
+When("I put a {string} node into the structure's tree", async ({ page }, type: string) => {
+  // Boundary cast: the text is the "flexlayout" page's, whose model is the library's document.
+  const structure = JSON.parse(await structureOf(page)) as { model: { layout: { children: unknown[] } } };
+  structure.model.layout.children.push({ type });
+  await write(page, JSON.stringify(structure, null, 2));
+});
+
+When("I try to select the {string} layout engine", async ({ page }, engine: string) => {
+  await chooseOption(page, "engine-select", engine);
 });
 
 When("I write {string} as the structure", async ({ page }, text: string) => {

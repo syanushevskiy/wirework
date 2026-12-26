@@ -178,10 +178,14 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
   structureProblems: {
     "not-json": "The text is not valid JSON: {detail}",
     "invalid-layout": "The layout cannot be used here: {detail}",
+    "unknown-key":
+      "This layout has no place for “{key}”, so it would be lost. Check how it is written, or take it out.",
+    "page-changed":
+      "The page was changed since you began this text, and saving it would undo that. Copy what you need, then go back and open the structure again.",
     "other-engine": "The page's layout engine cannot be changed here: keep “engine” as {engine}",
     "broken-cell": "The cell “{cell}” would not work: {detail}",
     "foreign-cell":
-      "The cell “{cell}” is not one of this page's. Your own view can move, resize and leave out what the page has; it cannot add to it.",
+      "The cell “{cell}” is not one of this page's. Your own view can move, resize and leave out what the page has; it cannot add a cell, or change one's id, widget or template.",
   },
   notOwnView: "Only views made for this audience can be renamed or deleted — save a copy to change this one",
   done: {
