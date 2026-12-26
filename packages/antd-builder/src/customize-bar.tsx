@@ -12,6 +12,9 @@
  */
 import { useId, useMemo } from "react";
 import {
+  CodeOutlined,
+  CopyOutlined,
+  DragOutlined,
   EditOutlined,
   EllipsisOutlined,
   ExportOutlined,
@@ -38,6 +41,7 @@ import type {
   PageExportState,
   PageImportState,
   PageInstructionsState,
+  PageStructureState,
   PageToolbarState,
   PageViewsState,
 } from "@wirework/builder";
@@ -47,6 +51,7 @@ import {
   counted,
   filled,
   kindText,
+  structureProblemText,
   textsOf,
   type CustomizeTexts,
   type CustomizeTextsInput,
@@ -65,6 +70,12 @@ export interface CustomizeBarProps {
   importing?: PageImportState | undefined;
   /** The instructions for an AI agent that is to change the page — offered beside the page's file when given. */
   instructing?: PageInstructionsState | undefined;
+  /**
+   * The page's structure as text (doc/ADR/0033-page-structure-as-text.md): the banner's Copy and "Edit by drag and
+   * drop" while the edit shows it, "Edit as text" while it shows the page. The text itself is `PageStructure`'s,
+   * around the page.
+   */
+  structure?: PageStructureState | undefined;
   /** The words, over the defaults (English) — the labels one by one. */
   texts?: CustomizeTextsInput | undefined;
 }
@@ -156,17 +167,20 @@ function AudienceSelect({ toolbar, texts, ui }: { toolbar: PageToolbarState; tex
 function EditBanner({
   toolbar,
   views,
+  structure,
   texts,
   ui,
 }: {
   toolbar: PageToolbarState;
   views: PageViewsState | undefined;
+  structure: PageStructureState | undefined;
   texts: CustomizeTexts;
   ui: CustomizeUi;
 }) {
   const { labels } = texts;
   const { pendingChanges } = toolbar;
   const shown = views?.shown;
+  const problem = structure?.problem;
   const makesCopy = shown !== undefined && views?.canRename === false && toolbar.audience.value !== "everyone";
   return (
     <div
@@ -187,13 +201,51 @@ function EditBanner({
         {pendingChanges === 0 ? labels.noChanges : counted(pendingChanges, labels.unsaved, labels.unsavedMany)}
       </span>
       <span className="ww-customize-banner-actions">
+        {structure === undefined ? null : structure.open ? (
+          <>
+            <Button icon={<CopyOutlined />} data-testid="page-structure-copy" onClick={() => ui.copy(structure.text)}>
+              {labels.copy}
+            </Button>
+            {/* Outlined in the accent: seen before Copy and Discard, while Save stays the one filled button. */}
+            <Button
+              color="primary"
+              variant="outlined"
+              icon={<DragOutlined />}
+              data-testid="page-structure-back"
+              onClick={ui.leaveStructure}
+            >
+              {labels.goBack}
+            </Button>
+          </>
+        ) : (
+          <Button icon={<CodeOutlined />} data-testid="page-structure-show" onClick={structure.show}>
+            {labels.showStructure}
+          </Button>
+        )}
         <Button data-testid="page-cancel" onClick={() => ui.guarded(toolbar.cancel)}>
           {labels.discard}
         </Button>
-        <Button type="primary" data-testid="page-save" onClick={toolbar.save}>
+        <Button
+          type="primary"
+          data-testid="page-save"
+          disabled={problem !== undefined}
+          {...(problem === undefined ? {} : { "aria-describedby": structure?.problemId })}
+          onClick={toolbar.save}
+        >
           {pendingChanges === 0 ? labels.done : labels.saveChanges}
         </Button>
       </span>
+      {/* Always there while the text is: a line that comes and goes is not announced when it comes. */}
+      {structure?.open === true ? (
+        <span
+          id={structure.problemId}
+          className="ww-structure-problem"
+          data-testid="page-structure-problem"
+          role="status"
+        >
+          {problem === undefined ? null : structureProblemText(problem, texts)}
+        </span>
+      ) : null}
       {makesCopy ? (
         <span className="ww-customize-banner-note" data-testid="edit-banner-note">
           {labels.makesCopy}
@@ -203,11 +255,19 @@ function EditBanner({
   );
 }
 
-export function CustomizeBar({ toolbar, views, exporting, importing, instructing, texts }: CustomizeBarProps) {
+export function CustomizeBar({
+  toolbar,
+  views,
+  exporting,
+  importing,
+  instructing,
+  structure,
+  texts,
+}: CustomizeBarProps) {
   // The same words object while the host's are the same: what the hooks build from it keeps its identity.
   const words = useMemo(() => textsOf(texts), [texts]);
   const { labels } = words;
-  const ui = useCustomizeUi(toolbar, views, words);
+  const ui = useCustomizeUi(toolbar, views, words, structure);
   const engineId = useId();
   const lockId = useId();
   const { crumbs, engineChoice, engine, hasPage, editing, editLock } = toolbar;
@@ -286,7 +346,7 @@ export function CustomizeBar({ toolbar, views, exporting, importing, instructing
                   size="small"
                   data-testid="layout-crumb"
                   className="ww-customize-crumb"
-                  onClick={() => toolbar.goTo?.(crumb.at)}
+                  onClick={() => ui.keepingEdit(() => toolbar.goTo?.(crumb.at))}
                 >
                   {crumb.label}
                 </Button>
@@ -310,7 +370,7 @@ export function CustomizeBar({ toolbar, views, exporting, importing, instructing
               className="ww-customize-engine-select"
               placeholder={labels.chooseLayout}
               {...(engineChoice.chosen === undefined ? {} : { value: engineChoice.chosen })}
-              onChange={toolbar.selectEngine}
+              onChange={(name: string) => ui.guarded(() => toolbar.selectEngine(name))}
               options={engineChoice.engines.map((name) => ({ value: name, label: name }))}
             />
           </span>
@@ -349,7 +409,7 @@ export function CustomizeBar({ toolbar, views, exporting, importing, instructing
           </Dropdown>
         )}
       </Flex>
-      {editing ? <EditBanner toolbar={toolbar} views={views} texts={words} ui={ui} /> : null}
+      {editing ? <EditBanner toolbar={toolbar} views={views} structure={structure} texts={words} ui={ui} /> : null}
       {views === undefined ? null : (
         <ViewDialog views={views} audience={audienceWords(toolbar, words)} texts={words} ui={ui} />
       )}

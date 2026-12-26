@@ -40,6 +40,12 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "@codemirror/commands": "catalog:",
+    "@codemirror/lang-json": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/search": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
     "@wirework/builder": "workspace:*",
     "@wirework/engine": "workspace:*",
     "@wirework/react": "workspace:*",

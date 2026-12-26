@@ -94,7 +94,8 @@ export function ViewSwitcher({ views, texts, ui, admin }: ViewSwitcherProps) {
       icon: <SaveOutlined />,
       disabled: !canManage || !canShare,
       label: <ActionLabel testId="view-save-as" text={labels.saveAs} reason={manageLock ?? noView} />,
-      onClick: views.openSaveAs,
+      // The copy takes along what was changed — and an open edit then ends.
+      onClick: () => ui.keepingEdit(views.openSaveAs),
     },
     {
       key: "rename",

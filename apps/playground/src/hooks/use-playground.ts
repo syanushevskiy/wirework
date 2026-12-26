@@ -36,6 +36,7 @@ import {
   usePageExport,
   usePageImport,
   usePageInstructions,
+  usePageStructure,
   usePageToolbar,
   usePageViews,
   type AddLock,
@@ -243,9 +244,17 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     rewires: isAdmin,
   });
 
+  /**
+   * "Edit layout" opens on the page's STRUCTURE as text (doc/ADR/0033-page-structure-as-text.md): the shown layout's
+   * JSON to read, copy and change, with the page itself one press away. The text is part of the edit session, so
+   * Save, the count of unsaved changes and what asks before they are lost go through it.
+   */
+  const structure = usePageStructure(editing);
+
   // The session's stable functions: the callbacks below depend on what they
   // use, not on the session object rebuilt every render.
-  const { cancel: cancelEditing, save: saveSession, startEditing, wrapCell } = editing;
+  const { cancel: cancelEditing, startEditing, wrapCell } = editing;
+  const { save: saveSession } = structure;
 
   const wrapInCard = useCallback((cellId: string) => wrapCell(cellId, CARD_WIDGET), [wrapCell]);
 
@@ -410,9 +419,9 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     engineLock: takesWidgets ? engineLock : "configured",
     onSelectEngine: setEngine,
     editing: editing.editing,
-    pendingChanges: editing.pendingChanges,
+    pendingChanges: structure.pendingChanges,
     editLock,
-    onEdit: startEditing,
+    onEdit: structure.edit,
     onSave: savePage,
     onCancel: cancelEditing,
     overlay: withUserOverlay,
@@ -438,7 +447,7 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     layoutEngines,
     page,
     trees,
-    shownTrees: editing.shownTrees,
+    shownTrees: structure.shownTrees,
     target,
     roles: viewerRoles,
     shown: editing.pageView,
@@ -543,6 +552,7 @@ export function usePlayground(playground: Playground, visit: PageVisit) {
     /** The editor's wiring fields are locked in an overlay's session — a user's own view, a role's — except for an admin. */
     bindingsLocked: target !== "base" && !isAdmin,
     ...editing,
+    structure,
     reloadKey,
   };
 }

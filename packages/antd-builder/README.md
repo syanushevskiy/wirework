@@ -11,7 +11,8 @@ state comes from `@wirework/builder`'s hooks, which this package is the
 reference implementation of.
 
 Peers: `react`, `antd`, `@ant-design/icons`. Depends on `@wirework/builder`,
-`@wirework/react`, `@wirework/engine`, `@wirework/schema`.
+`@wirework/react`, `@wirework/engine`, `@wirework/schema` and CodeMirror
+(`@codemirror/*`).
 
 ```ts
 import "@wirework/antd-builder/styles.css"; // after antd's reset and @wirework/react/styles.css
@@ -37,6 +38,13 @@ import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builde
   edited, for whom and how many changes are unsaved, with Discard and Save.
   Every action asks in a dialog, every success is a toast, and nothing that
   would throw changes away happens without asking.
+- `PageStructure` (doc/ADR/0033-page-structure-as-text.md) goes AROUND the
+  page, and takes what `usePageStructure` returns (`structure`) — which the
+  bar is given too. Edit layout then opens on the page's structure as text, a
+  CodeMirror editor in the page's place, with Copy and Edit by drag and drop
+  in the banner; the page, and whatever else is inside, stays mounted under
+  it, and Edit as text leads from there to the text again. The editor's code
+  is a chunk of its own, asked for when it is first shown.
 - `useDiscardGuard(toolbar, texts)` is that question on its own, for what
   ends an edit from OUTSIDE the bar — a host's sign-in, its router leaving
   the page: `guarded(action)` asks before running it while changes are
@@ -73,6 +81,9 @@ through: `layout-toolbar` (with `data-mode`), `layout-crumbs`,
 `layout-crumb`, `engine-select`, `engine`, `page-edit`, `edit-lock-reason`
 (its reason when locked, the button's `aria-describedby`), `edit-banner`,
 `edit-banner-note`, `page-save`, `page-cancel`, `pending-changes`,
+`page-structure`, `page-structure-text` (the editor's text field),
+`page-structure-copy`, `page-structure-back`, `page-structure-show`,
+`page-structure-problem`, `page-structure-page` (what is under the text),
 `edit-target` (with `data-audience`), `edit-audience`, `audience-option`
 (with `data-audience`), `add-role`, `add-role-problem`, `page-views`, `page-view-select` (with
 `data-kind`), `page-view-kind`, `view-actions` (three dots and no word) and

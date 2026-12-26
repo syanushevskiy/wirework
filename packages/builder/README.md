@@ -195,6 +195,14 @@ are kept.
   op remembers where it was made, and a host saves or cancels the session
   before it changes `at` (a session is one layout's); a location inside a
   container is the shared page's (keep `at` clear while the overlay is on).
+- `usePageStructure` — the shown layout as text (doc/ADR/0033-page-structure-as-text.md):
+  given what `usePageEditing` returns, `edit` opens the session on the
+  layout's JSON (`open`, `text`), `change` takes what was typed, `goBack`
+  shows the page with the change among the session's, `show` leads to the
+  text again. A text the page cannot take has a `problem` (a
+  `StructureProblem` code) and `save` answers `"invalid"`. Use its `save`,
+  `pendingChanges` and `shownTrees` in place of the session's, and `edit`
+  for Edit layout.
 - `useBuilder` — the layout being built (the page, or the one `at` a chain),
   its engine choice while it is empty, and placing a widget — a container's
   layouts started empty on the same engine, its cell appended tall, and

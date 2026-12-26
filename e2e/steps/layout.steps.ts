@@ -309,11 +309,16 @@ Then("there are no drag handles", async ({ page }) => {
   await expect(page.getByTestId("grid-handle")).toHaveCount(0);
 });
 
-/** "Edit layout": the banner under the bar says what is edited, and Save and Discard are in it. */
+/**
+ * "Edit layout", and on to the page itself: the banner under the bar says what is edited, and Save and Discard are in
+ * it. The edit opens on the page's structure as text (structure.steps.ts); "Edit by drag and drop" shows the page.
+ */
 When("I edit the page", async ({ page }) => {
   await page.getByTestId("page-edit").click();
   await expect(page.getByTestId("layout-toolbar")).toHaveAttribute("data-mode", "editing");
   await expect(page.getByTestId("edit-banner")).toBeVisible();
+  await page.getByTestId("page-structure-back").click();
+  await expect(page.getByTestId("page-structure")).toHaveCount(0);
 });
 
 When("I save the page", async ({ page }) => {

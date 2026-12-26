@@ -113,7 +113,7 @@ export type {
   TemplatePiece,
   WidgetPiece,
 } from "./pieces";
-export { validateViewModels } from "./validate";
+export { cellProblemMessage, validateViewModels } from "./validate";
 export type { ValidateInput, ValidationProblem, ValidationReport } from "./validate";
 export { createEmitter } from "./emitter";
 export { readableStore } from "./readable";

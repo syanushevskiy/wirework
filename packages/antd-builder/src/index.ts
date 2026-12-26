@@ -26,6 +26,9 @@ export type { WidgetBuilderProps } from "./widget-builder";
 // The page's customization in one bar: views, who it is for, Edit layout, the page file (doc/ADR/0026).
 export { CustomizeBar } from "./customize-bar";
 export type { CustomizeBarProps } from "./customize-bar";
+// The page's structure as text, in the page's place while "Edit layout" shows it (doc/ADR/0033-page-structure-as-text.md).
+export { PageStructure } from "./page-structure";
+export type { PageStructureProps } from "./page-structure";
 export { AI_HAND_BACK, DEFAULT_CUSTOMIZE_TEXTS, textsOf, viewProblemText } from "./customize-texts";
 export type { CustomizeTexts, CustomizeTextsInput } from "./customize-texts";
 // The question before unsaved changes are lost — for what ends an edit from outside the bar (a host's sign-in, its router).

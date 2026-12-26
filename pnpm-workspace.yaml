@@ -31,6 +31,14 @@ catalog:
   "@ant-design/icons": ^6.3.4
   # antd's date library (its peer): the date widgets convert the store's text at their edge and nowhere else
   dayjs: ^1.11.23
+  # the editor the page's structure is edited in as text (@wirework/antd-builder), loaded when it is first shown:
+  # CodeMirror's own packages, no wrapper
+  "@codemirror/commands": ^6.11.2
+  "@codemirror/lang-json": ^6.0.2
+  "@codemirror/language": ^6.13.1
+  "@codemirror/search": ^6.5.11
+  "@codemirror/state": ^6.7.6
+  "@codemirror/view": ^6.44.5
   zustand: ^5.0.15
   react-router: ^8.4.0
   # pinned: playwright-bdd 8.x does not support Playwright >= 1.60 ESM loader
