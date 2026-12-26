@@ -1,6 +1,12 @@
-/** The smallest registries a builder needs: a list engine (no renderer) and a counter widget with a required event. */
+/**
+ * The smallest registries a builder needs: a list engine (no renderer), a
+ * counter widget with a required event, and a dial whose event writes its
+ * value back by default.
+ */
 import { z } from "zod";
 import {
+  NO_EVENTS,
+  pageViewModelSchema,
   widgetBindingsSchema,
   type AnyLayoutEngine,
   type AnyWidgetDefinition,
@@ -21,6 +27,38 @@ export const counter: AnyWidgetDefinition = {
   io: counterIo,
   events: counterEvents,
   viewModel: widgetBindingsSchema(counterIo, counterEvents).extend({ label: z.string().default("Count") }),
+  component: () => null,
+};
+
+/** A CONTROLLED widget: `turned` writes the new level back to `value` by default. */
+const dialEvents = {
+  turned: {
+    description: "the new level",
+    payload: z.object({ value: z.number() }),
+    primary: "value",
+    writesBack: "value",
+  },
+} satisfies WidgetEvents;
+
+export const dial: AnyWidgetDefinition = {
+  type: "dial",
+  description: "a level to turn",
+  io: counterIo,
+  events: dialEvents,
+  viewModel: widgetBindingsSchema(counterIo, dialEvents).extend({ label: z.string().default("Level") }),
+  component: () => null,
+};
+
+/** A CONTAINER: its `content` holds a layout (doc/ADR/0009-containers.md). */
+export const box: AnyWidgetDefinition = {
+  type: "box",
+  io: { inputs: {} },
+  events: NO_EVENTS,
+  viewModel: widgetBindingsSchema({ inputs: {} }, NO_EVENTS).extend({
+    title: z.string().optional(),
+    content: pageViewModelSchema.optional(),
+  }),
+  contains: ["content"],
   component: () => null,
 };
 
@@ -83,6 +121,30 @@ export const cell = (overrides: Partial<CellBase> = {}): CellBase => ({
   template: "default",
   ...overrides,
 });
+
+/** The page "demo" with a placed box holding the placed counter of `treesWithCounter`, as a builder would have left it. */
+export const treesWithBoxedCounter = (): EditableTrees => {
+  const trees = treesWithCounter();
+  return {
+    viewModels: {
+      pages: {
+        demo: {
+          default: {
+            engine: "list",
+            cells: [cell({ id: "custom-2", widget: "box", model: "widgets.custom.custom-2" })],
+          },
+        },
+      },
+      widgets: {
+        custom: {
+          ...(trees.viewModels.widgets["custom"] as Record<string, unknown>),
+          "custom-2": { default: { title: "Boxed", content: { engine: "list", cells: [cell()] } } },
+        },
+      },
+    },
+    userViewModels: {},
+  };
+};
 
 /** The page "demo" with one placed counter, wired to `demo.count`, as a builder would have left it. */
 export const treesWithCounter = (): EditableTrees => ({

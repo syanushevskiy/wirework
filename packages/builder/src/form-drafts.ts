@@ -7,11 +7,18 @@
  */
 import {
   settingFields,
+  type Appearance,
   type AnyWidgetDefinition,
   type EventBindings,
+  type EventDefinition,
   type Reaction,
   type SettingField,
+  type When,
+  type WidgetBindings,
+  type WidgetEvents,
 } from "@wirework/schema";
+import { STANDARD_PREDICATES, defaultReaction, sameReaction, type PredicateRegistry } from "@wirework/engine";
+import { draftsOfWhen, type ConditionDraft } from "./form-when";
 
 /**
  * A dropdown option cannot carry "", so the two "nothing chosen" answers
@@ -44,38 +51,61 @@ export interface PortField {
 
 export type ReactionKind = "set" | "call";
 
-export interface EventField {
-  name: string;
-  description?: string | undefined;
-  /** A required event must have a reaction (it carries state). */
-  required: boolean;
-  /** Top-level payload fields a reaction can pick with `from` (undefined: not an object payload). */
-  fields?: string[] | undefined;
-  /** Host actions a `call` reaction may pick. */
-  actions: { name: string; description?: string | undefined }[];
-  /** Reaction draft. */
+/** The write-back an event does by default (the contract's `writesBack`), as the form shows it. */
+export interface WriteBack {
+  /** The input port written back to. */
+  port: string;
+  /** Its path as bound right now ("" while the port field is blank: the default waits for it). */
+  path: string;
+  /** The payload field written (absent: the whole payload). */
+  from?: string;
+}
+
+/** One reaction of an event, as the form shows it. */
+export interface ReactionField {
+  /** Its place in the event's list (0 first); part of its field ids. */
+  index: number;
   kind: ReactionKind;
-  /** The two verbs, with `call` disabled while the host registered no actions. */
-  kindChoices: Choice<ReactionKind>[];
   /** `set`: store path to write (empty = no reaction) + payload field ("" = whole payload). */
   set: string;
   from: string;
-  /** The payload field as its dropdown shows it, and what it offers (absent: not an object payload). */
+  /** The payload field as its dropdown shows it. */
   fromChoice: string;
-  fromChoices?: Choice[];
   /** `call`: action name (empty = no reaction). */
   call: string;
-  /** The action as its dropdown shows it (undefined shows the placeholder), and what it offers. */
+  /** The action as its dropdown shows it (undefined shows the placeholder). */
   callChoice?: string;
-  actionChoices: Choice[];
   /** `call`: the chosen action's declared parameters, with the user's drafts (none: the action declares none). */
   params: ParamDraft[];
   /** `call`: the drafts as the reaction's `with` — what `collect()` saves. */
   arguments: Record<string, unknown>;
   /** `call`: why the arguments as a whole do not fit the action (its own validation), once every field is fine. */
   argumentsError?: string;
-  /** Reactions after the first: not editable here, kept on save. */
-  kept: number;
+  /** A target is named: the row is a reaction, not a blank the form offers. */
+  filled: boolean;
+}
+
+export interface EventField {
+  name: string;
+  description?: string | undefined;
+  /** A required event must have a reaction (it carries state and writes nothing back by default). */
+  required: boolean;
+  /** Top-level payload fields a reaction can pick with `from` (undefined: not an object payload). */
+  fields?: string[] | undefined;
+  /** Host actions a `call` reaction may pick. */
+  actions: { name: string; description?: string | undefined }[];
+  /** The two verbs, with `call` disabled while the host registered no actions. */
+  kindChoices: Choice<ReactionKind>[];
+  /** What a payload-field dropdown offers (absent: not an object payload). */
+  fromChoices?: Choice[];
+  actionChoices: Choice[];
+  /** What the event does BY DEFAULT, before the reactions below; absent when it writes nothing back. */
+  writesBack?: WriteBack;
+  /**
+   * The reactions configured, in order — never the default write-back. An
+   * event without one shows a blank row to fill; one with it starts empty.
+   */
+  reactions: ReactionField[];
 }
 
 /** One parameter of the chosen action, with the user's draft (text for text, number and JSON fields). */
@@ -103,10 +133,133 @@ export interface SettingDraft extends SettingField {
   /** A select setting's value — its own, or "use the widget's default" — and what it offers. */
   choice?: string;
   choices?: Choice[];
+  /** An `items` setting's entries as the form shows them (a tabs widget's tabs). */
+  items?: ItemField[];
+}
+
+/**
+ * One entry of a NAMED-LIST setting (a tab, a panel — doc/ADR/0009-containers.md)
+ * as the form edits it: the label the user types, its other fields' drafts,
+ * and the saved entry behind it, kept whole for what the form does not show
+ * (its key, the layout it holds). A new entry has no original.
+ */
+export interface ItemDraft {
+  label: string;
+  values: Record<string, string | boolean>;
+  original?: Record<string, unknown>;
+}
+
+/** One entry as the form shows it: its place, its label, its other fields each a draft of its own. */
+export interface ItemField {
+  index: number;
+  label: string;
+  fields: SettingDraft[];
+}
+
+/** An entry to fill: no label yet. */
+export const EMPTY_ITEM: ItemDraft = { label: "", values: {} };
+
+/**
+ * A setting as the form shows it: its draft, and for a select the default as
+ * an option of its own, so "nothing chosen" is something the user can pick back.
+ */
+export function settingDraftOf(field: SettingField, values: Record<string, string | boolean>): SettingDraft {
+  const value = values[field.name] ?? (field.kind === "boolean" ? false : "");
+  if (field.kind !== "select") return { ...field, value };
+  const fallback =
+    field.defaultValue === undefined ? [] : [{ value: USE_DEFAULT, label: `default: ${String(field.defaultValue)}` }];
+  return {
+    ...field,
+    value,
+    ...(typeof value === "string" && value !== ""
+      ? { choice: value }
+      : field.defaultValue === undefined
+        ? {}
+        : { choice: USE_DEFAULT }),
+    choices: [...fallback, ...optionChoices(field.options)],
+  };
+}
+
+/** Saved entries (a template's, or the setting's default) as drafts; nothing when the value is not a list. */
+export function draftsOfItems(field: SettingField, saved: unknown): ItemDraft[] {
+  if (!Array.isArray(saved)) return [];
+  return saved.flatMap((entry: unknown) => {
+    if (entry === null || typeof entry !== "object") return [];
+    const original = entry as Record<string, unknown>;
+    const values = Object.fromEntries(
+      (field.itemFields ?? []).flatMap((itemField) => {
+        const value = original[itemField.name];
+        if (value === undefined || value === null) return [];
+        return [[itemField.name, itemField.kind === "boolean" ? value === true : String(value)]];
+      }),
+    );
+    return [{ label: String(original["label"] ?? ""), values, original }];
+  });
+}
+
+/** The entries the form holds for a setting: the user's drafts, else the setting's default. */
+export const itemDraftsOf = (field: SettingField, drafts: readonly ItemDraft[] | undefined): readonly ItemDraft[] =>
+  drafts ?? draftsOfItems(field, field.defaultValue);
+
+/** The entries as the form shows them. */
+export const itemFieldsOf = (field: SettingField, drafts: readonly ItemDraft[]): ItemField[] =>
+  drafts.map((draft, index) => ({
+    index,
+    label: draft.label,
+    fields: (field.itemFields ?? []).map((itemField) => settingDraftOf(itemField, draft.values)),
+  }));
+
+/**
+ * An entry's key — one path segment, unique in the list: the saved one, else
+ * made from the label (`Run history` → `run-history`), numbered when taken.
+ */
+function keyFor(saved: unknown, label: string, taken: Set<string>): string {
+  const base =
+    typeof saved === "string" && saved !== ""
+      ? saved
+      : label
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "item";
+  let key = base;
+  for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
+  taken.add(key);
+  return key;
+}
+
+/**
+ * The drafts as the setting's saved list: each entry its key, its label, its
+ * other fields as typed (blank ones left out) and whatever the saved entry
+ * held that the form does not show — its layout.
+ */
+export function itemsOf(field: SettingField, drafts: readonly ItemDraft[]): Record<string, unknown>[] {
+  const shown = new Set(["key", "label", ...(field.itemFields ?? []).map((itemField) => itemField.name)]);
+  const taken = new Set<string>();
+  return drafts.map((draft) => {
+    const kept = Object.fromEntries(Object.entries(draft.original ?? {}).filter(([name]) => !shown.has(name)));
+    const values = Object.fromEntries(
+      (field.itemFields ?? []).flatMap((itemField) => {
+        const raw = draft.values[itemField.name];
+        return isBlank(raw) ? [] : [[itemField.name, itemField.kind === "number" ? Number(raw) : raw]];
+      }),
+    );
+    const label = draft.label.trim();
+    return { ...kept, key: keyFor(draft.original?.["key"], label, taken), label, ...values };
+  });
 }
 
 /** Widget settings collected by the form, already coerced to their kind. */
 export type WidgetSettings = Record<string, unknown>;
+
+/** A widget template as the form collected it: the ports, the reactions, the condition and the appearance (each only when there is one), the settings. */
+export const templateOf = (bindings: WidgetBindings, settings: WidgetSettings): Record<string, unknown> => ({
+  inputs: bindings.inputs,
+  ...(Object.keys(bindings.on).length > 0 ? { on: bindings.on } : {}),
+  ...(bindings.when === undefined ? {} : { when: bindings.when }),
+  ...(bindings.appear === undefined ? {} : { appear: bindings.appear }),
+  ...(bindings.disappear === undefined ? {} : { disappear: bindings.disappear }),
+  ...settings,
+});
 
 export interface ReactionDraft {
   kind: ReactionKind;
@@ -116,17 +269,36 @@ export interface ReactionDraft {
   call: string;
   /** Drafts of the called action's parameters, by name. */
   with?: Record<string, string | boolean>;
+  /** The reaction as loaded, for what the form does not show (a set's `value`, a parameterless call's `with`). */
+  original?: Reaction;
 }
+
+/** A row the form offers to fill: no target yet. */
+export const EMPTY_REACTION: ReactionDraft = { kind: "set", set: "", call: "" };
 
 export interface WidgetFormValues {
   paths: Record<string, string>;
-  reactions: Record<string, ReactionDraft>;
+  /** The reaction drafts per event, in order — the CONFIGURED ones; a default write-back is never among them. */
+  reactions: Record<string, ReactionDraft[]>;
+  /** The condition's rows, in order (form-when.ts); empty: the widget always shows. */
+  conditions: ConditionDraft[];
+  /** How the widget appears when its condition turns true, and disappears when it turns false ("" = it simply shows / goes). */
+  appear: string;
+  disappear: string;
   settings: Record<string, string | boolean>;
-  /** The reactions as loaded; the form edits the first of each event and keeps the rest. */
-  loaded: EventBindings;
+  /** The entries of every `items` setting, in order (a tabs widget's tabs); a setting absent here shows its default. */
+  items: Record<string, ItemDraft[]>;
 }
 
-export const EMPTY_FORM: WidgetFormValues = { paths: {}, reactions: {}, settings: {}, loaded: {} };
+export const EMPTY_FORM: WidgetFormValues = {
+  paths: {},
+  reactions: {},
+  conditions: [],
+  appear: "",
+  disappear: "",
+  settings: {},
+  items: {},
+};
 
 export const isBlank = (value: string | boolean | undefined): boolean =>
   value === undefined || (typeof value === "string" && value.trim() === "");
@@ -208,57 +380,99 @@ export function nextParamValue(param: ParamDraft): string | boolean | undefined 
   return param.required ? true : undefined;
 }
 
-/** Prefill from a RESOLVED (validated) view model — the editor's starting point. */
-export function valuesFromViewModel(definition: AnyWidgetDefinition, viewModel: unknown): WidgetFormValues {
-  const vm = (viewModel ?? {}) as Record<string, unknown>;
-  const paths = Object.fromEntries(
-    Object.entries((vm["inputs"] ?? {}) as Record<string, unknown>).flatMap(([port, path]) =>
-      typeof path === "string" ? [[port, path] as [string, string]] : [],
-    ),
-  );
-  const loaded = (vm["on"] ?? {}) as EventBindings;
-  const reactions = Object.fromEntries(
-    Object.entries(loaded).flatMap(([event, list]) => {
-      const first = list?.[0];
-      if (!first) return [];
-      const draft: ReactionDraft =
-        "call" in first
-          ? { kind: "call", set: "", call: first.call, with: draftsOfArguments(first.with) }
-          : { kind: "set", set: first.set, from: first.from ?? "", call: "" };
-      return [[event, draft]];
-    }),
-  );
-  const settings = Object.fromEntries(
-    settingFields(definition.viewModel).flatMap((field) => {
-      const value = vm[field.name];
-      if (value === undefined || value === null) return [];
-      return [[field.name, field.kind === "boolean" ? value === true : String(value)]];
-    }),
-  );
-  return { paths, reactions, settings, loaded };
+/** A saved reaction as the form edits it. */
+export function draftOf(reaction: Reaction): ReactionDraft {
+  return "call" in reaction
+    ? { kind: "call", set: "", call: reaction.call, with: draftsOfArguments(reaction.with), original: reaction }
+    : { kind: "set", set: reaction.set, from: reaction.from ?? "", call: "", original: reaction };
 }
 
 /**
- * The first reaction as the form now describes it. What the form does not
- * show (`with` of a call, `value` of a set) is kept while the user left the
- * reaction's target alone; undefined when the user cleared it.
+ * Prefill from a RESOLVED (validated) view model — the editor's starting
+ * point. Resolve put every default write-back FIRST under its event
+ * (`withDefaultReactions`); the form shows it as the default, not as a row,
+ * so a leading one is left out of the drafts.
  */
-export function editedReaction(event: EventField, original: Reaction | undefined): Reaction | undefined {
-  if (event.kind === "call") {
-    if (event.call === "") return undefined;
+export function valuesFromViewModel(
+  definition: AnyWidgetDefinition,
+  viewModel: unknown,
+  predicates: PredicateRegistry = STANDARD_PREDICATES,
+): WidgetFormValues {
+  const vm = (viewModel ?? {}) as Record<string, unknown>;
+  const inputs = (vm["inputs"] ?? {}) as Record<string, unknown>;
+  const paths = Object.fromEntries(
+    Object.entries(inputs).flatMap(([port, path]) => (typeof path === "string" ? [[port, path] as const] : [])),
+  );
+  const events = definition.events as WidgetEvents;
+  const reactions = Object.fromEntries(
+    Object.entries((vm["on"] ?? {}) as EventBindings).flatMap(([event, list]) => {
+      const declared = events[event];
+      const fallback = declared === undefined ? undefined : defaultReaction(declared, inputs);
+      const [first, ...rest] = list ?? [];
+      const configured =
+        first !== undefined && fallback !== undefined && sameReaction(first, fallback) ? rest : (list ?? []);
+      return configured.length > 0 ? [[event, configured.map(draftOf)]] : [];
+    }),
+  );
+  const fields = settingFields(definition.viewModel);
+  const settings = Object.fromEntries(
+    fields.flatMap((field) => {
+      const value = vm[field.name];
+      if (field.kind === "items" || value === undefined || value === null) return [];
+      return [[field.name, field.kind === "boolean" ? value === true : String(value)]];
+    }),
+  );
+  const items = Object.fromEntries(
+    fields.flatMap((field) =>
+      field.kind === "items" && Array.isArray(vm[field.name])
+        ? [[field.name, draftsOfItems(field, vm[field.name])]]
+        : [],
+    ),
+  );
+  // The one cast: the widget's own schema parsed the view model, `when`, `appear` and `disappear` included.
+  const { when, appear, disappear } = vm as { when?: When; appear?: Appearance; disappear?: Appearance };
+  return {
+    paths,
+    reactions,
+    conditions: draftsOfWhen(when, predicates),
+    appear: appear ?? "",
+    disappear: disappear ?? "",
+    settings,
+    items,
+  };
+}
+
+/** The write-back an event does by default, with the port's path as the form holds it now. */
+export function writeBackOf(event: EventDefinition, paths: Record<string, string>): WriteBack | undefined {
+  if (event.writesBack === undefined) return undefined;
+  return {
+    port: event.writesBack,
+    path: paths[event.writesBack]?.trim() ?? "",
+    ...(event.primary === undefined ? {} : { from: event.primary }),
+  };
+}
+
+/**
+ * One reaction as the form now describes it. What the form does not show
+ * (`with` of a call, `value` of a set) is kept while the user left the
+ * reaction's target alone; undefined when the row is blank.
+ */
+export function editedReaction(reaction: ReactionField, original: Reaction | undefined): Reaction | undefined {
+  if (reaction.kind === "call") {
+    if (reaction.call === "") return undefined;
     // An action that declares parameters shows its whole `with`: what the
     // form holds is what is saved. One that declares none keeps a `with`
     // the form cannot show.
-    if (event.params.length > 0) {
-      return Object.keys(event.arguments).length > 0
-        ? { call: event.call, with: event.arguments }
-        : { call: event.call };
+    if (reaction.params.length > 0) {
+      return Object.keys(reaction.arguments).length > 0
+        ? { call: reaction.call, with: reaction.arguments }
+        : { call: reaction.call };
     }
-    return original && "call" in original && original.call === event.call ? original : { call: event.call };
+    return original && "call" in original && original.call === reaction.call ? original : { call: reaction.call };
   }
-  const set = event.set.trim();
+  const set = reaction.set.trim();
   if (set === "") return undefined;
-  const from = event.from.trim();
+  const from = reaction.from.trim();
   if (original && "set" in original && original.set === set && (original.from ?? "") === from) return original;
   return from === "" ? { set } : { set, from };
 }

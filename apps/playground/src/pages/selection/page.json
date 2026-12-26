@@ -1,0 +1,10 @@
+{
+  "kind": "wirework-page",
+  "version": 1,
+  "page": "selection",
+  "route": {
+    "path": "/demo/selection",
+    "title": "Row selection",
+    "menu": true
+  }
+}

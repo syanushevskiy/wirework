@@ -9,14 +9,17 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ViewModels } from "@wirework/schema";
 import { createStore } from "@wirework/store";
+import type { EditContext } from "../page-edits";
 import { DEFAULT_BUILDER_NAMING, useBuilder } from "../use-builder";
 import { commitTrees, type Commit, type EditableTrees } from "../use-commit";
-import { enginesWith, gridEngine, listEngine } from "./fixtures";
+import { box, cell, counter, enginesWith, gridEngine, listEngine, registryWith } from "./fixtures";
 
 const emptyPage = (): ViewModels => ({ pages: { builder: { default: { engine: "list", cells: [] } } }, widgets: {} });
+const registry = registryWith(counter, box);
+const layoutEngines = enginesWith(listEngine, gridEngine);
 
-function setup(viewModels: ViewModels, canEdit = true) {
-  const store = createStore({ viewModels });
+function setup(viewModels: ViewModels, canEdit = true, at?: string, context?: EditContext) {
+  const store = createStore({ viewModels, userViewModels: {} });
   const saved: EditableTrees[] = [];
   const commit: Commit = (next) => commitTrees(store, (trees) => void saved.push(trees), next);
   const cancelEditing = vi.fn();
@@ -27,11 +30,14 @@ function setup(viewModels: ViewModels, canEdit = true) {
         store,
         commit,
         canEdit,
-        layoutEngines: enginesWith(listEngine, gridEngine),
+        registry,
+        layoutEngines,
         page: "builder",
+        at,
         naming: DEFAULT_BUILDER_NAMING,
         cancelEditing,
         onAdded,
+        context,
       }),
     { initialProps: { canEdit } },
   );
@@ -58,6 +64,7 @@ describe("useBuilder", () => {
     });
     expect(store.get("viewModels.widgets.custom.custom-1")).toEqual({ default: { ...bindings, label: "Hits" } });
     expect(onAdded).toHaveBeenCalledTimes(1);
+    expect(onAdded).toHaveBeenCalledWith({ id: "custom-1", widget: "counter", layouts: [] });
     expect(result.current.hasCells).toBe(true);
     expect(result.current.engineLock).toBe("widgets-placed");
 
@@ -91,5 +98,88 @@ describe("useBuilder", () => {
     act(() => result.current.addWidget("counter", bindings, {}));
     expect(store.get("viewModels")).toEqual({ pages: {}, widgets: {} });
     expect(onAdded).not.toHaveBeenCalled();
+  });
+});
+
+describe("useBuilder — for a role (doc/ADR/0012-roles.md)", () => {
+  it("places the widget in the role's own view — a copy of the shared layout with the new cell — and its template for everyone", () => {
+    const shared: ViewModels = {
+      pages: { builder: { default: { engine: "list", cells: [cell({ id: "custom-1" })] } } },
+      widgets: { custom: { "custom-1": { default: { inputs: { value: "demo.n" } } } } },
+    };
+    const forAdmin: EditContext = {
+      layoutEngines,
+      registry,
+      page: "builder",
+      at: undefined,
+      target: { role: "admin" },
+      roles: ["admin"],
+      naming: DEFAULT_BUILDER_NAMING,
+      view: "default",
+    };
+    const { result, page, store, onAdded } = setup(shared, true, undefined, forAdmin);
+    act(() => result.current.addWidget("counter", bindings, { label: "Admins too" }));
+    // The shared page is as it was; the admin's view holds both cells; the template is under the builder's group.
+    expect(page()).toEqual(shared.pages["builder"]?.["default"]);
+    expect(store.get("viewModels.roles.admin.pages.builder")).toEqual({
+      view: "admin",
+      templates: {
+        admin: {
+          engine: "list",
+          cells: [
+            cell({ id: "custom-1" }),
+            { id: "custom-2", widget: "counter", model: "widgets.custom.custom-2", template: "default" },
+          ],
+        },
+      },
+    });
+    expect(store.get("viewModels.widgets.custom.custom-2")).toEqual({ default: { ...bindings, label: "Admins too" } });
+    expect(onAdded).toHaveBeenCalledWith({ id: "custom-2", widget: "counter", layouts: [] });
+  });
+});
+
+describe("useBuilder — containers (doc/ADR/0009-containers.md)", () => {
+  it("starts a placed container's layout empty, on the engine of the layout it is placed in, and names it to the host", () => {
+    const { result, store, onAdded } = setup(emptyPage());
+    act(() => result.current.setEngine("grid"));
+    act(() => result.current.addWidget("box", { inputs: {}, on: {} }, { title: "Controls" }));
+    expect(store.get("viewModels.widgets.custom.custom-1.default")).toEqual({
+      inputs: {},
+      title: "Controls",
+      content: { engine: "grid", cells: [] },
+    });
+    expect(onAdded).toHaveBeenCalledWith({ id: "custom-1", widget: "box", layouts: ["content"] });
+  });
+
+  it("adds INTO the layout at a chain of containers, numbering from every placed widget", () => {
+    const viewModels: ViewModels = {
+      pages: {
+        builder: {
+          default: {
+            engine: "list",
+            cells: [{ id: "custom-1", widget: "box", model: "widgets.custom.custom-1", template: "default" }],
+          },
+        },
+      },
+      widgets: { custom: { "custom-1": { default: { content: { engine: "list", cells: [] } } } } },
+    };
+    const { result, store, page } = setup(viewModels, true, "custom-1");
+    expect(result.current.hasCells).toBe(false);
+    expect(result.current.engineLock).toBeUndefined();
+    act(() => result.current.addWidget("counter", bindings, {}));
+    expect(page()?.["cells"]).toHaveLength(1);
+    expect(store.get("viewModels.widgets.custom.custom-1.default.content")).toEqual({
+      engine: "list",
+      cells: [{ id: "custom-2", widget: "counter", model: "widgets.custom.custom-2", template: "default" }],
+    });
+    expect(result.current.hasCells).toBe(true);
+    expect(result.current.engineLock).toBe("widgets-placed");
+  });
+
+  it("has no template when the chain leads nowhere", () => {
+    const { result, store } = setup(emptyPage(), true, "nobody");
+    expect(result.current.engineLock).toBe("no-template");
+    act(() => result.current.addWidget("counter", bindings, {}));
+    expect(store.get("viewModels")).toEqual(emptyPage());
   });
 });

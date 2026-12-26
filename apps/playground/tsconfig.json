@@ -1,4 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "paths": {
+      "@app/services": ["./src/services.ts"],
+      "@app/common/*": ["./src/common/*"]
+    }
+  },
   "include": ["src", "vite.config.ts"]
 }

@@ -1,28 +1,53 @@
 /**
  * ALL antd-table logic lives here (guidelines: render-only components) —
- * including the antd Table configuration: the columns (configured, or one
- * per field of the first row), one row per record keyed by its `rowKey`
- * property, each cell as its column's `cell` says (TableCell), and the row
- * props that turn a click into an intent: `row-selected` for the row, or
- * `link-clicked` for a plain click on a link cell — the ONE place a click
- * is decided, so a renderer the host registered needs nothing of its own:
- * interactive content inside a cell (a link, a button, a form control)
- * OWNS its click and never selects the row.
+ * the antd Table configuration out of what the tables share
+ * (use-table-rows.ts, use-table-headers.ts): the columns, one row per
+ * record keyed by its `rowKey` property, each cell as its column's `cell`
+ * says, the row props that turn a click into an intent, and — with the
+ * `headerFilters` setting on — each column's filter and sorting in its
+ * header.
  */
-import { createElement, useCallback, useMemo, type MouseEvent, type TdHTMLAttributes } from "react";
+import { useMemo } from "react";
 import type { TableColumnsType, TableProps } from "antd";
-import { getPath, type Emit, type PortDefinition, type ReadableStore } from "@wirework/schema";
-import { useAfterMount, usePort } from "@wirework/react";
-import { appPathSchema, type TableColumn, type TableRow } from "@wirework/widget-contracts";
+import type { Emit, PortDefinition, ReadableStore } from "@wirework/schema";
+import { useAfterMount, usePort, useStorePath } from "@wirework/react";
+import type {
+  ColumnOrder,
+  ColumnState,
+  FilterValues,
+  PeriodValues,
+  SearchValues,
+  TableColumn,
+  TableFilter,
+  RowAction,
+  CellSelectionKey,
+  RowSelectionMode,
+  TableRow,
+  ToolbarItem,
+} from "@wirework/widget-contracts";
+import { useRowSelection, type RowSelectionView } from "./use-row-selection";
+import { columnStateKey } from "../column-state";
 import type { TableEvents } from "../widgets/antd-table";
-import { TableCell } from "../widgets/table-cells";
+import { useCellSelection, type CellSelectionView } from "./use-cell-selection";
+import { useLoadingIndicator, type LoadingIndicator, type LoadingIndicatorView } from "./use-loading-indicator";
+import { useTableToolbar, type TableToolbarItems, type ToolbarEntry } from "./use-table-toolbar";
+import { useColumnState, type ColumnEvents, type ColumnMenuView, type ColumnStateView } from "./use-column-state";
+import { useHeaderDrag, type HeaderDragView } from "./use-header-drag";
 import type { TableCellRenderers } from "./use-table-cell";
+import { useRowActions, type RowActionsView, type TableRowActions } from "./use-row-actions";
+import { useTableHeaders, type TableHeadersView } from "./use-table-headers";
+import { useToolbarFilters, type ToolbarFilterEntry } from "./use-toolbar-filters";
+import {
+  NO_ROWS,
+  useRenderedRows,
+  useRowProps,
+  useRowRules,
+  useTableColumns,
+  type RenderedRow,
+} from "./use-table-rows";
 
-/** One rendered row: its identity and the record. */
-export interface RenderedRow {
-  key: string;
-  row: TableRow;
-}
+export type { RenderedRow } from "./use-table-rows";
+export { NO_CELLS } from "./use-table-rows";
 
 /**
  * What the antd Table is given. Named, not inferred: a declaration file
@@ -33,51 +58,143 @@ export interface TableView {
   columns: TableColumnsType<RenderedRow>;
   rows: RenderedRow[];
   loading: boolean;
+  /** Whether the spinner shows, and whether the first answer is still awaited (`loadingIndicator`). */
+  indicator: LoadingIndicatorView;
   rowProps: NonNullable<TableProps<RenderedRow>["onRow"]>;
+  /** antd's one callback for header filters and sorting. */
+  change: NonNullable<TableProps<RenderedRow>["onChange"]>;
+  /** The column menu, when the `columnMenu` setting offers it. */
+  columnMenu: ColumnMenuView | undefined;
+  /** antd's `scroll`: the least width the table needs (the sum of its columns' widths) — narrower, it scrolls sideways. */
+  scroll: { x: number };
+  /** The toolbar's items, as the `toolbar` setting lists them. */
+  toolbar: ToolbarEntry[];
+  /** The table's own filters, in the bar above it (the `filters` setting or port). */
+  filters: ToolbarFilterEntry[];
+  /** The cell selection: the root's handlers, the menu, what is selected. */
+  cells: CellSelectionView;
+  /** The row selection, when rows are selected with checkboxes (the `rowSelection` setting). */
+  selection: RowSelectionView | undefined;
 }
 
-const NO_ROWS: TableRow[] = [];
-export const NO_CELLS: TableCellRenderers = {};
+/** The store paths every table kind reads. */
+export interface TablePaths {
+  rows: string;
+  loading?: string | undefined;
+  columns?: string | undefined;
+  filterIn?: string | undefined;
+  filterLike?: string | undefined;
+  filterBetween?: string | undefined;
+  orderBy?: string | undefined;
+  filters?: string | undefined;
+  columnState?: string | undefined;
+  selectedKeys?: string | undefined;
+}
 
-/** Content inside a cell that owns its clicks: the row must not react to them. */
-const INTERACTIVE = "a[href], button, input, select, textarea, [role='button']";
+/** The ports every table kind reads them through. */
+export interface TablePorts {
+  rows: PortDefinition<TableRow[]>;
+  loading: PortDefinition<boolean>;
+  columns: PortDefinition<TableColumn[]>;
+  filterIn: PortDefinition<FilterValues>;
+  filterLike: PortDefinition<SearchValues>;
+  filterBetween: PortDefinition<PeriodValues>;
+  orderBy: PortDefinition<ColumnOrder>;
+  filters: PortDefinition<TableFilter[]>;
+  columnState: PortDefinition<ColumnState>;
+  selectedKeys: PortDefinition<string[]>;
+}
 
-/** The row's own key, or its position when it has none (not stable — configure rowKey). */
-function keyOf(row: TableRow, rowKey: string, index: number): string {
-  const key = getPath(row, rowKey);
-  return key === undefined || key === null || key === "" ? String(index) : String(key);
+/** The settings every table kind has. */
+export interface TableSettings {
+  columns: TableColumn[];
+  rowKey: string;
+  headerFilters: boolean;
+  filterRow: boolean;
+  columnMenu: boolean;
+  columnStateKey: string;
+  moreActionsText: string;
+  toolbar: ToolbarItem[];
+  filters: TableFilter[];
+  rowActions: RowAction[];
+  rowSelection: RowSelectionMode;
+  cellSelection: boolean;
+  cellSelectionKey: CellSelectionKey;
+  rowLink: string;
+  exportName: string;
+  loadingIndicator: LoadingIndicator;
+}
+
+/** The columns as the column menu's state shows and orders them, and the menu — what both table kinds do with it. */
+export function useMenuColumns(
+  store: ReadableStore,
+  emit: Emit<ColumnEvents>,
+  paths: TablePaths,
+  ports: TablePorts,
+  settings: TableSettings,
+  columns: TableColumn[],
+): ColumnStateView {
+  return useColumnState(
+    store,
+    emit,
+    paths.columnState,
+    ports.columnState,
+    columns,
+    settings.columnMenu,
+    columnStateKey(settings.columnStateKey, paths.rows),
+    settings.moreActionsText,
+  );
 }
 
 /**
- * What a click on a row landed on: the ROW itself, some interactive CONTROL
- * inside a cell (its own business), or a LINK — with its address, the
- * cell's property, and whether the page should follow it: a plain left
- * click on an address of the application. Anything else on a link (a
- * modifier, the middle button, another origin) is left to the browser.
+ * A header dragged to move its column (use-header-drag.ts), on the column menu's state — what both table kinds do
+ * with their headers: the columns in the order they stand NOW (the drag's own while a header is held), and what a
+ * header cell carries. Only while the table has the menu: an order nobody could reset is not kept.
  */
-type Clicked = { on: "row" } | { on: "control" } | { on: "link"; href: string; property: string; follow: boolean };
+export const useMenuHeaderDrag = ({ columns, pinned, reorder, menu }: ColumnStateView): HeaderDragView =>
+  useHeaderDrag(columns, pinned, reorder, menu !== undefined);
 
-function clicked(event: MouseEvent<HTMLElement>): Clicked {
-  const control = (event.target as Element).closest(INTERACTIVE);
-  if (control === null || !event.currentTarget.contains(control)) return { on: "row" };
-  if (!control.matches("a[href]")) return { on: "control" };
-  const href = control.getAttribute("href") ?? "";
-  const property = control.closest("[data-property]")?.getAttribute("data-property") ?? "";
-  const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-  return { on: "link", href, property, follow: plain && appPathSchema.safeParse(href).success };
+/**
+ * The table's columns with the row actions' column before them
+ * (use-row-actions.ts), and the least width the table then needs — what
+ * both table kinds do with their row actions.
+ */
+export function useColumnsWithActions(
+  { columns, scroll }: Pick<TableHeadersView, "columns" | "scroll">,
+  actions: RowActionsView,
+): Pick<TableHeadersView, "columns" | "scroll"> {
+  return useMemo(
+    () =>
+      actions.column === undefined
+        ? { columns, scroll }
+        : { columns: [actions.column, ...columns], scroll: { x: scroll.x + actions.width } },
+    [columns, scroll, actions],
+  );
+}
+
+/** When the table shows that it is loading (use-loading-indicator.ts) — what both table kinds ask with their paths. */
+export function useTableLoadingIndicator(
+  store: ReadableStore,
+  paths: TablePaths,
+  mode: LoadingIndicator,
+  loading: boolean,
+): LoadingIndicatorView {
+  // Rows that ARE there: an empty list is no answer — a store that starts its rows as `[]` has been told nothing
+  // yet, and an answer that is empty is known by the load's end.
+  const held = useStorePath<unknown>(store, paths.rows);
+  const received = Array.isArray(held) && held.length > 0;
+  return useLoadingIndicator(mode, loading, paths.loading !== undefined, received);
 }
 
 export function useTable(
   store: ReadableStore,
   emit: Emit<TableEvents>,
-  paths: { rows: string; loading?: string | undefined; columns?: string | undefined },
-  ports: {
-    rows: PortDefinition<TableRow[]>;
-    loading: PortDefinition<boolean>;
-    columns: PortDefinition<TableColumn[]>;
-  },
-  settings: { columns: TableColumn[]; rowKey: string },
-  cells: TableCellRenderers = NO_CELLS,
+  paths: TablePaths,
+  ports: TablePorts,
+  settings: TableSettings,
+  cells: TableCellRenderers,
+  toolbarItems: TableToolbarItems,
+  rowActions: TableRowActions,
 ): TableView {
   // The table appeared: `load`, once — the reaction calls whatever fetches its
   // data. After the mount, so the page has bound its reactions (useAfterMount).
@@ -86,68 +203,63 @@ export function useTable(
   // Validated by the contract's ports: a malformed value shows no rows, never a crash.
   const rows = usePort(store, paths.rows, ports.rows) ?? NO_ROWS;
   const loading = usePort(store, paths.loading, ports.loading) === true;
-  // A bound columns port wins (a table the server describes); a missing,
-  // empty or malformed one shows the setting's.
-  const boundColumns = usePort(store, paths.columns, ports.columns);
-  const configured = boundColumns !== undefined && boundColumns.length > 0 ? boundColumns : settings.columns;
-
-  // Without any columns, the first row's fields — recomputed only when those change.
-  const firstRowFields = Object.keys(rows[0] ?? {}).join("\n");
-  const columns = useMemo<TableColumn[]>(
-    () =>
-      configured.length > 0
-        ? configured
-        : firstRowFields
-            .split("\n")
-            .filter(Boolean)
-            .map((field) => ({ title: field, property: field })),
-    [configured, firstRowFields],
+  const indicator = useTableLoadingIndicator(store, paths, settings.loadingIndicator, loading);
+  const columns = useTableColumns(store, paths.columns, ports.columns, settings.columns, rows);
+  const renderedRows = useRenderedRows(rows, settings.rowKey);
+  const menu = useMenuColumns(store, emit, paths, ports, settings, columns);
+  // The columns as they stand: the menu's — and, while a header is held, where the drag has put them.
+  const standing = useMenuHeaderDrag(menu);
+  // What a press on a row is for: the row's, its link's, the cells' (row-click.ts).
+  const rules = useRowRules(columns, settings.rowLink, settings.cellSelection, settings.cellSelectionKey);
+  const selection = useCellSelection(
+    emit,
+    settings.cellSelection,
+    standing.columns,
+    rows,
+    0,
+    settings.exportName,
+    paths.rows,
+    rules.keyed,
   );
-
-  const renderedRows = useMemo<RenderedRow[]>(
-    () => rows.map((row, index) => ({ key: keyOf(row, settings.rowKey, index), row })),
-    [rows, settings.rowKey],
+  const headers = useTableHeaders(
+    store,
+    emit,
+    paths,
+    ports,
+    standing.columns,
+    cells,
+    settings.headerFilters,
+    settings.filterRow,
+    settings.rowKey,
+    selection.cellAttributes,
+    menu.pinned,
+    standing.attributes,
   );
+  const rowProps = useRowProps(emit, rules);
+  const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
+  const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {
+    loading,
+    filtered: headers.filtered,
+    resetFilters: headers.resetFilters,
+    selection: rowSelection,
+  });
+  const filters = useToolbarFilters(store, paths.filters, ports.filters, settings.filters, headers);
 
-  const tableColumns = useMemo<TableColumnsType<RenderedRow>>(
-    () =>
-      columns.map((column, index) => ({
-        key: `${index}:${column.property}`,
-        title: column.title,
-        render: (_, rendered) =>
-          createElement(TableCell, { column, row: rendered.row, value: getPath(rendered.row, column.property), cells }),
-        onCell: () =>
-          ({
-            "data-property": column.property,
-            "data-cell": column.cell?.kind ?? "text",
-          }) as TdHTMLAttributes<HTMLElement>,
-      })),
-    [columns, cells],
-  );
+  const actions = useRowActions(emit, settings.rowActions, rowActions, rowSelection);
+  const withActions = useColumnsWithActions(headers, actions);
 
-  const rowProps = useCallback<NonNullable<TableProps<RenderedRow>["onRow"]>>(
-    (rendered) => ({
-      "data-testid": "table-row",
-      "data-row-key": rendered.key,
-      // A row can be reached and selected by keyboard: Tab to it, Enter or Space selects (a control inside keeps its own keys).
-      tabIndex: 0,
-      onKeyDown: (event) => {
-        if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
-        event.preventDefault();
-        emit("row-selected", { key: rendered.key, row: rendered.row });
-      },
-      onClick: (event) => {
-        const target = clicked(event);
-        if (target.on === "row") {
-          emit("row-selected", { key: rendered.key, row: rendered.row });
-        } else if (target.on === "link" && target.follow) {
-          event.preventDefault();
-          emit("link-clicked", { href: target.href, key: rendered.key, property: target.property, row: rendered.row });
-        }
-      },
-    }),
-    [emit],
-  );
-
-  return { columns: tableColumns, rows: renderedRows, loading, rowProps };
+  return {
+    selection: rowSelection,
+    scroll: withActions.scroll,
+    toolbar,
+    filters,
+    columns: withActions.columns,
+    rows: renderedRows,
+    loading,
+    indicator,
+    rowProps,
+    change: headers.change,
+    columnMenu: menu.menu,
+    cells: selection,
+  };
 }

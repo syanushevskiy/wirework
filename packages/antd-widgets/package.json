@@ -20,6 +20,10 @@
         "default": "./dist/index.js"
       },
       "./styles.css": "./src/styles.css",
+      "./table-kit": {
+        "types": "./dist/table-kit.d.ts",
+        "default": "./dist/table-kit.js"
+      },
       "./stories": {
         "types": "./dist/stories/index.d.ts",
         "default": "./dist/stories/index.js"
@@ -29,6 +33,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
+    "./table-kit": "./src/table-kit.ts",
     "./stories": "./src/stories/index.ts"
   },
   "types": "./src/index.ts",
@@ -40,11 +45,13 @@
     "build-storybook": "storybook build"
   },
   "peerDependencies": {
+    "@ant-design/icons": "catalog:",
     "@storybook/react-vite": "^10.6.0",
     "@wirework/react": "workspace:*",
     "@wirework/schema": "workspace:*",
     "@wirework/widget-contracts": "workspace:*",
     "antd": "catalog:",
+    "dayjs": "catalog:",
     "react": "catalog:",
     "storybook": "^10.6.0",
     "zod": "catalog:"
@@ -58,6 +65,7 @@
     }
   },
   "devDependencies": {
+    "@ant-design/icons": "catalog:",
     "@storybook/addon-vitest": "^10.6.0",
     "@storybook/react-vite": "^10.6.0",
     "@types/react": "catalog:",
@@ -71,6 +79,7 @@
     "@wirework/store": "workspace:*",
     "@wirework/widget-contracts": "workspace:*",
     "antd": "catalog:",
+    "dayjs": "catalog:",
     "playwright": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

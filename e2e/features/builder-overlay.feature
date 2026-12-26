@@ -9,12 +9,12 @@ Feature: User overlay on the builder page
   Scenario: The overlay becomes available with the first widget
     Given I open the "builder" page
     Then the user overlay is not available
-    And the edit target is "view models"
+    And the edit target is "Everyone"
     When I choose the "antd-label" widget
     And I set the setting "text" to "Shared text"
     And I add the widget
     Then the user overlay is available and off
-    And the edit target is "view models"
+    And the edit target is "Everyone"
 
   Scenario: With the overlay on, a widget edit is saved as the user's settings
     Given I open the "builder" page
@@ -22,7 +22,7 @@ Feature: User overlay on the builder page
     And I set the setting "text" to "Shared text"
     And I add the widget
     And I enable the user overlay
-    Then the edit target is "user overlay"
+    Then the edit target is "Only me"
     When I edit the page
     And I edit the cell "custom-1"
     And I set the setting "text" to "My text"
@@ -38,7 +38,6 @@ Feature: User overlay on the builder page
     Given I open the "builder" page
     When I choose the "antd-counter" widget
     And I set the "input" port "value" to "demo.a"
-    And I set the reaction for "incremented" to set "demo.a" from "value"
     And I add the widget
     And I enable the user overlay
     And I edit the page
@@ -49,11 +48,9 @@ Feature: User overlay on the builder page
     Given I open the "builder" page
     When I choose the "antd-counter" widget
     And I set the "input" port "value" to "demo.a"
-    And I set the reaction for "incremented" to set "demo.a" from "value"
     And I add the widget
     And I choose the "antd-counter" widget
     And I set the "input" port "value" to "demo.b"
-    And I set the reaction for "incremented" to set "demo.b" from "value"
     And I add the widget
     And I enable the user overlay
     And I edit the page
@@ -101,11 +98,11 @@ Feature: User overlay on the builder page
     And I set the setting "text" to "first"
     And I add the widget
     And I enable the user overlay
-    Then the edit target is "user overlay"
+    Then the edit target is "Only me"
     When I switch to the "builder" page
     Then the user overlay is not available
-    When I switch to the "overview" page
-    Then the edit target is "user overlay"
+    When I switch to the "settings" page
+    Then the edit target is "Only me"
     When I disable the user overlay
-    And I switch to the "overview" page
-    Then the edit target is "user overlay"
+    And I switch to the "settings" page
+    Then the edit target is "Only me"

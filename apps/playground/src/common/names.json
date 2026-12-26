@@ -1,0 +1,17 @@
+{
+  "namespaces": ["archive", "filters", "nav", "runs", "user"],
+  "retired": [],
+  "legacy": [
+    "clear-selected-run",
+    "copy",
+    "demo-code-editor",
+    "drop",
+    "failed-only",
+    "log-event",
+    "mark",
+    "reset-counter",
+    "run-status",
+    "status-badge",
+    "top"
+  ]
+}

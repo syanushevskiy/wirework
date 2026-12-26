@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wirework": {
+      "command": "node",
+      "args": ["apps/playground/scripts/mcp.mjs"]
+    }
+  }
+}

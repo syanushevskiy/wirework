@@ -46,10 +46,12 @@
     "@wirework/schema": "workspace:*"
   },
   "peerDependencies": {
+    "@ant-design/icons": "catalog:",
     "antd": "catalog:",
     "react": "catalog:"
   },
   "devDependencies": {
+    "@ant-design/icons": "catalog:",
     "@storybook/addon-vitest": "^10.6.0",
     "@storybook/react-vite": "^10.6.0",
     "@testing-library/react": "catalog:",

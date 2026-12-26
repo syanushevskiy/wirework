@@ -1,5 +1,5 @@
 /**
- * Layout engine contract — framework-agnostic (doc/layout-engines-design.md).
+ * Layout engine contract — framework-agnostic (doc/ADR/0003-layout-engines.md).
  *
  * A page template declares `engine: "<name>"`; the registered plugin of
  * that name owns the template's SHAPE and every layout operation on it.
@@ -12,8 +12,15 @@
  * drag/resize/drop): placements by id for a grid, a whole model document
  * for a docking layout. `applyChange` must be pure — hosts replay changes.
  */
-import type { CellBase, PageViewModel } from "../models/view-models";
+import type { CellBase, PageViewModel } from "../models/page-template";
 import type { Validator } from "./widget";
+
+/**
+ * How much room an appended cell gets: the engine's usual, or "tall" —
+ * twice that — for a cell that holds a layout of its own (a card). A hint:
+ * an engine whose cells size to their content may ignore it.
+ */
+export type CellSize = "default" | "tall";
 
 export interface LayoutEngine<T extends PageViewModel = PageViewModel, C = unknown, TRenderer = unknown> {
   /** Kebab-case name referenced by page templates as `engine`. */
@@ -24,8 +31,8 @@ export interface LayoutEngine<T extends PageViewModel = PageViewModel, C = unkno
   empty(): T;
   /** Every cell of the template, in a stable order. */
   cells(template: T): CellBase[];
-  /** A new cell placed somewhere sensible (builders append). */
-  appendCell(template: T, cell: CellBase): T;
+  /** A new cell placed somewhere sensible (builders append), with the room `size` asks for. */
+  appendCell(template: T, cell: CellBase, size?: CellSize): T;
   removeCell(template: T, cellId: string): T;
   /**
    * Validator for the CHANGE payload. The core parses every reported change

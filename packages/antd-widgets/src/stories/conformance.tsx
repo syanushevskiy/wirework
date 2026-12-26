@@ -6,8 +6,9 @@
  * aria-invalid, alert), never implementation test ids.
  */
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, fireEvent, waitFor, within } from "storybook/test";
 import type { AnyWidgetDefinition } from "@wirework/schema";
+import type { LayoutEngineRegistry, WidgetRegistry } from "@wirework/engine";
 import { WidgetStory } from "./harness";
 
 /** A dropdown's options open in a portal outside the story's canvas. */
@@ -54,9 +55,40 @@ export function labelConformance(
   };
 }
 
-/** `button` contract: a role=button with the caption; a click emits and reactions run. */
-export function buttonConformance(definition: AnyWidgetDefinition): Record<"Default" | "SetsAFlag", Story> {
+/** `button` contract: a role=button with the caption; a click emits and reactions run; with `confirm` only after OK. */
+export function buttonConformance(
+  definition: AnyWidgetDefinition,
+): Record<"Default" | "SetsAFlag" | "Confirms" | "CancelsConfirm", Story> {
+  const confirming = (key: string) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      viewModel={{
+        label: "Delete",
+        confirm: "Delete this run?",
+        on: { clicked: [{ set: "ui.deleted", value: true }] },
+      }}
+    />
+  );
   return {
+    Confirms: {
+      render: () => confirming("confirms"),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+        // The question opens beside the button, outside the story's canvas, with a fade: visible when it ends.
+        await waitFor(() => expect(page().getByText("Delete this run?")).toBeVisible());
+        await userEvent.click(page().getByRole("button", { name: "OK" }));
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"deleted": true');
+      },
+    },
+    CancelsConfirm: {
+      render: () => confirming("cancels"),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+        await userEvent.click(await page().findByRole("button", { name: "Cancel" }));
+        await expect(canvas.getByTestId("story-store")).not.toHaveTextContent("deleted");
+      },
+    },
     Default: {
       play: async ({ canvas, args }) => {
         await expect(canvas.getByRole("button", { name: arg(args, "label") })).toBeVisible();
@@ -78,11 +110,21 @@ export function buttonConformance(definition: AnyWidgetDefinition): Record<"Defa
   };
 }
 
-/** `input` contract: a textbox, aria-invalid + alert on failure, premade and custom rules, text stored by reaction. */
+/** `input` contract: a textbox, aria-invalid + alert on failure, premade and custom rules, text stored by reaction; `rows` makes it multi-line. */
 export function inputConformance(
   _definition: AnyWidgetDefinition,
-): Record<"Plain" | "Required" | "Email" | "CustomPattern" | "Validates", Story> {
+): Record<"Plain" | "Required" | "Email" | "CustomPattern" | "Validates" | "MultiLine", Story> {
   return {
+    MultiLine: {
+      args: { label: "Notes", rows: 3 },
+      play: async ({ canvas, userEvent }) => {
+        const field = canvas.getByRole("textbox", { name: "Notes" });
+        await expect(field.tagName).toBe("TEXTAREA");
+        await userEvent.type(field, "first{enter}second");
+        // Two lines stored as one text with a line break (the readout shows JSON's escape).
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"text": "first\\nsecond"');
+      },
+    },
     Plain: {
       play: async ({ canvas, userEvent }) => {
         const field = canvas.getByRole("textbox");
@@ -290,11 +332,7 @@ export function checkboxConformance(
       key={key}
       definition={definition}
       seed={{ demo: { agreed: checked } }}
-      viewModel={{
-        inputs: { checked: "demo.agreed" },
-        on: { changed: [{ set: "demo.agreed", from: "checked" }] },
-        label: "I agree",
-      }}
+      viewModel={{ inputs: { checked: "demo.agreed" }, label: "I agree" }}
     />
   );
   return {
@@ -370,6 +408,115 @@ export function paginationConformance(
       ),
       play: async ({ canvas }) => {
         await expect(canvas.getByText(/of 0$/)).toBeVisible();
+      },
+    },
+  };
+}
+
+/** `list-position` contract: where the list stands from the store, in words and as a percent; a move of the scale stored by the default reaction. */
+export function listPositionConformance(
+  definition: AnyWidgetDefinition,
+): Record<"Stands" | "Jumps" | "Vertical" | "Empty" | "EndUnknown", Story> {
+  const inputs = {
+    position: "demo.position",
+    visible: "demo.visible",
+    total: "demo.total",
+    hasMore: "demo.hasMore",
+  };
+  const on = { changed: [{ set: "demo.position", from: "position" }] };
+  return {
+    Stands: {
+      render: () => (
+        <WidgetStory
+          key="stands"
+          definition={definition}
+          seed={{ demo: { position: 400, visible: 25, total: 2000 } }}
+          viewModel={{ inputs, label: "Position" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("401–425 of 2 000")).toBeVisible();
+        // The last row in view, 425, is 21% into the list.
+        await expect(canvas.getByText("21%")).toBeVisible();
+        await expect(canvas.getByRole("slider", { name: "Position" })).toHaveAttribute("aria-valuenow", "400");
+      },
+    },
+    Jumps: {
+      render: () => (
+        <WidgetStory
+          key="jumps"
+          definition={definition}
+          seed={{ demo: { position: 0, visible: 25, total: 2000 } }}
+          viewModel={{ inputs, on, label: "Position" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        const scale = canvas.getByRole("slider", { name: "Position" });
+        // End is the last position there is: the one that shows the end of the list. Letting the key go is what jumps.
+        fireEvent.keyDown(scale, { key: "End", keyCode: 35, which: 35 });
+        fireEvent.keyUp(scale, { key: "End", keyCode: 35, which: 35 });
+        await waitFor(() => expect(canvas.getByTestId("story-store")).toHaveTextContent('"position": 1975'));
+        await expect(canvas.getByText("1 976–2 000 of 2 000")).toBeVisible();
+        await expect(canvas.getByText("100%")).toBeVisible();
+      },
+    },
+    Vertical: {
+      render: () => (
+        <WidgetStory
+          key="vertical"
+          definition={definition}
+          seed={{ demo: { position: 0, visible: 25, total: 2000 } }}
+          viewModel={{ inputs, on, label: "Position", vertical: true }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        const scale = canvas.getByRole("slider", { name: "Position" });
+        await expect(scale).toHaveAttribute("aria-orientation", "vertical");
+        // The start of the list is at the TOP: the handle of a list at its start sits in the upper half of the scale.
+        const track = scale.parentElement?.getBoundingClientRect();
+        const handle = scale.getBoundingClientRect();
+        await expect(track && handle.top + handle.height / 2 < track.top + track.height / 2).toBe(true);
+        // It jumps as the lying scale does.
+        fireEvent.keyDown(scale, { key: "End", keyCode: 35, which: 35 });
+        fireEvent.keyUp(scale, { key: "End", keyCode: 35, which: 35 });
+        await waitFor(() => expect(canvas.getByTestId("story-store")).toHaveTextContent('"position": 1975'));
+        const moved = scale.getBoundingClientRect();
+        await expect(track && moved.top + moved.height / 2 > track.top + track.height / 2).toBe(true);
+      },
+    },
+    Empty: {
+      render: () => (
+        <WidgetStory
+          key="empty"
+          definition={definition}
+          viewModel={{ inputs: { position: "demo.missing.position", total: "demo.missing.total" } }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("0 rows")).toBeVisible();
+        await expect(canvas.getByText("0%")).toBeVisible();
+      },
+    },
+    EndUnknown: {
+      render: () => (
+        <WidgetStory
+          key="end-unknown"
+          definition={definition}
+          seed={{ demo: { position: 400, visible: 25, total: 800, hasMore: true } }}
+          viewModel={{ inputs, on, label: "Position" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        // The rows known so far, and that there are more; a share of an unknown whole is not shown.
+        await expect(canvas.getByText("401–425 of 800+")).toBeVisible();
+        await expect(canvas.queryByText(/%$/)).toBeNull();
+        const scale = canvas.getByRole("slider", { name: "Position" });
+        await expect(scale).toHaveAttribute("aria-valuetext", "row 401 of at least 800");
+        // The scale runs over the rows known: its end is the last of them.
+        fireEvent.keyDown(scale, { key: "End", keyCode: 35, which: 35 });
+        fireEvent.keyUp(scale, { key: "End", keyCode: 35, which: 35 });
+        await waitFor(() => expect(canvas.getByTestId("story-store")).toHaveTextContent('"position": 775'));
+        await expect(canvas.getByText("776–800 of 800+")).toBeVisible();
       },
     },
   };
@@ -492,7 +639,6 @@ export function multiSelectConformance(definition: AnyWidgetDefinition): Record<
       seed={{ demo: { picks } }}
       viewModel={{
         inputs: { value: "demo.picks" },
-        on: { changed: [{ set: "demo.picks", from: "value" }] },
         label: "Choose several",
         options: CHOICES,
         // Every chosen value shown as it is — collapsing is the implementation's affair.
@@ -617,10 +763,7 @@ const FILTERS = [
 export function filterBarConformance(
   definition: AnyWidgetDefinition,
 ): Record<"FromStore" | "Chosen" | "NoFilters", Story> {
-  const viewModel = {
-    inputs: { filters: "demo.filters", value: "demo.chosen" },
-    on: { changed: [{ set: "demo.chosen", from: "value" }] },
-  };
+  const viewModel = { inputs: { filters: "demo.filters", value: "demo.chosen" } };
   return {
     FromStore: {
       render: () => (
@@ -663,6 +806,704 @@ export function filterBarConformance(
       ),
       play: async ({ canvas }) => {
         await expect(canvas.getByText("No filters")).toBeVisible();
+      },
+    },
+  };
+}
+
+/** `switch` contract: role=switch named by the label, off and on from the store, a flip stored by the default reaction. */
+export function switchConformance(definition: AnyWidgetDefinition): Record<"Off" | "Flips" | "FromStore", Story> {
+  const story = (key: string, on: boolean) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { on } }}
+      viewModel={{ inputs: { checked: "demo.on" }, label: "Notifications" }}
+    />
+  );
+  return {
+    Off: {
+      render: () => story("off", false),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("switch", { name: "Notifications" })).not.toBeChecked();
+      },
+    },
+    Flips: {
+      render: () => story("flips", false),
+      play: async ({ canvas, userEvent }) => {
+        const toggle = canvas.getByRole("switch", { name: "Notifications" });
+        await userEvent.click(toggle);
+        await expect(toggle).toBeChecked();
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"on": true');
+      },
+    },
+    FromStore: {
+      render: () => story("from-store", true),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("switch", { name: "Notifications" })).toBeChecked();
+      },
+    },
+  };
+}
+
+/** `slider` contract: role=slider named by the label with the range and the value, a keyboard move stored by the default reaction. */
+export function sliderConformance(definition: AnyWidgetDefinition): Record<"Value" | "Moves", Story> {
+  const story = (key: string) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { volume: 40 } }}
+      viewModel={{ inputs: { value: "demo.volume" }, label: "Volume", min: 0, max: 100, step: 5 }}
+    />
+  );
+  return {
+    Value: {
+      render: () => story("value"),
+      play: async ({ canvas }) => {
+        const handle = canvas.getByRole("slider", { name: "Volume" });
+        await expect(handle).toHaveAttribute("aria-valuenow", "40");
+        await expect(handle).toHaveAttribute("aria-valuemin", "0");
+        await expect(handle).toHaveAttribute("aria-valuemax", "100");
+      },
+    },
+    Moves: {
+      render: () => story("moves"),
+      play: async ({ canvas }) => {
+        const handle = canvas.getByRole("slider", { name: "Volume" });
+        // The arrow key as the handle receives it — antd reads the key CODE (the e2e suite presses the real key in Edge).
+        await fireEvent.keyDown(handle, { key: "ArrowRight", code: "ArrowRight", keyCode: 39, which: 39 });
+        await expect(handle).toHaveAttribute("aria-valuenow", "45");
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"volume": 45');
+      },
+    },
+  };
+}
+
+/** `radio-group` contract: role=radiogroup named by the label, one radio per option, a pick stored by the default reaction. */
+export function radioGroupConformance(definition: AnyWidgetDefinition): Record<"Picks" | "FromStore", Story> {
+  const story = (key: string, priority: string) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { priority } }}
+      viewModel={{
+        inputs: { value: "demo.priority" },
+        label: "Priority",
+        options: [
+          { value: "low", label: "Low" },
+          { value: "high", label: "High" },
+        ],
+      }}
+    />
+  );
+  return {
+    Picks: {
+      render: () => story("picks", ""),
+      play: async ({ canvas, userEvent }) => {
+        const group = canvas.getByRole("radiogroup", { name: "Priority" });
+        await expect(within(group).getByRole("radio", { name: "Low" })).not.toBeChecked();
+        await userEvent.click(within(group).getByRole("radio", { name: "High" }));
+        await expect(within(group).getByRole("radio", { name: "High" })).toBeChecked();
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"priority": "high"');
+      },
+    },
+    FromStore: {
+      render: () => story("from-store", "low"),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("radio", { name: "Low" })).toBeChecked();
+      },
+    },
+  };
+}
+
+/** `rate` contract: a group named by the label with one radio per star, the chosen ones checked, a pick stored by the default reaction. */
+export function rateConformance(definition: AnyWidgetDefinition): Record<"Value" | "Picks", Story> {
+  const story = (key: string, stars: number) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { stars } }}
+      viewModel={{ inputs: { value: "demo.stars" }, label: "Quality", count: 5 }}
+    />
+  );
+  const checked = (canvas: ReturnType<typeof within>) =>
+    within(canvas.getByRole("group", { name: "Quality" }))
+      .getAllByRole("radio")
+      .filter((star) => star.getAttribute("aria-checked") === "true").length;
+  return {
+    Value: {
+      render: () => story("value", 3),
+      play: async ({ canvas }) => {
+        await expect(within(canvas.getByRole("group", { name: "Quality" })).getAllByRole("radio")).toHaveLength(5);
+        expect(checked(canvas)).toBe(3);
+      },
+    },
+    Picks: {
+      render: () => story("picks", 0),
+      play: async ({ canvas, userEvent }) => {
+        const stars = within(canvas.getByRole("group", { name: "Quality" })).getAllByRole("radio");
+        const fourth = stars[3];
+        if (!fourth) throw new Error("the rating has fewer than four stars");
+        await userEvent.click(fourth);
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"stars": 4');
+        expect(checked(canvas)).toBe(4);
+      },
+    },
+  };
+}
+
+/** `statistic` contract: the title and the value from the store, digits grouped, with prefix and suffix; `data-value` holds the value. */
+export function statisticConformance(definition: AnyWidgetDefinition): Record<"Number" | "Text", Story> {
+  return {
+    Number: {
+      render: () => (
+        <WidgetStory
+          key="number"
+          definition={definition}
+          seed={{ demo: { total: 1128.5 } }}
+          viewModel={{ inputs: { value: "demo.total" }, title: "Active runs", suffix: "runs", precision: 1 }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Active runs")).toBeVisible();
+        await expect(canvas.getByText("runs")).toBeVisible();
+        // The digits grouped, the decimals to the precision given.
+        await expect(canvas.getByText("1,128")).toBeVisible();
+        await expect(canvas.getByText(".5")).toBeVisible();
+      },
+    },
+    Text: {
+      render: () => (
+        <WidgetStory
+          key="text"
+          definition={definition}
+          seed={{ demo: { state: "Healthy" } }}
+          viewModel={{ inputs: { value: "demo.state" }, title: "Cluster", prefix: "●" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Healthy")).toBeVisible();
+        await expect(canvas.getByText("●")).toBeVisible();
+      },
+    },
+  };
+}
+
+/**
+ * What a container's conformance set needs beside the definition: the
+ * widgets its content may hold and the engine that lays them out (a story's
+ * list engine), and the page's view models the inner cells' templates come
+ * from. `labelInside` names a label widget to put inside.
+ */
+export interface ContainerInside {
+  registry: WidgetRegistry;
+  layoutEngines: LayoutEngineRegistry;
+  /** A label widget type registered in `registry`, for the content. */
+  label: string;
+}
+
+const labelCell = (id: string, label: string) => ({ id, widget: label, model: `widgets.${id}`, template: "default" });
+/** The inner cells' templates: a label showing its own id's text. */
+const labelTemplates = (...ids: string[]) => ({
+  pages: {},
+  widgets: Object.fromEntries(ids.map((id) => [id, { default: { text: `Inside: ${id}` } }])),
+});
+
+/** `card` contract: the title, and the layout in its template rendered inside — its widgets resolved from the page. */
+export function cardConformance(
+  definition: AnyWidgetDefinition,
+  { registry, layoutEngines, label }: ContainerInside,
+): Record<"Content" | "Empty", Story> {
+  return {
+    Content: {
+      render: () => (
+        <WidgetStory
+          key="content"
+          definition={definition}
+          inside={{ registry, layoutEngines, viewModels: labelTemplates("inner") }}
+          viewModel={{ title: "Details", content: { engine: "list", cells: [labelCell("inner", label)] } }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Details")).toBeVisible();
+        await expect(canvas.getByTestId("layout")).toBeVisible();
+        await expect(canvas.getByText("Inside: inner")).toBeVisible();
+      },
+    },
+    Empty: {
+      render: () => <WidgetStory key="empty" definition={definition} viewModel={{ title: "Empty card" }} />,
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Empty card")).toBeVisible();
+        await expect(canvas.queryByTestId("layout")).toBeNull();
+      },
+    },
+  };
+}
+
+/** `tabs` contract: one tab per item, its layout rendered when shown. */
+export function tabsConformance(
+  definition: AnyWidgetDefinition,
+  { registry, layoutEngines, label }: ContainerInside,
+): Record<"Switches", Story> {
+  return {
+    Switches: {
+      render: () => (
+        <WidgetStory
+          key="switches"
+          definition={definition}
+          inside={{ registry, layoutEngines, viewModels: labelTemplates("a-1", "b-1") }}
+          viewModel={{
+            tabs: [
+              { key: "a", label: "First", content: { engine: "list", cells: [labelCell("a-1", label)] } },
+              { key: "b", label: "Second", content: { engine: "list", cells: [labelCell("b-1", label)] } },
+            ],
+          }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        await expect(canvas.getByText("Inside: a-1")).toBeVisible();
+        await expect(canvas.getAllByTestId("layout")).toHaveLength(1);
+        await userEvent.click(canvas.getByRole("tab", { name: "Second" }));
+        await expect(canvas.getByRole("tab", { name: "Second" })).toHaveAttribute("aria-selected", "true");
+        await expect(canvas.getByText("Inside: b-1")).toBeVisible();
+        await expect(canvas.getAllByTestId("layout")).toHaveLength(2);
+      },
+    },
+  };
+}
+
+/** `collapse` contract: one panel per item, open ones unfolded with their layout, the others folded until opened. */
+export function collapseConformance(
+  definition: AnyWidgetDefinition,
+  { registry, layoutEngines, label }: ContainerInside,
+): Record<"Panels", Story> {
+  return {
+    Panels: {
+      render: () => (
+        <WidgetStory
+          key="panels"
+          definition={definition}
+          inside={{ registry, layoutEngines, viewModels: labelTemplates("a-1", "b-1") }}
+          viewModel={{
+            panels: [
+              { key: "a", label: "Open", open: true, content: { engine: "list", cells: [labelCell("a-1", label)] } },
+              { key: "b", label: "Folded", content: { engine: "list", cells: [labelCell("b-1", label)] } },
+            ],
+          }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        await expect(canvas.getByText("Inside: a-1")).toBeVisible();
+        await expect(canvas.getAllByTestId("layout")).toHaveLength(1);
+        await userEvent.click(canvas.getByRole("button", { name: /Folded/ }));
+        // antd unfolds a panel with a height animation: the label is in the DOM at once, visible when it ends.
+        await waitFor(() => expect(canvas.getByText("Inside: b-1")).toBeVisible());
+        await expect(canvas.getAllByTestId("layout")).toHaveLength(2);
+      },
+    },
+  };
+}
+
+/** `divider` contract: role=separator, with the title on it or plain. */
+export function dividerConformance(definition: AnyWidgetDefinition): Record<"Titled" | "Plain", Story> {
+  return {
+    Titled: {
+      render: () => <WidgetStory key="titled" definition={definition} viewModel={{ text: "Details" }} />,
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("separator")).toHaveTextContent("Details");
+      },
+    },
+    Plain: {
+      render: () => <WidgetStory key="plain" definition={definition} viewModel={{ dashed: true }} />,
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("separator")).toBeEmptyDOMElement();
+      },
+    },
+  };
+}
+
+/** `number` contract: role=spinbutton named by the label, the number from the store, a typed number stored, an emptied field stored as null. */
+export function numberConformance(definition: AnyWidgetDefinition): Record<"Value" | "Types" | "Empties", Story> {
+  const story = (key: string, seconds: number | null) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { seconds } }}
+      viewModel={{ inputs: { value: "demo.seconds" }, label: "Refresh every", suffix: "s", min: 1 }}
+    />
+  );
+  return {
+    Value: {
+      render: () => story("value", 30),
+      play: async ({ canvas }) => {
+        const field = canvas.getByRole("spinbutton", { name: "Refresh every" });
+        await expect(field).toHaveValue("30");
+        await expect(field).toHaveAttribute("aria-valuemin", "1");
+      },
+    },
+    Types: {
+      render: () => story("types", null),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.type(canvas.getByRole("spinbutton", { name: "Refresh every" }), "45");
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"seconds": 45');
+      },
+    },
+    Empties: {
+      render: () => story("empties", 30),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.clear(canvas.getByRole("spinbutton", { name: "Refresh every" }));
+        // Emptied is null, never 0: the form's "nothing" and its zero are different answers.
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"seconds": null');
+      },
+    },
+  };
+}
+
+/** `date` contract: a textbox named by the label showing the stored day, a typed day stored as YYYY-MM-DD, a time stored as ISO. */
+export function dateConformance(definition: AnyWidgetDefinition): Record<"Value" | "Types" | "WithTime", Story> {
+  return {
+    Value: {
+      render: () => (
+        <WidgetStory
+          key="value"
+          definition={definition}
+          seed={{ demo: { day: "2026-11-09" } }}
+          viewModel={{ inputs: { value: "demo.day" }, label: "Report day" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("textbox", { name: "Report day" })).toHaveValue("2026-11-09");
+      },
+    },
+    Types: {
+      render: () => (
+        <WidgetStory
+          key="types"
+          definition={definition}
+          seed={{ demo: { day: "" } }}
+          viewModel={{ inputs: { value: "demo.day" }, label: "Report day" }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        // Typed, never clicked in a calendar: a calendar cell moves with the month.
+        await userEvent.type(canvas.getByRole("textbox", { name: "Report day" }), "2026-11-10{enter}");
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"day": "2026-11-10"');
+      },
+    },
+    WithTime: {
+      render: () => (
+        <WidgetStory
+          key="with-time"
+          definition={definition}
+          seed={{ demo: { at: "" } }}
+          viewModel={{ inputs: { value: "demo.at" }, label: "Starts at", withTime: true }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.type(canvas.getByRole("textbox", { name: "Starts at" }), "2026-11-10 08:15{enter}");
+        // ISO with the local offset: the day and the time as typed, whatever the zone.
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"at": "2026-11-10T08:15:00');
+      },
+    },
+  };
+}
+
+/** `date-range` contract: a group named by the label holding two textboxes with the stored pair, two typed days stored as the pair. */
+export function dateRangeConformance(definition: AnyWidgetDefinition): Record<"Value" | "Types", Story> {
+  const story = (key: string, window: [string, string]) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ demo: { window } }}
+      viewModel={{ inputs: { value: "demo.window" }, label: "Started between" }}
+    />
+  );
+  return {
+    Value: {
+      render: () => story("value", ["2026-11-01", "2026-11-09"]),
+      play: async ({ canvas }) => {
+        const [from, to] = within(canvas.getByRole("group", { name: "Started between" })).getAllByRole("textbox");
+        await expect(from).toHaveValue("2026-11-01");
+        await expect(to).toHaveValue("2026-11-09");
+      },
+    },
+    Types: {
+      render: () => story("types", ["", ""]),
+      play: async ({ canvas, userEvent }) => {
+        const [from, to] = within(canvas.getByRole("group", { name: "Started between" })).getAllByRole("textbox");
+        if (from === undefined || to === undefined) throw new Error("the range has fewer than two fields");
+        await userEvent.type(from, "2026-11-02{enter}");
+        await userEvent.type(to, "2026-11-08{enter}");
+        const store = canvas.getByTestId("story-store");
+        await expect(store).toHaveTextContent('"2026-11-02"');
+        await expect(store).toHaveTextContent('"2026-11-08"');
+      },
+    },
+  };
+}
+
+const RECORD = { id: "7", name: "Nightly regression", state: "Success", reference: "REF59456738" };
+
+/** `descriptions` contract: one labelled field per item in the table's cell kinds, a link cell's plain click emitted, empty fields on an empty path. */
+export function descriptionsConformance(
+  definition: AnyWidgetDefinition,
+): Record<"Fields" | "LinkClicked" | "BoundToEmptyPath", Story> {
+  const items = [
+    { title: "Name", property: "name", cell: { kind: "link", to: "/demo/runs/{id}" } },
+    { title: "Status", property: "state", cell: { kind: "tag", tones: { Success: "success", Failed: "danger" } } },
+    { title: "Reference", property: "reference" },
+  ];
+  return {
+    Fields: {
+      render: () => (
+        <WidgetStory
+          key="fields"
+          definition={definition}
+          seed={{ demo: { run: RECORD } }}
+          viewModel={{ inputs: { record: "demo.run" }, title: "Run", items }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Run")).toBeVisible();
+        await expect(canvas.getByText("Status")).toBeVisible();
+        await expect(canvas.getByText("Success")).toHaveAttribute("data-tone", "success");
+        await expect(canvas.getByText("REF59456738")).toBeVisible();
+        await expect(canvas.getByRole("link", { name: "Nightly regression" })).toHaveAttribute("href", "/demo/runs/7");
+      },
+    },
+    LinkClicked: {
+      render: () => (
+        <WidgetStory
+          key="link"
+          definition={definition}
+          seed={{ demo: { run: RECORD } }}
+          viewModel={{
+            inputs: { record: "demo.run" },
+            on: { "link-clicked": [{ set: "demo.href", from: "href" }] },
+            items,
+          }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("link", { name: "Nightly regression" }));
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"href": "/demo/runs/7"');
+      },
+    },
+    BoundToEmptyPath: {
+      render: () => (
+        <WidgetStory key="empty" definition={definition} viewModel={{ inputs: { record: "demo.missing" }, items }} />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Reference")).toBeVisible();
+        await expect(canvas.queryByText("REF59456738")).toBeNull();
+      },
+    },
+  };
+}
+
+/** `result` contract: role=status with the status, title and detail; role=alert for a failing outcome; a bound title; the action emits. */
+export function resultConformance(
+  definition: AnyWidgetDefinition,
+): Record<"Static" | "Alerting" | "FromStore" | "Action", Story> {
+  return {
+    Static: {
+      render: () => (
+        <WidgetStory
+          key="static"
+          definition={definition}
+          viewModel={{ status: "success", title: "Saved", detail: "Every change is stored." }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        const result = canvas.getByRole("status");
+        await expect(result).toHaveAttribute("data-status", "success");
+        await expect(result).toHaveTextContent("Saved");
+        await expect(result).toHaveTextContent("Every change is stored.");
+      },
+    },
+    Alerting: {
+      render: () => (
+        <WidgetStory
+          key="alerting"
+          definition={definition}
+          viewModel={{ status: "failed", title: "The server failed" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("alert")).toHaveTextContent("The server failed");
+      },
+    },
+    FromStore: {
+      render: () => (
+        <WidgetStory
+          key="from-store"
+          definition={definition}
+          seed={{ demo: { error: "There is no run nope" } }}
+          viewModel={{ status: "not-found", title: "Not found", inputs: { title: "demo.error" } }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByRole("status")).toHaveTextContent("There is no run nope");
+        await expect(canvas.queryByText("Not found")).toBeNull();
+      },
+    },
+    Action: {
+      render: () => (
+        <WidgetStory
+          key="action"
+          definition={definition}
+          viewModel={{
+            status: "error",
+            title: "Failed",
+            action: "Retry",
+            on: { clicked: [{ set: "ui.retried", value: true }] },
+          }}
+        />
+      ),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"retried": true');
+      },
+    },
+  };
+}
+
+/** `dialog` contract: role=dialog named by the title with the layout inside while `open` is true, nothing while false, closing stored by the default reaction. */
+export function dialogConformance(
+  definition: AnyWidgetDefinition,
+  { registry, layoutEngines, label }: ContainerInside,
+): Record<"Open" | "Closed" | "Closes", Story> {
+  // Shown in place: a story is no page to open a dialog over.
+  const story = (key: string, open: boolean) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ ui: { open } }}
+      inside={{ registry, layoutEngines, viewModels: labelTemplates("inner") }}
+      viewModel={{
+        inputs: { open: "ui.open" },
+        title: "Retry run",
+        inline: true,
+        content: { engine: "list", cells: [labelCell("inner", label)] },
+      }}
+    />
+  );
+  return {
+    Open: {
+      render: () => story("open", true),
+      play: async ({ canvas }) => {
+        // antd opens a dialog with a zoom: visible when the animation ends.
+        await waitFor(() => expect(canvas.getByRole("dialog")).toBeVisible());
+        await expect(canvas.getByRole("dialog")).toHaveTextContent("Retry run");
+        await expect(canvas.getByText("Inside: inner")).toBeVisible();
+      },
+    },
+    Closed: {
+      render: () => story("closed", false),
+      play: async ({ canvas }) => {
+        await expect(canvas.queryByRole("dialog")).toBeNull();
+        await expect(canvas.queryByText("Inside: inner")).toBeNull();
+      },
+    },
+    Closes: {
+      render: () => story("closes", true),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Close" }));
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"open": false');
+      },
+    },
+  };
+}
+
+const PIPELINE = [
+  { key: "queued", label: "Queued" },
+  { key: "running", label: "Running" },
+  { key: "finished", label: "Finished" },
+];
+
+/** `steps` contract: a list named by the label with the current step by key or position (`data-current`), a failed step, a clicked step emitted. */
+export function stepsConformance(definition: AnyWidgetDefinition): Record<"Current" | "Failed" | "Clicks", Story> {
+  const story = (key: string, stage: string | number, extra: Record<string, unknown> = {}) => (
+    <WidgetStory
+      key={key}
+      definition={definition}
+      seed={{ run: { stage, failed: true } }}
+      viewModel={{ inputs: { current: "run.stage" }, label: "Pipeline", items: PIPELINE, ...extra }}
+    />
+  );
+  const list = (canvas: ReturnType<typeof within>) => canvas.getByRole("list", { name: "Pipeline" });
+  return {
+    Current: {
+      render: () => story("current", "running"),
+      play: async ({ canvas }) => {
+        await expect(list(canvas)).toHaveAttribute("data-current", "running");
+        await expect(list(canvas)).toHaveAttribute("data-status", "process");
+        await expect(canvas.getByText("Finished")).toBeVisible();
+      },
+    },
+    Failed: {
+      render: () => (
+        <WidgetStory
+          key="failed"
+          definition={definition}
+          seed={{ run: { stage: 2, failed: true } }}
+          viewModel={{ inputs: { current: "run.stage", failed: "run.failed" }, label: "Pipeline", items: PIPELINE }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(list(canvas)).toHaveAttribute("data-current", "finished");
+        await expect(list(canvas)).toHaveAttribute("data-status", "error");
+      },
+    },
+    Clicks: {
+      render: () => story("clicks", "queued", { clickable: true }),
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByText("Finished"));
+        await expect(canvas.getByTestId("story-store")).toHaveTextContent('"stage": "finished"');
+        await expect(list(canvas)).toHaveAttribute("data-current", "finished");
+      },
+    },
+  };
+}
+
+const HISTORY = [
+  { time: "09:00", text: "Queued" },
+  { time: "09:01", title: "qa-1", text: "Running", tone: "info" },
+  { time: "09:07", text: "Finished", tone: "success" },
+];
+
+/** `timeline` contract: one entry per item with its time, heading, text and tone (`data-tone`); `pending` an open last entry. */
+export function timelineConformance(definition: AnyWidgetDefinition): Record<"Entries" | "Pending", Story> {
+  return {
+    Entries: {
+      render: () => (
+        <WidgetStory
+          key="entries"
+          definition={definition}
+          seed={{ run: { history: HISTORY } }}
+          viewModel={{ inputs: { items: "run.history" } }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("09:01")).toBeVisible();
+        await expect(canvas.getByText("qa-1")).toBeVisible();
+        await expect(canvas.getByText("Running").closest("[data-tone]")).toHaveAttribute("data-tone", "info");
+        await expect(canvas.getByText("Finished").closest("[data-tone]")).toHaveAttribute("data-tone", "success");
+        await expect(canvas.getByText("Queued").closest("[data-tone]")).toHaveAttribute("data-tone", "default");
+      },
+    },
+    Pending: {
+      render: () => (
+        <WidgetStory
+          key="pending"
+          definition={definition}
+          seed={{ run: { history: HISTORY.slice(0, 2) } }}
+          viewModel={{ inputs: { items: "run.history" }, pending: "Still running…" }}
+        />
+      ),
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("Still running…")).toBeVisible();
+        await expect(canvas.queryByText("Finished")).toBeNull();
       },
     },
   };

@@ -1,7 +1,9 @@
 /**
  * Input contract: a CONTROLLED text field. The text lives at the `value`
  * port; every change EMITS `changed` with the text and its validity, and
- * the required reaction writes the text back. Validation configuration is
+ * the DEFAULT reaction writes the text back to that port's path
+ * (`writesBack`) — a template adds reactions, it need not declare the
+ * write. Validation configuration is
  * part of the contract (builders must render it uniformly): a premade rule
  * from a closed set and/or a custom regular expression. Implementations
  * render a textbox with `aria-invalid` reflecting validity and, when
@@ -31,8 +33,8 @@ export const inputContract = defineContract({
         valid: z.boolean(),
         message: z.string().optional(),
       }),
-      required: true,
       primary: "value",
+      writesBack: "value",
     },
   },
   settings: z.object({
@@ -42,12 +44,13 @@ export const inputContract = defineContract({
     validation: z.enum(VALIDATION_RULES).default("none").describe("Premade validation rule"),
     pattern: z.string().optional().describe("Custom rule: a regular expression the text must match"),
     patternMessage: z.string().optional().describe("Message shown when the custom rule fails"),
+    // A long text is the same field with more lines: the ports and the rules do not change, so the kind does not.
+    rows: z.number().int().min(2).optional().describe("Lines of a multi-line field; a single line when absent"),
   }),
   preview: {
     seed: { preview: { text: "Sample" } },
     viewModel: {
       inputs: { value: "preview.text" },
-      on: { changed: [{ set: "preview.text", from: "value" }] },
       label: "Name",
       placeholder: "type here",
     },

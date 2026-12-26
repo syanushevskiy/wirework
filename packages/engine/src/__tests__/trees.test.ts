@@ -3,8 +3,15 @@ import { describe, expect, it } from "vitest";
 import type { UserViewModels, ViewModels } from "@wirework/schema";
 import {
   pageTemplates,
+  putPageTemplate,
+  putUserPageTemplate,
   removeUserCell,
+  removeUserPageTemplate,
+  renameUserPageTemplate,
+  selectUserCellView,
+  selectUserPageView,
   updatePageTemplate,
+  updateRole,
   updateUserCellSettings,
   updateUserPageTemplate,
   updateWidgetTemplate,
@@ -18,10 +25,51 @@ const shown = { engine: "list", cells: [{ id: "shown" }] } as never;
 const mark = (template: unknown) => ({ ...(template as object), edited: true }) as never;
 
 describe("pageTemplates", () => {
-  it("layers the user's templates over the base ones by name", () => {
+  it("layers the overlays' templates over the base ones by name, in order — the later wins", () => {
     const user: UserViewModels = { pages: { demo: { templates: { default: { engine: "mine" } } } } };
-    expect(pageTemplates(base, user, "demo")).toMatchObject({ default: { engine: "mine" }, wide: { engine: "list" } });
-    expect(pageTemplates(base, undefined, "nope")).toBeUndefined();
+    expect(pageTemplates(base, [user], "demo")).toMatchObject({
+      default: { engine: "mine" },
+      wide: { engine: "list" },
+    });
+    const role: UserViewModels = {
+      pages: { demo: { templates: { default: { engine: "role" }, admin: { engine: "admin" } } } },
+    };
+    expect(pageTemplates(base, [role, user], "demo")).toMatchObject({
+      default: { engine: "mine" },
+      admin: { engine: "admin" },
+      wide: { engine: "list" },
+    });
+    expect(pageTemplates(base, [], "nope")).toBeUndefined();
+    expect(pageTemplates(base, [role], "nope")).toBeUndefined();
+  });
+});
+
+describe("selectUserCellView", () => {
+  it("chooses a cell's template, keeps its settings, and goes back to the cell's own on undefined", () => {
+    const chosen = selectUserCellView(
+      { pages: { demo: { cells: { c1: { settings: { loud: {} } } } } } },
+      "demo",
+      "c1",
+      "loud",
+    );
+    expect(chosen).toEqual({ pages: { demo: { cells: { c1: { view: "loud", settings: { loud: {} } } } } } });
+    expect(selectUserCellView(chosen, "demo", "c1", undefined)).toEqual({
+      pages: { demo: { cells: { c1: { settings: { loud: {} } } } } },
+    });
+    expect(selectUserCellView({}, "demo", "c2", "x")).toEqual({ pages: { demo: { cells: { c2: { view: "x" } } } } });
+  });
+});
+
+describe("updateRole", () => {
+  it("writes a role's entry with the overlay ops, creating it when absent and keeping the other roles", () => {
+    const withAdmin = updateRole(base, "admin", (entry) => selectUserPageView(entry, "demo", "wide"));
+    expect(withAdmin.roles).toEqual({ admin: { pages: { demo: { view: "wide" } } } });
+    const withBoth = updateRole(withAdmin, "ops", (entry) => putUserPageTemplate(entry, "demo", "ops", shown));
+    expect(withBoth.roles).toEqual({
+      admin: { pages: { demo: { view: "wide" } } },
+      ops: { pages: { demo: { view: "ops", templates: { ops: shown } } } },
+    });
+    expect(base.roles).toBeUndefined();
   });
 });
 
@@ -66,6 +114,47 @@ describe("updateUserPageTemplate", () => {
     const next = updateUserPageTemplate(stale, "demo", "my-own", shown, mark);
     expect(next.pages?.["demo"]?.templates?.["my-own"]).toMatchObject({ cells: [{ id: "shown" }] });
     expect(next.pages?.["demo"]?.view).toBe("my-own");
+  });
+});
+
+describe("page views: putPageTemplate / putUserPageTemplate / selectUserPageView / rename / remove", () => {
+  const template = { engine: "list", cells: [] };
+
+  it("adds a prebuilt template to a page, and creates the page's map when there is none", () => {
+    expect(putPageTemplate(base, "demo", "compact", template).pages?.["demo"]).toMatchObject({
+      default: {},
+      wide: {},
+      compact: template,
+    });
+    expect(putPageTemplate(base, "fresh", "default", template).pages?.["fresh"]).toEqual({ default: template });
+  });
+
+  it("adds the user's own template and selects it", () => {
+    const next = putUserPageTemplate({}, "demo", "mine", template);
+    expect(next.pages?.["demo"]).toEqual({ view: "mine", templates: { mine: template } });
+  });
+
+  it("selects a view, and unselects it back to the default", () => {
+    const chosen = selectUserPageView({}, "demo", "wide");
+    expect(chosen.pages?.["demo"]).toEqual({ view: "wide" });
+    expect(selectUserPageView(chosen, "demo", undefined).pages?.["demo"]).toEqual({});
+  });
+
+  it("renames the user's template and the selection follows; an unknown name changes nothing", () => {
+    const mine = putUserPageTemplate({}, "demo", "mine", template);
+    const renamed = renameUserPageTemplate(mine, "demo", "mine", "kept");
+    expect(renamed.pages?.["demo"]).toEqual({ view: "kept", templates: { kept: template } });
+    expect(renameUserPageTemplate(mine, "demo", "nope", "kept")).toBe(mine);
+    const other = selectUserPageView(mine, "demo", "default");
+    expect(renameUserPageTemplate(other, "demo", "mine", "kept").pages?.["demo"]?.view).toBe("default");
+  });
+
+  it("removes the user's template, dropping the selection only when it showed it", () => {
+    const mine = putUserPageTemplate({}, "demo", "mine", template);
+    expect(removeUserPageTemplate(mine, "demo", "mine").pages?.["demo"]).toEqual({ templates: {} });
+    const other = selectUserPageView(mine, "demo", "default");
+    expect(removeUserPageTemplate(other, "demo", "mine").pages?.["demo"]).toEqual({ view: "default", templates: {} });
+    expect(removeUserPageTemplate(mine, "demo", "nope")).toBe(mine);
   });
 });
 

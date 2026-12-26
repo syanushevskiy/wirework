@@ -7,25 +7,33 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ai:instructions": "node scripts/ai-instructions.mjs",
+    "ai:check": "node scripts/ai-instructions.mjs --check && node scripts/host-check.mjs && node scripts/mcp-check.mjs"
   },
   "dependencies": {
+    "@wirework/ag-grid": "workspace:*",
     "@wirework/antd-builder": "workspace:*",
     "@wirework/antd-widgets": "workspace:*",
     "@wirework/builder": "workspace:*",
     "@wirework/engine": "workspace:*",
+    "@wirework/engine-css-grid": "workspace:*",
     "@wirework/engine-flex-rows": "workspace:*",
     "@wirework/engine-flexlayout": "workspace:*",
     "@wirework/engine-gridstack": "workspace:*",
     "@wirework/engine-react-grid-layout": "workspace:*",
     "@wirework/events": "workspace:*",
+    "@wirework/mcp": "workspace:*",
     "@wirework/react": "workspace:*",
     "@wirework/schema": "workspace:*",
     "@wirework/store": "workspace:*",
     "@wirework/table-view": "workspace:*",
     "@wirework/view-data-models-examples": "workspace:*",
     "@wirework/widget-contracts": "workspace:*",
+    "@ant-design/icons": "catalog:",
     "antd": "catalog:",
+    "dayjs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",
@@ -37,6 +45,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

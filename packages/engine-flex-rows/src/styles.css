@@ -1,37 +1,207 @@
-/** flex-rows engine styles — semantic classes only; themable via --ww-*. */
-.ww-row {
+/*
+ * flex-rows engine styles — semantic classes only; themable via --ww-*.
+ * Scoped under the renderer's root (engines share item class names). What
+ * a row's or a cell's `classes` say is inline style computed from the
+ * template (classes.ts) and wins over the defaults here: a row is a
+ * wrapping flexbox with a gap, a cell takes an equal share (`flex-1`).
+ */
+.ww-flex-rows {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--ww-gap, 0.5rem);
 }
 
-/*
- * A cell's width: the `m` fraction of its width spec is its basis (width.ts
- * puts the fractions on the item as --ww-basis-*); narrow screens take the
- * `s` fraction and wide ones the `l` fraction when the spec names them.
- * "full" and "auto" are inline `flex` values and win over these rules.
- */
-.ww-flex-item {
+.ww-flex-rows .ww-flex-rowset {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1 1 var(--ww-basis-m, auto);
 }
 
-@media (max-width: 767px) {
-  .ww-flex-item {
-    flex-basis: var(--ww-basis-s, var(--ww-basis-m, auto));
-  }
+.ww-flex-rows .ww-flex-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ww-gap, 0.5rem);
+  min-width: 0;
 }
 
-@media (min-width: 1200px) {
-  .ww-flex-item {
-    flex-basis: var(--ww-basis-l, var(--ww-basis-m, auto));
-  }
+.ww-flex-rows .ww-flex-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 0%;
 }
 
-.ww-flex-item > .ww-cell,
-.ww-flex-item > .ww-cell-problem {
+.ww-flex-rows .ww-flex-item > .ww-cell,
+.ww-flex-rows .ww-flex-item > .ww-cell-problem {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/*
+ * A PAGE WITH A HEIGHT OF ITS OWN (the host made it as tall as the screen): the rows take it, and a row whose
+ * classes ask for the spare room (`flex-1`, `grow` — `data-grows` on its rowset) gets what the other rows leave,
+ * top to bottom, its cells as tall as the row. A widget that fills its cell then has a height to fill
+ * (doc/ADR/0021-table-height.md). On a page as tall as its content nothing of this shows.
+ */
+.ww-page > .ww-flex-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ww-flex-rows .ww-flex-rowset[data-grows="true"] {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.ww-flex-rows .ww-flex-rowset[data-grows="true"] > .ww-flex-row,
+.ww-flex-rows .ww-flex-rowset[data-grows="true"] .ww-flex-item > .ww-cell {
+  min-height: 0;
+}
+
+/*
+ * A row WRAPS, and a wrapping row's line is as tall as its tallest cell, whatever the row's own height: a cell is
+ * held to the row's height, so the line is — and what is inside the cell scrolls, where it can, instead of the page.
+ */
+.ww-flex-rows .ww-flex-rowset[data-grows="true"] > .ww-flex-row > .ww-flex-item {
+  min-height: 0;
+  max-height: 100%;
+}
+
+/* ---- edit mode: a bar per row, a handle per cell ---- */
+
+.ww-flex-rows .ww-flex-row-bar,
+.ww-flex-rows .ww-flex-handle {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ww-gap, 0.5rem);
+  padding: 0 var(--ww-gap, 0.5rem);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  color: var(--ww-color-handle-text, var(--ant-color-primary-text, #1e3a8a));
+  background: var(--ww-color-handle, var(--ant-color-primary-bg, #dbeafe));
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.ww-flex-rows .ww-flex-row-bar {
+  color: var(--ww-color-muted, var(--ant-color-text-secondary, #6b7280));
+  background: var(--ww-color-row-bar, var(--ant-color-fill-quaternary, #f1f5f9));
+}
+
+.ww-flex-rows .ww-flex-handle-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-flex-rows .ww-flex-classes {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  padding: 0 0.25rem;
+  color: inherit;
+  background: var(--ww-color-field, var(--ant-color-bg-container, #fff));
+  border: 1px solid var(--ww-color-border, var(--ant-color-border, #d1d5db));
+  border-radius: 0.25rem;
+}
+
+.ww-flex-rows .ww-flex-classes[aria-invalid="true"] {
+  border-color: var(--ww-color-danger, var(--ant-color-error, #dc2626));
+}
+
+.ww-page[data-layout-mode="edit"] .ww-flex-rows .ww-flex-item {
+  position: relative;
+  outline: 1px dashed var(--ww-color-edit, var(--ant-color-primary, #2563eb));
+  border-radius: 0.25rem;
+}
+
+/* ---- the drag: a handle to take a cell by, the target marked, a strip between rows for a new one ---- */
+
+.ww-flex-rows .ww-flex-handle {
+  cursor: grab;
+  touch-action: none;
+  /* A drag that starts here must never select text across the page. */
+  user-select: none;
+}
+
+.ww-flex-rows[data-dragging="true"] {
+  user-select: none;
+}
+
+/* The cell being dragged stays where it is, faded; the marks say where it would go. */
+.ww-flex-rows .ww-flex-item[data-dragging="true"] {
+  opacity: 0.45;
+}
+
+.ww-page[data-layout-mode="edit"] .ww-flex-rows .ww-flex-item[data-drop="swap"] {
+  outline: 2px solid var(--ww-color-edit, var(--ant-color-primary, #2563eb));
+  background: var(--ww-color-handle, var(--ant-color-primary-bg, #dbeafe));
+}
+
+/* Before or after: a bar on that side of the cell, in the row's gap. */
+.ww-flex-rows .ww-flex-item[data-drop="before"]::before,
+.ww-flex-rows .ww-flex-item[data-drop="after"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 0.25rem;
+  pointer-events: none;
+  background: var(--ww-color-edit, var(--ant-color-primary, #2563eb));
+  border-radius: 0.125rem;
+}
+
+.ww-flex-rows .ww-flex-item[data-drop="before"]::before {
+  left: -0.375rem;
+}
+
+.ww-flex-rows .ww-flex-item[data-drop="after"]::after {
+  right: -0.375rem;
+}
+
+.ww-flex-rows .ww-flex-fate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #fff;
+  background: var(--ww-color-edit, var(--ant-color-primary, #2563eb));
+  border-radius: 0.75rem;
+}
+
+/* The strip between two rows: thin until a drag is on, then a place to drop for a new row. */
+.ww-flex-rows .ww-flex-row-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0.75rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.625rem;
+  line-height: 0.75rem;
+  color: transparent;
+  border: 1px dashed transparent;
+  border-radius: 0.25rem;
+}
+
+.ww-flex-rows[data-dragging="true"] .ww-flex-row-drop {
+  color: var(--ww-color-muted, var(--ant-color-text-secondary, #6b7280));
+  border-color: var(--ww-color-border, var(--ant-color-border, #d1d5db));
+}
+
+.ww-flex-rows .ww-flex-row-drop[data-hover="true"] {
+  color: var(--ww-color-handle-text, var(--ant-color-primary-text, #1e3a8a));
+  border-color: var(--ww-color-edit, var(--ant-color-primary, #2563eb));
+  background: var(--ww-color-handle, var(--ant-color-primary-bg, #dbeafe));
 }

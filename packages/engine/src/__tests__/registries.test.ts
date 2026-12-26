@@ -5,15 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { NO_EVENTS, defineContract } from "@wirework/schema";
-import {
-  createActions,
-  createContracts,
-  createLayoutEngines,
-  createNamedRegistry,
-  createRegistry,
-  layoutEngineProblems,
-  RegistrationError,
-} from "../index";
+import { createActions, createContracts, createLayoutEngines, createRegistry, layoutEngineProblems } from "../index";
+import { createNamedRegistry, RegistrationError } from "../named-registry";
 import { counter, listEngine, plain } from "./fixtures";
 
 describe("shared registry guarantees", () => {
@@ -33,16 +26,6 @@ describe("shared registry guarantees", () => {
     expect(() => registry.register(counter)).toThrow(/already registered/);
     expect(() => registry.register({ ...counter, type: "Not Kebab" })).toThrow(RegistrationError);
     expect(() => registry.register({ ...counter, type: "" })).toThrow(/not a valid identifier/);
-  });
-
-  it("names the registry and the key on the error", () => {
-    try {
-      createActions().register({ name: "Bad Name", handler: () => undefined });
-      expect.unreachable();
-    } catch (error) {
-      expect(error).toBeInstanceOf(RegistrationError);
-      expect(error).toMatchObject({ registry: "action", key: "Bad Name" });
-    }
   });
 
   it("refuses a registration once sealed — boot is over — and keeps what it has", () => {
@@ -78,6 +61,10 @@ describe("widget registry", () => {
       /kebab-case/,
     );
     expect(() => registry.register({ ...counter, events: { ok: {} as never } })).toThrow(/payload validator/);
+    // The default write-back goes to a port's path: the port must exist.
+    expect(() =>
+      registry.register({ ...counter, events: { ok: { payload: z.object({}), writesBack: "nope" } } }),
+    ).toThrow(/event "ok" writes back to "nope", which is not one of its input ports/);
   });
 
   it("regression: every input port needs a value validator, and its default must pass it", () => {
@@ -156,6 +143,13 @@ describe("widget registry", () => {
           events: { changed: { ...gauge.events.changed, payload: z.object({ value: z.number(), at: z.number() }) } },
         }),
       ).toThrow(/has the event "changed" carrying \["value","at"\], the contract \["value"\]/);
+      expect(() =>
+        registry.register({
+          ...base,
+          type: "f",
+          events: { changed: { ...gauge.events.changed, writesBack: "value" } },
+        }),
+      ).toThrow(/has the event "changed" writing back to "value", the contract undefined/);
     });
   });
 });

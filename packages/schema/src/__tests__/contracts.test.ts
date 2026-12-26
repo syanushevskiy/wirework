@@ -148,7 +148,7 @@ describe("defineContract", () => {
   it("refuses a setting named like a binding — it would replace the wiring in the view model", () => {
     expect(() =>
       defineContract({ kind: "odd", io, events, settings: z.object({ inputs: z.string(), tone: z.string() }) }),
-    ).toThrow(/names a setting "inputs": inputs and on are the bindings/);
+    ).toThrow(/names a setting "inputs": inputs, on, when, appear, disappear are the bindings/);
     expect(() => defineContract({ kind: "odd", io, events, settings: z.object({ on: z.string() }) })).toThrow(/"on"/);
   });
 
@@ -169,7 +169,7 @@ describe("defineContract", () => {
     // An unknown key is still refused; the fields are still found through the rule.
     expect(contract.viewModel.safeParse({ ...bindings, mni: 1 }).success).toBe(false);
     expect(settingFields(contract.viewModel).map((field) => field.name)).toEqual(["min", "max"]);
-    expect(validatorKeys(contract.viewModel)).toEqual(["inputs", "on", "min", "max"]);
+    expect(validatorKeys(contract.viewModel)).toEqual(["inputs", "on", "when", "appear", "disappear", "min", "max"]);
   });
 });
 
@@ -226,7 +226,13 @@ describe("settingFields per zod wrapper", () => {
   });
 
   it("leaves out what it cannot offer as a field, and reserved keys", () => {
-    const schema = z.object({ inputs: z.string(), on: z.string(), list: z.array(z.string()), when: z.date() });
+    const schema = z.object({
+      inputs: z.string(),
+      on: z.string(),
+      when: z.string(),
+      list: z.array(z.string()),
+      at: z.date(),
+    });
     expect(settingFields(schema)).toEqual([]);
     expect(settingFields(z.string())).toEqual([]);
   });
@@ -239,6 +245,38 @@ describe("settingFields per zod wrapper", () => {
     expect(wrapped._def.innerType._def.innerType).toBeInstanceOf(z.ZodString);
     expect(z.string().nullable()._def.innerType).toBeInstanceOf(z.ZodString);
     expect(z.object({ a: z.string() }).shape).toEqual({ a: expect.any(z.ZodString) });
+  });
+});
+
+describe("settingFields with a named list (items)", () => {
+  const panels = z.object({
+    panels: z
+      .array(
+        z.object({
+          key: z.string(),
+          label: z.string().min(1),
+          open: z.boolean().optional(),
+          content: z.object({ engine: z.string() }).optional(),
+        }),
+      )
+      .default([{ key: "first", label: "First" }])
+      .describe("The panels"),
+    rows: z.array(z.string()).optional(),
+  });
+
+  it("offers an array of entries with a key and a label as items, with each entry's other primitive fields", () => {
+    const [field, ...rest] = settingFields(panels);
+    expect(rest).toEqual([]);
+    expect(field).toMatchObject({ name: "panels", kind: "items", required: false, description: "The panels" });
+    expect(field?.defaultValue).toEqual([{ key: "first", label: "First" }]);
+    expect(field?.itemFields).toEqual([{ name: "open", kind: "boolean", required: false }]);
+  });
+
+  it("leaves a list of anything else to json on request", () => {
+    expect(settingFields(panels, { json: true }).map((field) => [field.name, field.kind])).toEqual([
+      ["panels", "items"],
+      ["rows", "json"],
+    ]);
   });
 });
 

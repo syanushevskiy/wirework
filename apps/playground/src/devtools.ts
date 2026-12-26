@@ -7,19 +7,19 @@
  *   wirework.devtools()        "on" or "off"
  *
  * The choice lives in localStorage, so it survives reloads and applies to
- * every store the playground creates afterwards (boot.ts): the application's
+ * every store the playground creates afterwards (host/boot.ts): the application's
  * long-lived one ("wirework/app") and one per page visit ("wirework/runs",
  * "wirework/builder", …). Zustand's `devtools` middleware wraps the store
  * BEFORE `fromZustand` sees it — the Store contract's notifications derive
  * from the state, so the extension's time travel reaches widgets like any
- * other change. Each write names itself after its path ("set runs.page").
+ * other change. Each write names itself after its path ("set pagination.page").
  * While off, the middleware is a pass-through with no extension involved.
  */
 import { createStore as createZustandStore } from "zustand/vanilla";
 import { devtools } from "zustand/middleware";
 import type { Store } from "@wirework/schema";
 import { fromZustand } from "@wirework/store";
-import { releaseAnswers, requests, type RequestCounts } from "./api/requests";
+import { loaded, releaseAnswers, requests, type RequestCounts } from "./api/requests";
 
 const KEY = "wirework.devtools";
 
@@ -31,6 +31,8 @@ declare global {
       requests: () => RequestCounts;
       /** Let the answers a test held (`window.wireworkHoldAnswers`) through. */
       releaseAnswers: () => void;
+      /** The lazy widgets whose code arrived, in order (doc/ADR/0018-lazy-widgets.md). */
+      loaded: () => readonly string[];
     };
   }
 }
@@ -68,5 +70,6 @@ export function installDevtoolsCommand(): void {
     },
     requests,
     releaseAnswers,
+    loaded,
   };
 }

@@ -10,15 +10,19 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { AnyLayoutEngine, AnyWidgetDefinition, CellBase, PageViewModel } from "@wirework/schema";
 import { failurePathViewModels } from "@wirework/view-data-models-examples";
-import { buttonContract, labelContract } from "@wirework/widget-contracts";
-import { createActions, resolvePage, validateViewModels, type ResolvedPagePlan } from "../index";
+import { buttonContract, labelContract, refresherContract } from "@wirework/widget-contracts";
+import { createActions, resolvePage, validateViewModels } from "../index";
+import type { ResolvedPagePlan } from "../resolve";
 import { enginesWith, registryWith } from "./fixtures";
 
 const component = () => null;
 const label: AnyWidgetDefinition = { ...labelContract, type: "antd-label", component };
 const button: AnyWidgetDefinition = { ...buttonContract, type: "antd-button", component };
+const refresher: AnyWidgetDefinition = { ...refresherContract, type: "antd-refresher", component };
 const counterIo = { inputs: { value: { value: z.number(), default: 0 } } };
-const counterEvents = { incremented: { payload: z.object({ value: z.number() }), required: true, primary: "value" } };
+const counterEvents = {
+  incremented: { payload: z.object({ value: z.number() }), primary: "value", writesBack: "value" },
+};
 const counter: AnyWidgetDefinition = {
   type: "antd-counter",
   io: counterIo,
@@ -47,13 +51,13 @@ const crash: AnyWidgetDefinition = {
 };
 
 interface RowsTemplate extends PageViewModel {
-  rows: CellBase[][];
+  rows: { cells: CellBase[] }[];
 }
 const flexRows: AnyLayoutEngine = {
   name: "flex-rows",
   template: { parse: (raw: unknown) => raw as RowsTemplate },
   empty: () => ({ engine: "flex-rows", rows: [] }),
-  cells: (template: RowsTemplate) => template.rows.flat(),
+  cells: (template: RowsTemplate) => template.rows.flatMap((row) => row.cells),
   appendCell: (template: RowsTemplate) => template,
   removeCell: (template: RowsTemplate) => template,
   change: z.unknown(),
@@ -64,7 +68,7 @@ const flexRows: AnyLayoutEngine = {
 const input = () => ({
   viewModels: failurePathViewModels,
   page: "broken",
-  registry: registryWith(label, button, counter, crash),
+  registry: registryWith(label, button, counter, refresher, crash),
   layoutEngines: enginesWith(flexRows),
   actions: createActions(),
 });

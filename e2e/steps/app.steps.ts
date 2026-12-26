@@ -1,8 +1,11 @@
 /** The application around the pages: navigation, the console, the fake servers, the panels, the state inspector, boot validation. */
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
+import { requests, type Console } from "../support/console";
+import { audienceOption, chooseAudience, closeDropdown } from "../support/customize";
+import { menuItem } from "../support/menu";
 import { live, PAGE_PATHS } from "../support/page";
-import { editStateJson } from "../support/state";
+import { applyEditor, configurationEditor, editStateJson, stateJson } from "../support/state";
 
 const { Given, When, Then } = createBdd();
 
@@ -23,8 +26,21 @@ Given("I open the address {string}", async ({ page }, path: string) => {
 
 /** No reload: the menu — the page's own data starts over, the application's global state stays. */
 When("I switch to the {string} page", async ({ page }, name: string) => {
-  await page.getByTestId(`nav-${name}`).click();
+  await menuItem(page, name).click();
   await expect(page.getByTestId("page")).toHaveAttribute("data-page", name);
+});
+
+/** The browser's own reload: the application starts over; what the browser keeps (local storage) stays. */
+When("I reload the page", async ({ page }) => {
+  await page.reload();
+  await expect(page.getByTestId("page")).toBeVisible();
+});
+
+/** The WINDOW scrolled by the wheel, the pointer over the page's left column (no scroll box of a widget's own there). */
+When("I scroll the page down {int} pixels", async ({ page }, by: number) => {
+  await page.locator(".pg-side").hover({ position: { x: 20, y: 20 } });
+  await page.mouse.wheel(0, by);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
 Then("the {string} page is shown", async ({ page }, name: string) => {
@@ -56,18 +72,6 @@ Then("{string} in the console answers {string}", async ({ page }, command: strin
 
 /* ---------------------------- fake servers ---------------------------- */
 
-/** What the playground reports on the console as `wirework.requests()` (apps/playground/src/api/requests.ts). */
-interface RequestCounts {
-  pending: number;
-  answered: number;
-}
-
-/** The playground's console API, as the steps below see it. */
-type Console = Window & {
-  wireworkHoldAnswers?: boolean;
-  wirework?: { requests: () => RequestCounts; releaseAnswers: () => void };
-};
-
 /**
  * The fake servers keep every answer back until "the server has had time to
  * answer" — so a scenario can look at a page as it is BEFORE its data
@@ -89,32 +93,50 @@ Given("the server is slow to answer", async ({ page }) => {
 When("the server has had time to answer", async ({ page }) => {
   await page.evaluate(() => (window as Console).wirework?.releaseAnswers());
   await expect
-    .poll(
-      () => page.evaluate((): RequestCounts => (window as Console).wirework?.requests() ?? { pending: 0, answered: 0 }),
-      { message: "the fake servers still have a request in flight" },
-    )
+    .poll(() => requests(page), { message: "the fake servers still have a request in flight" })
     .toMatchObject({ pending: 0 });
 });
 
 /* ---------------------------- user overlay ---------------------------- */
 
+/**
+ * On a demo page the SESSION's answer says where edits go — it puts the overlay on for a QA, off for an admin
+ * (use-playground.ts) — so a toggle made before it answered would be undone: the steps wait for who is signed in
+ * (`data-person` beside "Signed in as"). The builder has no session to wait for.
+ */
+async function signedIn(page: Page): Promise<void> {
+  const signIn = page.locator(".pg-sign-in");
+  if ((await signIn.count()) > 0) await expect(signIn).not.toHaveAttribute("data-person", "");
+}
+
+/**
+ * The user's own overlay OFF: the page is customized for "Everyone" — the shared page (doc/ADR/0026: one choice,
+ * "Customizing for", in place of the overlay switch and the role).
+ */
 When("I disable the user overlay", async ({ page }) => {
-  await page.getByTestId("toggle-user-overlay").uncheck();
+  await signedIn(page);
+  await chooseAudience(page, "Everyone");
 });
 
 When("I enable the user overlay", async ({ page }) => {
-  await page.getByTestId("toggle-user-overlay").check();
+  await signedIn(page);
+  await chooseAudience(page, "Only me");
 });
 
-/** Nothing to personalise yet: the toggle is there, but off and out of reach. */
+/** Nothing to personalise yet: "Only me" is offered, out of reach, and says why; the page is everyone's. */
 Then("the user overlay is not available", async ({ page }) => {
-  await expect(page.getByTestId("toggle-user-overlay")).toBeDisabled();
-  await expect(page.getByTestId("toggle-user-overlay")).not.toBeChecked();
+  await expect(page.getByTestId("edit-target")).not.toHaveAttribute("data-audience", "me");
+  const me = await audienceOption(page, "Only me");
+  await expect(me).toHaveAttribute("aria-disabled", "true");
+  await expect(me).toContainText("Add a widget first");
+  await closeDropdown(page);
 });
 
 Then("the user overlay is available and off", async ({ page }) => {
-  await expect(page.getByTestId("toggle-user-overlay")).toBeEnabled();
-  await expect(page.getByTestId("toggle-user-overlay")).not.toBeChecked();
+  await expect(page.getByTestId("edit-target")).not.toHaveAttribute("data-audience", "me");
+  const me = await audienceOption(page, "Only me");
+  await expect(me).not.toHaveAttribute("aria-disabled", "true");
+  await closeDropdown(page);
 });
 
 Then("the page can be edited", async ({ page }) => {
@@ -154,12 +176,28 @@ When("I try to put into the store at {string}:", async ({ page }, path: string, 
   await editStateJson(page, path, JSON.parse(json), false);
 });
 
+/** Every editor of the panel, read as one text: a page's data and views, the settings and the session alike. */
 Then("the state JSON contains {string}", async ({ page }, fragment: string) => {
-  await expect.poll(async () => page.getByTestId("state-editor").inputValue()).toContain(fragment);
+  await expect.poll(() => stateJson(page)).toContain(fragment);
 });
 
 Then("the state JSON does not contain {string}", async ({ page }, fragment: string) => {
-  await expect.poll(async () => page.getByTestId("state-editor").inputValue()).not.toContain(fragment);
+  await expect.poll(() => stateJson(page)).not.toContain(fragment);
+});
+
+const stateEditor = (page: Page, key: string) =>
+  page.getByTestId("state-editor").and(page.locator(`[data-section="${key}"]`));
+
+Then("the state editor {string} contains {string}", async ({ page }, key: string, fragment: string) => {
+  await expect.poll(() => stateEditor(page, key).inputValue()).toContain(fragment);
+});
+
+Then("the state editor {string} does not contain {string}", async ({ page }, key: string, fragment: string) => {
+  await expect.poll(() => stateEditor(page, key).inputValue()).not.toContain(fragment);
+});
+
+Then("the state panel has {int} editor(s)", async ({ page }, count: number) => {
+  await expect(page.getByTestId("state-editor")).toHaveCount(count);
 });
 
 When("I edit the state JSON setting {string} to {int}", async ({ page }, path: string, value: number) => {
@@ -170,9 +208,11 @@ When("I edit the state JSON setting {string} to {string}", async ({ page }, path
   await editStateJson(page, path, value);
 });
 
+/** The whole text of the page's views editor replaced — an edit the inspector is expected to refuse. */
 When("I replace the state JSON with {string}", async ({ page }, text: string) => {
-  await page.getByTestId("state-editor").fill(text);
-  await page.getByTestId("state-apply").click();
+  const editor = await configurationEditor(page);
+  await editor.fill(text);
+  await applyEditor(page, editor, false);
 });
 
 Then("the state error is shown", async ({ page }) => {

@@ -21,15 +21,8 @@ import { createNamedRegistry, type NamedRegistry } from "./named-registry";
 
 export type WidgetRegistry = NamedRegistry<AnyWidgetDefinition>;
 
-export interface WidgetRegistryOptions {
-  /** When given, a widget's `kind` is checked against the registered contracts. */
-  contracts?: ContractRegistry;
-}
-
 const sameList = (a: readonly string[] | undefined, b: readonly string[] | undefined): boolean =>
-  a === undefined || b === undefined
-    ? a === b
-    : a.length === b.length && [...a].sort().every((item, index) => item === [...b].sort()[index]);
+  a === undefined || b === undefined ? a === b : JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 /** The names one side declares and the other does not, as a sentence — or undefined when they agree. */
 function namesDifference(what: string, own: object, contract: object): string | undefined {
@@ -44,7 +37,7 @@ function namesDifference(what: string, own: object, contract: object): string | 
  * Where a definition departs from the contract it claims: a port or event
  * the contract has not (or one it lacks), a port that is required on one
  * side and optional on the other, an event whose `required`, `primary`
- * field or payload fields differ. Named, so the widget author sees WHAT to
+ * field, `writesBack` port or payload fields differ. Named, so the widget author sees WHAT to
  * fix — not only that something differs.
  */
 function declarationDifference(definition: AnyWidgetDefinition, contract: AnyWidgetContract): string | undefined {
@@ -71,6 +64,9 @@ function declarationDifference(definition: AnyWidgetDefinition, contract: AnyWid
     if (own.primary !== event.primary) {
       return `has the event "${name}" with primary field ${JSON.stringify(own.primary)}, the contract ${JSON.stringify(event.primary)}`;
     }
+    if (own.writesBack !== event.writesBack) {
+      return `has the event "${name}" writing back to ${JSON.stringify(own.writesBack)}, the contract ${JSON.stringify(event.writesBack)}`;
+    }
     if (!sameList(validatorKeys(own.payload), validatorKeys(event.payload))) {
       return `has the event "${name}" carrying ${JSON.stringify(validatorKeys(own.payload) ?? "a non-object payload")}, the contract ${JSON.stringify(validatorKeys(event.payload) ?? "a non-object payload")}`;
     }
@@ -88,7 +84,8 @@ function contractProblem(definition: AnyWidgetDefinition, contracts: ContractReg
   return difference === undefined ? undefined : `claims kind "${definition.kind}" but ${difference}`;
 }
 
-export function createRegistry({ contracts }: WidgetRegistryOptions = {}): WidgetRegistry {
+/** With `contracts`, a widget's `kind` is checked against the registered contracts. */
+export function createRegistry({ contracts }: { contracts?: ContractRegistry } = {}): WidgetRegistry {
   return createNamedRegistry<AnyWidgetDefinition>({
     label: "Widget",
     keyOf: (definition) => definition.type,

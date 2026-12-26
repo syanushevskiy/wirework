@@ -1,6 +1,6 @@
 /**
  * Event reactions — DECLARATIVE subscriptions in a widget's view model
- * (doc/widget-events-design.md).
+ * (doc/ADR/0002-widget-events.md).
  *
  *   on: { "<event>": [ { set: "<store path>", from?: "<payload path>", value?: <literal> }
  *                    | { call: "<action name>", with?: { ...static args } } ] }
@@ -22,6 +22,7 @@ import { z } from "zod";
 import { ACTION_NAME } from "./names";
 import type { WidgetEvents } from "./events";
 import { ioBindingsSchema, storePathSchema, type IoBindings, type WidgetIO } from "./io";
+import { appearSchema, whenSchema, type Appearance, type When } from "./when";
 
 /**
  * strict: a misspelled key ("form" for "from") must fail, never be dropped —
@@ -90,12 +91,25 @@ export function eventBindingsSchema<E extends WidgetEvents>(events: E) {
   return z.object({ on }).strict();
 }
 
-/** `inputs` + `on` in one go. Compose widget settings on top with `.extend()`. */
+/**
+ * `inputs` + `on` + `when` + `appear` + `disappear` in one go (the ports,
+ * the reactions, the condition under which the widget shows and how it
+ * appears and disappears as it changes — contracts/when.ts). Compose widget
+ * settings on top with `.extend()`.
+ */
 export function widgetBindingsSchema<IO extends WidgetIO, E extends WidgetEvents>(io: IO, events: E) {
-  return ioBindingsSchema(io).merge(eventBindingsSchema(events));
+  return ioBindingsSchema(io)
+    .merge(eventBindingsSchema(events))
+    .extend({ when: whenSchema.optional(), appear: appearSchema.optional(), disappear: appearSchema.optional() });
 }
 
 /** Everything a builder collects for a new widget instance. */
 export interface WidgetBindings extends IoBindings {
   on: EventBindings;
+  /** The condition under which the widget shows; absent: always. */
+  when?: When;
+  /** How it appears when the condition turns true; absent: it simply shows. */
+  appear?: Appearance;
+  /** How it disappears when the condition turns false; absent: it simply goes. */
+  disappear?: Appearance;
 }

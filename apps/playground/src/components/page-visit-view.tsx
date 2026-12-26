@@ -6,10 +6,11 @@
  * which composes the @wirework/builder hooks. The router keys this component
  * by visit, so every piece of UI state here starts over with the visit.
  */
-import { Typography } from "antd";
+import { Flex, Select, Typography } from "antd";
 import { PageView } from "@wirework/react";
-import { PageToolbar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
-import type { PageVisit, Playground } from "../boot";
+import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builder";
+import type { PageVisit, Playground } from "../host/boot";
+import { useLeaveGuard } from "../hooks/use-leave-guard";
 import { BUILDER_PAGE, usePlayground } from "../hooks/use-playground";
 import { CollapsibleCard } from "./collapsible-card";
 import { EventLog } from "./event-log";
@@ -26,20 +27,39 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
     contracts,
     layoutEngines,
     actions,
+    predicates,
+    appearances,
     store,
     bus,
     report,
     rejections,
     page,
+    stateSections,
+    layoutPage,
     target,
+    roles,
+    people,
+    person,
+    signInAs,
+    adding,
     addLock,
     addWidget,
+    editLayout,
+    wrapInCard,
+    templateChoice,
     toolbar,
+    views,
+    exporting,
+    importing,
+    instructing,
+    bindingsLocked,
     shownViewModels,
     shownUserViewModels,
     editing,
     changeLayout,
     removeCellById,
+    resetLayout,
+    ownLayoutCells,
     editingCell,
     selectCell,
     clearCell,
@@ -47,12 +67,15 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
     plan,
     reloadKey,
   } = usePlayground(playground, visit);
+  // Leaving the page, or signing in as somebody else, with unsaved changes asks first (doc/ADR/0026).
+  const leave = useLeaveGuard(toolbar);
 
   return (
     /* Left: state tree (editable) + collapsed diagnostics. Right: the live app. */
     <div className="pg-columns">
       <div className="pg-side">
-        <StateInspector store={store} />
+        {/* A demo page's own data and views, then the global settings and session; the builder's store whole. */}
+        <StateInspector store={store} sections={stateSections} />
         <EventLog bus={bus} />
         <CollapsibleCard
           id="validation"
@@ -96,20 +119,45 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
       </div>
 
       <div>
-        {/* Page toolbar: engine of the shown template, the edit session, the edit target. */}
-        <PageToolbar toolbar={toolbar} />
+        {/* "Sign in as" (doc/ADR/0012-roles.md): the HOST's, not a widget — the session request goes out again for the person picked. */}
+        {people ? (
+          <Flex gap="small" align="center" className="pg-sign-in" data-visit={visit.id} data-person={person ?? ""}>
+            <label htmlFor="sign-in-as">Signed in as</label>
+            <Select<string>
+              id="sign-in-as"
+              data-testid="sign-in-as"
+              className="pg-sign-in-select"
+              size="small"
+              {...(person === undefined ? { placeholder: "signing in…" } : { value: person })}
+              onChange={(next: string) => leave.guarded(() => signInAs(next))}
+              options={people}
+            />
+          </Flex>
+        ) : null}
+        {/* The page's customization in one bar (doc/ADR/0026-customization-ux.md): its views, who it is customized
+            for, Edit layout — and, in its menu, the whole shared page as a file (doc/ADR/0011-pages-as-code.md). */}
+        {leave.holder}
+        <CustomizeBar
+          toolbar={toolbar}
+          views={views}
+          exporting={exporting}
+          importing={importing}
+          instructing={instructing}
+        />
         <Typography.Paragraph type="secondary" data-testid="visit-note" className="pg-note">
           {page === BUILDER_PAGE
             ? "Opening this page starts it from its initial state: no data at all."
             : "Opening a page starts its own data over. The demo app's global state (app, view models, your overlay) stays until you open the builder or reload."}
         </Typography.Paragraph>
 
-        {page === BUILDER_PAGE ? (
+        {adding ? (
           <WidgetBuilder
             registry={registry}
             contracts={contracts}
             store={store}
             actions={actions}
+            predicates={predicates}
+            appearances={appearances}
             page={page}
             addLock={addLock}
             onAdd={addWidget}
@@ -118,23 +166,32 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
 
         {editingCell ? (
           <WidgetEditor
-            key={editingCell.key}
+            /* A fresh form per cell — and per template: a template chosen for an overlay prefills the form anew. */
+            key={`${editingCell.key}:${editingCell.template ?? ""}`}
             cell={editingCell}
             store={store}
             actions={actions}
-            bindingsLocked={target === "user"}
+            predicates={predicates}
+            appearances={appearances}
+            /* An overlay — the user's own view, a role's — carries settings (and, for a role, a template choice), never wiring. */
+            bindingsLocked={bindingsLocked}
+            templates={templateChoice}
             onSave={saveWidget}
             onCancel={clearCell}
           />
         ) : null}
 
         <PageView
-          page={page}
+          /* The page — or, inside a container, the layout shown under its nested name (doc/ADR/0009-containers.md). */
+          page={layoutPage}
           viewModels={shownViewModels}
           userViewModels={shownUserViewModels}
+          roles={roles}
           registry={registry}
           layoutEngines={layoutEngines}
           actions={actions}
+          predicates={predicates}
+          appearances={appearances}
           /* The host already resolved this page (use-page-editing); reuse
              that plan instead of resolving the same inputs again. */
           plan={plan}
@@ -144,9 +201,18 @@ export function PageVisitView({ playground, visit }: PageVisitViewProps) {
           onLayoutChange={changeLayout}
           onEditCell={selectCell}
           onRemoveCell={removeCellById}
+          /* A container's content is edited as a layout — the user's own copy with the overlay on; a cell is wrapped in a card on the shared page only. */
+          onEditLayout={editLayout}
+          wrapCell={target === "base" ? { label: "Wrap in a card", onWrap: wrapInCard } : undefined}
+          /* In a user's or a role's view every container can go back to the layout it had: its own one is dropped. */
+          resetLayout={
+            target === "base" ? undefined : { label: "Reset to original", cells: ownLayoutCells, onReset: resetLayout }
+          }
           /* After Add and after Save page the page loads again: its `load`
              event and its widgets' run by the new configuration. */
           reloadKey={reloadKey}
+          /* Every widget can be shown alone across the page (doc/ADR/0027-one-widget-alone.md). */
+          focusable
         />
       </div>
     </div>
