@@ -311,7 +311,7 @@ Then("there are no drag handles", async ({ page }) => {
 
 /**
  * "Edit layout", and on to the page itself: the banner under the bar says what is edited, and Save and Discard are in
- * it. The edit opens on the page's structure as text (structure.steps.ts); "Go back" shows the page to drag in.
+ * it. The edit opens on the page's structure as text (structure.steps.ts); "Edit by drag and drop" shows the page.
  */
 When("I edit the page", async ({ page }) => {
   await page.getByTestId("page-edit").click();

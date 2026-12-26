@@ -1,7 +1,7 @@
 /**
  * The page's STRUCTURE as text (doc/ADR/0033-page-structure-as-text.md): what "Edit layout" opens on — a CodeMirror
- * editor in the page's place, with Copy and Go back in the banner beside the edit's Discard and Save. The editor
- * draws only the lines in sight, so the whole text is read the way a person takes it: with Copy.
+ * editor in the page's place, with Copy and "Edit by drag and drop" in the banner beside the edit's Discard and
+ * Save. The editor draws only the lines in sight, so the whole text is read the way a person takes it: with Copy.
  */
 import { expect, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
@@ -39,6 +39,11 @@ When("I show the page's structure again", async ({ page }) => {
 
 When("I go back from the structure to the page", async ({ page }) => {
   await page.getByTestId("page-structure-back").click();
+});
+
+/** By the name a person reads on it: the scenario that says where a button leads finds it by its words. */
+When("I press the button {string} in the edit banner", async ({ page }, name: string) => {
+  await page.getByTestId("edit-banner").getByRole("button", { name }).click();
 });
 
 Then("the page's structure is shown in the page's place", async ({ page }) => {

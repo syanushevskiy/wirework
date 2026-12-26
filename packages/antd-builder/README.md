@@ -41,9 +41,10 @@ import { CustomizeBar, WidgetBuilder, WidgetEditor } from "@wirework/antd-builde
 - `PageStructure` (doc/ADR/0033-page-structure-as-text.md) goes AROUND the
   page, and takes what `usePageStructure` returns (`structure`) — which the
   bar is given too. Edit layout then opens on the page's structure as text, a
-  CodeMirror editor in the page's place, with Copy and Go back in the
-  banner; the page, and whatever else is inside, stays mounted under it. The
-  editor's code is a chunk of its own, asked for when it is first shown.
+  CodeMirror editor in the page's place, with Copy and Edit by drag and drop
+  in the banner; the page, and whatever else is inside, stays mounted under
+  it, and Edit as text leads from there to the text again. The editor's code
+  is a chunk of its own, asked for when it is first shown.
 - `useDiscardGuard(toolbar, texts)` is that question on its own, for what
   ends an edit from OUTSIDE the bar — a host's sign-in, its router leaving
   the page: `guarded(action)` asks before running it while changes are

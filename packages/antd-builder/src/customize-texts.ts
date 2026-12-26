@@ -75,7 +75,7 @@ export interface CustomizeTexts {
     editingLayout: string;
     seenBy: string;
     makesCopy: string;
-    /** The page's structure as text: its name, the banner's ways to it and back, and the question before a text with a problem is dropped. */
+    /** The page's structure as text: its name, the banner's ways to it (`showStructure`) and from it to the page to drag in (`goBack`), and the question before a text with a problem is dropped. */
     structure: string;
     showStructure: string;
     goBack: string;
@@ -181,7 +181,7 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     "unknown-key":
       "This layout has no place for “{key}”, so it would be lost. Check how it is written, or take it out.",
     "page-changed":
-      "The page was changed since you began this text, and saving it would undo that. Copy what you need, then go back and open the structure again.",
+      "The page was changed since you began this text, and saving it would undo that. Copy what you need, then switch to drag and drop and back to the text.",
     "other-engine": "The page's layout engine cannot be changed here: keep “engine” as {engine}",
     "broken-cell": "The cell “{cell}” would not work: {detail}",
     "foreign-cell":
@@ -236,8 +236,8 @@ export const DEFAULT_CUSTOMIZE_TEXTS: CustomizeTexts = {
     seenBy: "seen by {audience}",
     makesCopy: "Saving keeps your changes as a new view of its own",
     structure: "The page's structure",
-    showStructure: "Show structure",
-    goBack: "Go back",
+    showStructure: "Edit as text",
+    goBack: "Edit by drag and drop",
     dropTextTitle: "Discard what you changed in the text?",
     dropTextOk: "Discard the text",
     noChanges: "No changes yet",

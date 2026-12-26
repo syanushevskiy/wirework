@@ -67,7 +67,7 @@ function Customized({ onCommit }: Args) {
   );
 }
 
-/** The page's structure as text: what Edit layout opens on, with Copy and Go back in the banner. */
+/** The page's structure as text: what Edit layout opens on, with Copy and Edit by drag and drop in the banner. */
 const meta = {
   title: "Builder/PageStructure",
   args: { onCommit: fn() },
@@ -77,17 +77,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Edit layout shows the structure in the page's place; Go back shows the page, still being edited. */
+/** Edit layout shows the structure in the page's place; Edit by drag and drop shows the page, still being edited. */
 export const OpensOnTheStructure: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Edit layout/ }));
     const text = await canvas.findByRole("textbox", { name: "The page's structure" });
     await expect(text).toHaveTextContent('"widget": "counter"');
     await expect(canvas.getByText(/The page:/)).not.toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: /Go back/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Edit by drag and drop/ }));
     await expect(canvas.getByText("The page: 1 cell(s)")).toBeVisible();
     await expect(canvas.queryByRole("textbox")).toBeNull();
-    await expect(canvas.getByRole("button", { name: /Show structure/ })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /Edit as text/ })).toBeVisible();
   },
 };
 
@@ -103,7 +103,7 @@ export const ATextWithAProblem: Story = {
     );
     await expect(canvas.getByTestId("page-save")).toBeDisabled();
     await expect(canvas.getByTestId("pending-changes")).toHaveTextContent("1 unsaved change");
-    await userEvent.click(canvas.getByRole("button", { name: /Go back/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Edit by drag and drop/ }));
     const question = await within(document.body).findByRole("dialog");
     await expect(question).toHaveTextContent("Discard what you changed in the text?");
     await userEvent.click(within(question).getByRole("button", { name: "Keep editing" }));

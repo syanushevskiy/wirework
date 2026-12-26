@@ -306,8 +306,11 @@
   color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
 }
 
+/* In a narrow window the buttons take a second line: Save never leaves the screen. */
 .ww-customize-banner-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
   margin-inline-start: auto;
 }

@@ -1,12 +1,24 @@
 Feature: The page's structure as text — what Edit layout opens on
   Edit layout shows the page's current structure first: its layout as JSON, in
   an editor where the page was. It is there to read, to copy — for a
-  colleague, a ticket, an AI assistant — and to change. "Go back" shows the
-  page itself, to drag and resize in as before, with what was changed in the
-  text; Save changes and Discard are the edit's own. A text the page cannot
-  take says why and is not saved. (doc/ADR/0033-page-structure-as-text.md)
+  colleague, a ticket, an AI assistant — and to change. "Edit by drag and
+  drop" shows the page itself, to drag and resize in as before, with what was
+  changed in the text; "Edit as text" leads to the text again. Save changes
+  and Discard are the edit's own. A text the page cannot take says why and is
+  not saved. (doc/ADR/0033-page-structure-as-text.md)
 
-  Scenario: Edit layout opens on the page's structure, and Go back shows the page to edit
+  Scenario: The button "Edit by drag and drop" leads from the text to dragging, and "Edit as text" to the text again
+    Given I open the "settings" page
+    When I open the page's structure with Edit layout
+    And I press the button "Edit by drag and drop" in the edit banner
+    Then the page is shown to be edited, and not its structure
+    When I drag the cell "counter-main" onto the cell "label-main"
+    Then the cell "counter-main" is placed at x 0 y 0 w 6 h 2
+    And the edit banner counts unsaved changes
+    When I press the button "Edit as text" in the edit banner
+    Then the page's structure is shown in the page's place
+
+  Scenario: Edit layout opens on the page's structure, and the page to edit is one press away
     Given I open the "settings" page
     When I open the page's structure with Edit layout
     Then the page's structure is shown in the page's place
@@ -20,7 +32,7 @@ Feature: The page's structure as text — what Edit layout opens on
     When I save the page
     Then there is no edit banner
 
-  Scenario: What is changed in the text is on the page after Go back, and in the text again after that
+  Scenario: What is changed in the text is on the page to drag in, and in the text again after that
     Given I open the "settings" page
     When I open the page's structure with Edit layout
     And I take the cell "echo-demo" out of the structure

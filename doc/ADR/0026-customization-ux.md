@@ -140,8 +140,8 @@ Its rules:
 - **Layout engine**: a choice while the layout is empty ("Layout"), then a
   quiet fact (`engine`).
 - **Edit layout** (`page-edit`), primary — with a host that gives the bar
-  `structure`, it opens on the page's structure as text, the page itself one
-  press away (ADR-0033); locked, its reason is IN SIGHT
+  `structure`, it opens on the page's structure as text, drag and drop on the
+  page itself one press away (ADR-0033); locked, its reason is IN SIGHT
   beside it (`edit-lock-reason`, the button's `aria-describedby`).
 - A bar given no views has no view menu: the page's file is then a **⋯** of
   the bar's own (`page-actions`), each action with its reason when locked.
@@ -157,8 +157,8 @@ and **Done** / **Save changes** (`page-save`) — Done while nothing changed —
 and, when the view is not the audience's own, a line of its own: "Saving
 keeps your changes as a new view of its own" (`edit-banner-note`). Before
 Discard stand the ways between the page and its structure as text: **Copy**
-and **Go back** while the text is shown, **Show structure** while the page
-is (ADR-0033).
+and **Edit by drag and drop** while the text is shown, **Edit as text** while
+the page is (ADR-0033).
 
 ### The dialogs
 

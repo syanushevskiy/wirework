@@ -142,7 +142,7 @@ describe("usePageStructure — the text", () => {
   });
 });
 
-describe("usePageStructure — Save, Go back, Discard", () => {
+describe("usePageStructure — Save, back to the page, Discard", () => {
   it("commits the text on Save, and the edit ends", () => {
     const hook = setup();
     editAs(hook, EMPTY);

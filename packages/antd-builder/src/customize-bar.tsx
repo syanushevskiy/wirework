@@ -12,9 +12,9 @@
  */
 import { useId, useMemo } from "react";
 import {
-  ArrowLeftOutlined,
   CodeOutlined,
   CopyOutlined,
+  DragOutlined,
   EditOutlined,
   EllipsisOutlined,
   ExportOutlined,
@@ -71,8 +71,9 @@ export interface CustomizeBarProps {
   /** The instructions for an AI agent that is to change the page — offered beside the page's file when given. */
   instructing?: PageInstructionsState | undefined;
   /**
-   * The page's structure as text (doc/ADR/0033-page-structure-as-text.md): the banner's Copy and Go back while the
-   * edit shows it, "Show structure" while it shows the page. The text itself is `PageStructure`'s, around the page.
+   * The page's structure as text (doc/ADR/0033-page-structure-as-text.md): the banner's Copy and "Edit by drag and
+   * drop" while the edit shows it, "Edit as text" while it shows the page. The text itself is `PageStructure`'s,
+   * around the page.
    */
   structure?: PageStructureState | undefined;
   /** The words, over the defaults (English) — the labels one by one. */
@@ -205,7 +206,14 @@ function EditBanner({
             <Button icon={<CopyOutlined />} data-testid="page-structure-copy" onClick={() => ui.copy(structure.text)}>
               {labels.copy}
             </Button>
-            <Button icon={<ArrowLeftOutlined />} data-testid="page-structure-back" onClick={ui.leaveStructure}>
+            {/* Outlined in the accent: seen before Copy and Discard, while Save stays the one filled button. */}
+            <Button
+              color="primary"
+              variant="outlined"
+              icon={<DragOutlined />}
+              data-testid="page-structure-back"
+              onClick={ui.leaveStructure}
+            >
               {labels.goBack}
             </Button>
           </>

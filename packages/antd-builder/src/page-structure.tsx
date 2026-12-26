@@ -1,7 +1,7 @@
 /**
  * The page's STRUCTURE as text, in the page's place — render-only (doc/ADR/0033-page-structure-as-text.md): while
  * the open edit shows the text (`usePageStructure`'s `open`) a CodeMirror editor stands where the page is; its
- * buttons — Copy, Go back, and the edit's own Discard and Save — are in the bar's banner above it.
+ * buttons — Copy, Edit by drag and drop, and the edit's own Discard and Save — are in the bar's banner above it.
  *
  * The page is its children — with whatever else a host shows only beside the page, such as the form that adds a
  * widget —, and STAYS under the text, unseen: its widgets keep what they loaded, a form what was typed, and nothing
