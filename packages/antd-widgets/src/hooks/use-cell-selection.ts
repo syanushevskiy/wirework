@@ -9,10 +9,14 @@
  *    (`data-at-row`, `data-at-column`), so the pointer work is one handler
  *    on the table's root reading the cell under the pointer — a row that
  *    leaves the DOM with the row window takes nothing with it: the range is
- *    numbers, not elements.
+ *    numbers, not elements. With `cellSelectionKey: "modifier"` all of that
+ *    needs a KEY HELD — Command, Ctrl or the Windows key; Shift as ever —
+ *    and a plain press is the row's alone (row-click.ts).
  *  - A right click opens the MENU at the pointer (on a cell outside the
  *    selection it selects that cell first): Copy, Copy with headers, Export
- *    as CSV. Ctrl/Cmd+C copies too; Escape lets the selection go.
+ *    as CSV. Ctrl/Cmd+C copies too; Escape lets the selection go. A LINK
+ *    whose column's cell says `contextMenu: "browser"` keeps its right
+ *    click for the browser's own menu.
  *  - Copy puts the rectangle on the clipboard (cell-range.ts says as what)
  *    and emits `cells-copied`; Export saves every row HELD, in the columns
  *    shown, and emits `rows-exported`.
@@ -45,6 +49,7 @@ import {
   type CellAt,
   type CellRange,
 } from "../cell-range";
+import { pressSelectsCells } from "../row-click";
 import { INTERACTIVE, type RenderedRow } from "./use-table-rows";
 
 /** The events the cell menu emits — the part of every table kind's events it decides. */
@@ -77,6 +82,12 @@ export interface CellSelectionView {
   /** The selection as "rowStart-columnStart/rowEnd-columnEnd" from 1 — a fact for tests; undefined with none. */
   selected: string | undefined;
 }
+
+/**
+ * A link whose column says `contextMenu: "browser"` (table-cells.tsx marks it): a right click ON IT is the browser's —
+ * "Open link in new tab", "Copy link address" —, the cell's room beside it still opens the table's menu.
+ */
+const BROWSERS_LINK = 'a[href][data-menu="browser"]';
 
 /** The byte order mark a CSV file begins with (U+FEFF), written by its number: the character itself is invisible in source. */
 const UTF8_MARK = String.fromCharCode(0xfeff);
@@ -115,6 +126,8 @@ export function useCellSelection(
   /** The export's name (the setting) and the rows' store path it is made from when that is empty. */
   exportName: string,
   rowsPath: string,
+  /** Cells wait for a key (`cellSelectionKey: "modifier"`, row-click.ts): a plain press selects nothing. */
+  keyed = false,
 ): CellSelectionView {
   const [range, setRange] = useState<CellRange | undefined>(undefined);
   const [menu, setMenu] = useState({ x: 0, y: 0, open: false });
@@ -142,6 +155,8 @@ export function useCellSelection(
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (!enabled || event.button !== 0) return;
+      // Where cells wait for a key, a plain press is the row's alone — and what is selected stays as it is.
+      if (!pressSelectsCells(keyed, event)) return;
       if (event.target instanceof Element && event.target.closest(INTERACTIVE) !== null) return;
       const root = event.currentTarget;
       const pressed = cellUnder(event.target, root);
@@ -172,7 +187,7 @@ export function useCellSelection(
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     },
-    [enabled, rect, range],
+    [enabled, keyed, rect, range],
   );
 
   /** The row the menu was opened on: the focus goes back to it when the menu closes, so the table hears the keys again. */
@@ -182,6 +197,8 @@ export function useCellSelection(
       if (!enabled) return;
       const pressed = cellUnder(event.target, event.currentTarget);
       if (pressed === undefined) return;
+      // A link that keeps its right click: the browser's own menu opens, and nothing of the table's changes.
+      if (event.target instanceof Element && event.target.closest(BROWSERS_LINK) !== null) return;
       event.preventDefault();
       if (rect === undefined || !inRect(rect, pressed.at)) setRange({ anchor: pressed.at, focus: pressed.at });
       setMenu({ x: event.clientX, y: event.clientY, open: true });

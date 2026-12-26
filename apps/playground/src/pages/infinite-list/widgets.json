@@ -71,7 +71,8 @@
                 "name": {
                   "cell": {
                     "kind": "link",
-                    "to": "/demo/runs/{id}"
+                    "to": "/demo/runs/{id}",
+                    "contextMenu": "browser"
                   }
                 },
                 "started": {

@@ -1,7 +1,7 @@
 {
   "widgets.selection.title": {
     "default": {
-      "text": "Rows are selected with their checkboxes; a button in the bar acts on the ones selected, an icon in a row on that row. Nothing here is a server's: the actions change the list in the store.",
+      "text": "Rows are selected with their checkboxes; a button in the bar acts on the ones selected, an icon in a row on that row, and a row's three dots open the actions it has no icon for. Nothing here is a server's: the actions change the list in the store.",
       "tone": "muted"
     }
   },
@@ -34,6 +34,21 @@
             "icon": "delete",
             "danger": true,
             "confirm": "Delete this invoice?"
+          }
+        },
+        {
+          "name": "menu",
+          "params": {
+            "items": [
+              { "id": "mark-sent", "label": "Mark as sent", "icon": "send" },
+              {
+                "id": "remove",
+                "label": "Delete…",
+                "icon": "delete",
+                "danger": true,
+                "confirm": "Delete this invoice?"
+              }
+            ]
           }
         }
       ],

@@ -12,6 +12,7 @@ import {
   cellHref,
   cellText,
   cellTone,
+  type LinkMenu,
   type TableColumn,
   type TableRow,
   type TagTone,
@@ -36,7 +37,7 @@ export type TableCellRenderers = Readonly<Record<string, TableCellRenderer>>;
 export type TableCellView =
   | { kind: "text"; text: string }
   | { kind: "tag"; text: string; tone: TagTone; color: TagProps["color"] }
-  | { kind: "link"; text: string; href: string | undefined }
+  | { kind: "link"; text: string; href: string | undefined; menu: LinkMenu }
   | { kind: "custom"; text: string; Renderer: TableCellRenderer | undefined; props: TableCellProps };
 
 const warned = new Set<string>();
@@ -69,7 +70,7 @@ export function useTableCell(
       return { kind: "tag", text, tone, color: TAG_COLOR[tone] };
     }
     case "link":
-      return { kind: "link", text, href: cellHref(cell.to, row) };
+      return { kind: "link", text, href: cellHref(cell.to, row), menu: cell.contextMenu ?? "table" };
     case "custom": {
       const Renderer = cells[cell.name];
       if (Renderer === undefined) warnUnknown(cell.name);

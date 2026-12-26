@@ -28,6 +28,11 @@ const CHANGES = {
       rows.map((row) => (keys.has(row.id) ? { ...row, status: "Paid" } : row)),
     done: (keys: readonly string[]) => `Marked ${keys.length === 1 ? keys[0] : counted(keys.length)} as paid`,
   },
+  "mark-sent": {
+    apply: (rows: Row[], keys: ReadonlySet<string>): Row[] =>
+      rows.map((row) => (keys.has(row.id) ? { ...row, status: "Sent" } : row)),
+    done: (keys: readonly string[]) => `Marked ${keys.length === 1 ? keys[0] : counted(keys.length)} as sent`,
+  },
   remove: {
     apply: (rows: Row[], keys: ReadonlySet<string>): Row[] => rows.filter((row) => !keys.has(row.id)),
     done: (keys: readonly string[]) => `Deleted ${keys.length === 1 ? keys[0] : counted(keys.length)}`,
@@ -35,7 +40,7 @@ const CHANGES = {
 } as const;
 
 /** The ids of the buttons that change invoices. */
-export const changeId = z.enum(["mark-paid", "remove"]);
+export const changeId = z.enum(["mark-paid", "mark-sent", "remove"]);
 export type ChangeId = z.infer<typeof changeId>;
 
 /**

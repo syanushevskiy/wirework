@@ -9,7 +9,7 @@
  * (a link, a button, a form control) OWNS its click and never selects the
  * row. Hooks and pure helpers; each table's own hook composes them.
  */
-import { createElement, useCallback, useMemo, type MouseEvent, type TdHTMLAttributes } from "react";
+import { createElement, useCallback, useEffect, useMemo, type MouseEvent, type TdHTMLAttributes } from "react";
 import type { TableColumnType, TableProps } from "antd";
 import { getPath, type Emit, type PortDefinition, type ReadableStore } from "@wirework/schema";
 import { usePort } from "@wirework/react";
@@ -17,10 +17,20 @@ import {
   appPathSchema,
   cellText,
   columnWidth,
+  type CellSelectionKey,
   type tableEvents,
   type TableColumn,
   type TableRow,
 } from "@wirework/widget-contracts";
+import {
+  clickIsTheRows,
+  NO_ROW_RULES,
+  plainClick,
+  rowAddress,
+  rowRulesOf,
+  type PressKeys,
+  type RowRules,
+} from "../row-click";
 import { TableCell } from "../widgets/table-cells";
 import type { TableCellRenderers } from "./use-table-cell";
 
@@ -57,13 +67,7 @@ export type Clicked =
   { on: "row" } | { on: "control" } | { on: "link"; href: string; property: string; follow: boolean };
 
 /** What of a click decides whether a link is followed: the button, and the keys held with it. */
-export interface ClickKeys {
-  button: number;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-}
+export type ClickKeys = PressKeys;
 
 /**
  * The decision itself, without React: what a click on `target` landed on,
@@ -78,8 +82,7 @@ export function clickedOn(target: EventTarget | null, within: Element, keys: Cli
   if (!control.matches("a[href]")) return { on: "control" };
   const href = control.getAttribute("href") ?? "";
   const property = control.closest("[data-property]")?.getAttribute("data-property") ?? "";
-  const plain = keys.button === 0 && !keys.metaKey && !keys.ctrlKey && !keys.shiftKey && !keys.altKey;
-  return { on: "link", href, property, follow: plain && appPathSchema.safeParse(href).success };
+  return { on: "link", href, property, follow: plainClick(keys) && appPathSchema.safeParse(href).success };
 }
 
 /** Shared with the descriptions widget, whose fields show the same cells: one decision of what a click landed on. */
@@ -152,8 +155,70 @@ export function antdColumnOf(
   };
 }
 
+const warned = new Set<string>();
+
+/**
+ * What the table's settings say of a press on a row (row-click.ts): whether the row is a link (`rowLink`) and
+ * whether cells wait for a key (`cellSelectionKey`). A `rowLink` that names no link column is said once, in the
+ * console — columns arrive at runtime, so no boot check saw it —, and the rows then only select.
+ */
+export function useRowRules(
+  columns: TableColumn[],
+  rowLink: string,
+  cellSelection: boolean,
+  cellSelectionKey: CellSelectionKey,
+): RowRules {
+  const rules = useMemo(
+    () => rowRulesOf(columns, rowLink, cellSelection, cellSelectionKey),
+    [columns, rowLink, cellSelection, cellSelectionKey],
+  );
+  const { problem } = rules;
+  useEffect(() => {
+    if (problem === undefined || warned.has(problem)) return;
+    warned.add(problem);
+    // eslint-disable-next-line no-console -- a runtime column list has no boot-time report to land in
+    console.warn(`table: ${problem} — a row click only selects`);
+  }, [problem]);
+  return rules;
+}
+
+/** The row was chosen — a click on it, or the keyboard's Enter: `row-selected`, and where the row leads, if it does. */
+function rowChosen(emit: Emit<RowEvents>, rules: RowRules, rendered: RenderedRow, keys?: PressKeys): void {
+  emit("row-selected", { key: rendered.key, row: rendered.row });
+  const leads = rowAddress(rules, rendered.row, keys);
+  if (leads !== undefined) emit("link-clicked", { ...leads, key: rendered.key, row: rendered.row });
+}
+
+/**
+ * A click on a row, decided — what the page hears of it, whatever renders the row (table-kit.ts): the row's own
+ * (`row-selected`, then its link when the row is one), a link's the page follows, a control's own business, or —
+ * where cells wait for a key and one is held — the cells' alone.
+ */
+export function rowClicked(
+  emit: Emit<RowEvents>,
+  rules: RowRules,
+  rendered: RenderedRow,
+  target: Clicked,
+  event: PressKeys & { preventDefault: () => void },
+): void {
+  if (target.on === "row") {
+    if (clickIsTheRows(rules, event)) rowChosen(emit, rules, rendered, event);
+  } else if (target.on === "link" && target.follow) {
+    event.preventDefault();
+    emit("link-clicked", { href: target.href, key: rendered.key, property: target.property, row: rendered.row });
+  }
+}
+
+/** Enter or Space on a row: it is chosen as a plain click chooses it. */
+export function rowEntered(emit: Emit<RowEvents>, rules: RowRules, rendered: RenderedRow): void {
+  rowChosen(emit, rules, rendered);
+}
+
 /** The row props: identity for tests, keyboard reach, and the click decided in one place. */
-export function useRowProps(emit: Emit<RowEvents>): NonNullable<TableProps<RenderedRow>["onRow"]> {
+export function useRowProps(
+  emit: Emit<RowEvents>,
+  rules: RowRules = NO_ROW_RULES,
+): NonNullable<TableProps<RenderedRow>["onRow"]> {
   return useCallback<NonNullable<TableProps<RenderedRow>["onRow"]>>(
     (rendered) => ({
       "data-testid": "table-row",
@@ -163,18 +228,10 @@ export function useRowProps(emit: Emit<RowEvents>): NonNullable<TableProps<Rende
       onKeyDown: (event) => {
         if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
-        emit("row-selected", { key: rendered.key, row: rendered.row });
+        rowEntered(emit, rules, rendered);
       },
-      onClick: (event) => {
-        const target = clicked(event);
-        if (target.on === "row") {
-          emit("row-selected", { key: rendered.key, row: rendered.row });
-        } else if (target.on === "link" && target.follow) {
-          event.preventDefault();
-          emit("link-clicked", { href: target.href, key: rendered.key, property: target.property, row: rendered.row });
-        }
-      },
+      onClick: (event) => rowClicked(emit, rules, rendered, clicked(event), event),
     }),
-    [emit],
+    [emit, rules],
   );
 }

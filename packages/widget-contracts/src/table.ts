@@ -101,7 +101,10 @@
  *   tab-separated (Ctrl/Cmd+C copies too) and EMIT `cells-copied`; Export
  *   as CSV saves EVERY row the table holds, in the columns shown, as
  *   `<exportName>.csv` and EMITS `rows-exported`. What a cell copies is its
- *   text — a tag's too — and for a LINK cell the address it leads to.
+ *   text — a tag's too — and for a LINK cell the address it leads to. A
+ *   link cell that says `contextMenu: "browser"` keeps the right click ON
+ *   ITS LINK for the browser's own menu ("Open link in new tab"); beside
+ *   the link the cell opens the table's menu as every cell does.
  * - ROW ACTIONS (the `rowActions` setting, doc/ADR/0020-row-actions.md) are
  *   tools of ONE row: a list of `{ name, params? }`, each NAME a component
  *   the implementation knows — the standard `favorite`, a star — or the
@@ -137,6 +140,15 @@
  *   instead (never `row-selected`): the reaction calls the host's navigation
  *   (`{ call: "nav/follow" }`). A modifier or middle click is the browser's
  *   (a new tab), as the link carries its real address.
+ * - A ROW MAY BE ITS LINK (the `rowLink` setting: the property of a column
+ *   whose cell is a link): a plain click anywhere on the row — and Enter on
+ *   it — then EMITS `row-selected` and, after it, `link-clicked` with that
+ *   column's address for the row, as a click on the link itself does.
+ * - CELLS MAY WAIT FOR A KEY (the `cellSelectionKey` setting, `modifier`):
+ *   a press selects cells only while Command (macOS) or Ctrl / the Windows
+ *   key is held — Shift reaches from the selection's first cell as ever —,
+ *   and such a press is the cells' alone, never the row's; a plain click is
+ *   then the row's alone. What a table whose rows are links wants.
  * - When the table APPEARS it emits `load`, once: the moment to fetch its
  *   data. The table itself never fetches — the reaction calls an action
  *   (`{ call: "table-view/load", with: { url, into } }`), which writes the
@@ -282,6 +294,13 @@ export type TableFilter = z.infer<typeof tableFilterSchema>;
 /** The toolbar items every implementation has. */
 export const TOOLBAR_ITEMS = ["reset-filters", "refresh", "button"] as const;
 
+/**
+ * Which key a press needs to select CELLS: none — a plain press selects —, or a modifier held: Command on macOS,
+ * Ctrl or the Windows key elsewhere.
+ */
+export const CELL_SELECTION_KEYS = ["none", "modifier"] as const;
+export type CellSelectionKey = (typeof CELL_SELECTION_KEYS)[number];
+
 /** How rows are SELECTED with a checkbox: not at all, or several at once. */
 export const ROW_SELECTION_MODES = ["none", "multiple"] as const;
 export type RowSelectionMode = (typeof ROW_SELECTION_MODES)[number];
@@ -349,23 +368,52 @@ export const toolbarButtonSchema = z
   .strict();
 export type ToolbarButton = z.infer<typeof toolbarButtonSchema>;
 
-/** The name both lists know the standard button by. */
-const BUTTON = "button";
+/** What three dots say they are — their tip — unless the page says otherwise. */
+export const MORE_ACTIONS = "More actions";
 
 /**
- * A list's entries named `button` are held to the standard button's params
- * WHERE THE PAGE IS CHECKED — at boot, at Import, in a builder — and not
- * only where the button renders: a page that describes a button wrongly (no
- * id, an icon nobody draws, a misspelt key) is refused with the reason,
- * never shown with the button silently missing. The name `button` means
- * these params, whoever draws it: a host that registers its own item under
- * the name takes the same.
+ * The standard ROW ACTION `menu`: THREE DOTS at the row's start that open a
+ * menu of actions the page describes — for the actions a row has no room to
+ * show as icons. The dots say what they are in a tip while the pointer is
+ * over them (`label`, "More actions" unless the page says otherwise); a
+ * press opens the menu and a press closes it, as does a press anywhere
+ * outside it. An item chosen emits `row-action` with `name: "menu"` and
+ * `detail: { id }` — after its question, when it has one (`confirm`).
  */
-const buttonsChecked =
-  (params: z.ZodTypeAny) =>
+export const rowMenuSchema = z
+  .object({
+    label: z.string().min(1).default(MORE_ACTIONS).describe("The three dots' name and their tip under the pointer"),
+    items: z
+      .array(z.object(actionButton).strict())
+      .min(1)
+      .describe('The actions the menu offers, in order: [{ "id": "archive", "label": "Archive", "icon": "delete" }]'),
+    pinned: z.boolean().default(false).describe("In view on every row, not only under the pointer"),
+  })
+  .strict()
+  .superRefine((menu, context) => {
+    // An item is told from another by its id alone: the event carries nothing else of it.
+    menu.items.forEach((item, index) => {
+      if (menu.items.findIndex((other) => other.id === item.id) === index) return;
+      context.addIssue({ code: "custom", path: ["items", index, "id"], message: `Two items are "${item.id}"` });
+    });
+  });
+export type RowMenu = z.infer<typeof rowMenuSchema>;
+
+/**
+ * A list's entries under a STANDARD name that takes params — `button`, a
+ * row's `menu` — are held to that name's params WHERE THE PAGE IS CHECKED —
+ * at boot, at Import, in a builder — and not only where they render: a page
+ * that describes a button wrongly (no id, an icon nobody draws, a misspelt
+ * key) is refused with the reason, never shown with the button silently
+ * missing. The name means these params, whoever draws it: a host that
+ * registers its own item under the name takes the same.
+ */
+const paramsChecked =
+  (schemas: Readonly<Record<string, z.ZodTypeAny>>) =>
   (entries: { name: string; params?: Record<string, unknown> | undefined }[], context: z.RefinementCtx): void =>
     entries.forEach((entry, index) => {
-      const read = entry.name === BUTTON ? params.safeParse(entry.params ?? {}) : undefined;
+      const schema = Object.hasOwn(schemas, entry.name) ? schemas[entry.name] : undefined;
+      const read = schema?.safeParse(entry.params ?? {});
       if (read === undefined || read.success) return;
       for (const issue of read.error.issues) context.addIssue({ ...issue, path: [index, "params", ...issue.path] });
     });
@@ -383,7 +431,7 @@ export const rowActionSchema = z
 export type RowAction = z.infer<typeof rowActionSchema>;
 
 /** The row actions every implementation has. */
-export const ROW_ACTIONS = ["favorite", "button"] as const;
+export const ROW_ACTIONS = ["favorite", "button", "menu"] as const;
 
 export const tableRowsSchema = z.array(z.record(z.string(), z.unknown()));
 export type TableRow = z.infer<typeof tableRowsSchema>[number];
@@ -596,7 +644,7 @@ export const tableSettings = {
     .array(tableColumnSchema)
     .default([])
     .describe(
-      'Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" }',
+      'Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" } — with "contextMenu": "browser" a right click on the link opens the browser\'s own menu (Open link in new tab) instead of the table\'s',
     ),
   rowKey: z.string().min(1).default("id").describe("Row property holding each row's stable identity"),
   emptyText: z.string().default("No rows").describe("Shown when there are no rows"),
@@ -625,7 +673,7 @@ export const tableSettings = {
     ),
   toolbar: z
     .array(toolbarItemSchema)
-    .superRefine(buttonsChecked(toolbarButtonSchema))
+    .superRefine(paramsChecked({ button: toolbarButtonSchema }))
     .default([])
     .describe(
       `Tools above the table, in order: [{ "name": "reset-filters" }, { "name": "refresh" }, { "name": "button", "params": { "id": "archive", "label": "Archive", "icon": "delete", "needsSelection": true, "confirm": "Archive the rows selected ({count})?" } }] — the standard three — or names the host registered. A button emits toolbar-action with detail { id } and the rows selected; with needsSelection: true it is a bulk action, not to be pressed while no row is selected. Its icon is one of ${ACTION_ICONS.join(", ")}`,
@@ -652,7 +700,19 @@ export const tableSettings = {
     .boolean()
     .default(true)
     .describe(
-      "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+      'Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: "browser" keeps the right click on its link for the browser\'s own menu)',
+    ),
+  cellSelectionKey: z
+    .enum(CELL_SELECTION_KEYS)
+    .default("none")
+    .describe(
+      "Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)",
+    ),
+  rowLink: z
+    .string()
+    .default("")
+    .describe(
+      'Make the whole ROW a link: the property of a column whose cell is { "kind": "link" } ("name"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column\'s address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to "modifier" with it, so a plain click does not select a cell on the way',
     ),
   exportName: z
     .string()
@@ -660,10 +720,17 @@ export const tableSettings = {
     .describe("The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path"),
   rowActions: z
     .array(rowActionSchema)
-    .superRefine(buttonsChecked(rowButtonSchema))
+    .superRefine(paramsChecked({ button: rowButtonSchema, menu: rowMenuSchema }))
     .default([])
     .describe(
-      'Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row\'s "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action',
+      'Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row\'s "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ "name": "menu", "params": { "items": [{ "id": "archive", "label": "Archive" }, { "id": "delete", "label": "Delete", "icon": "delete", "danger": true, "confirm": "Delete this row?" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, "More actions" by default; pinned as a button\'s), each emitting detail { id } under name "menu" — or names the host registered. Each use emits row-action',
+    ),
+  moreActionsText: z
+    .string()
+    .min(1)
+    .default(MORE_ACTIONS)
+    .describe(
+      "The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)",
     ),
   rowSelection: z
     .enum(ROW_SELECTION_MODES)

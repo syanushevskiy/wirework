@@ -53,7 +53,10 @@ table kit, `@wirework/antd-widgets/table-kit`):
 - the bar: a title, the table's own filters, the toolbar's items;
 - the cell selection with its menu — Copy, Copy with headers, Export as CSV —
   and Ctrl/Cmd+C: AG Grid's community edition has none of the three, they
-  are the widget's own;
+  are the widget's own — and a link cell that says `"contextMenu":
+"browser"` keeps the right click on its link for the browser's own menu
+  (in AG Grid's enterprise edition that takes an empty `contextMenuItems`
+  for the column, or Ctrl held with the right click);
 - row actions (the standard `favorite`), `row-selected`, `link-clicked`,
   cells as text, tags, links and the host's renderers;
 - `loadingIndicator`, and the four height modes: `max`, `fixed`, `fill`,

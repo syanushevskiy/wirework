@@ -236,7 +236,7 @@
           "name": "columns",
           "kind": "json",
           "required": false,
-          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } — with \"contextMenu\": \"browser\" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's",
           "defaultValue": []
         },
         {
@@ -328,8 +328,26 @@
           "name": "cellSelection",
           "kind": "boolean",
           "required": false,
-          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: \"browser\" keeps the right click on its link for the browser's own menu)",
           "defaultValue": true
+        },
+        {
+          "name": "cellSelectionKey",
+          "kind": "select",
+          "required": false,
+          "description": "Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)",
+          "options": [
+            "none",
+            "modifier"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "rowLink",
+          "kind": "text",
+          "required": false,
+          "description": "Make the whole ROW a link: the property of a column whose cell is { \"kind\": \"link\" } (\"name\"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to \"modifier\" with it, so a plain click does not select a cell on the way",
+          "defaultValue": ""
         },
         {
           "name": "exportName",
@@ -342,8 +360,15 @@
           "name": "rowActions",
           "kind": "json",
           "required": false,
-          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ \"name\": \"menu\", \"params\": { \"items\": [{ \"id\": \"archive\", \"label\": \"Archive\" }, { \"id\": \"delete\", \"label\": \"Delete\", \"icon\": \"delete\", \"danger\": true, \"confirm\": \"Delete this row?\" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, \"More actions\" by default; pinned as a button's), each emitting detail { id } under name \"menu\" — or names the host registered. Each use emits row-action",
           "defaultValue": []
+        },
+        {
+          "name": "moreActionsText",
+          "kind": "text",
+          "required": false,
+          "description": "The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)",
+          "defaultValue": "More actions"
         },
         {
           "name": "rowSelection",
@@ -1500,7 +1525,7 @@
           "name": "columns",
           "kind": "json",
           "required": false,
-          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } — with \"contextMenu\": \"browser\" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's",
           "defaultValue": []
         },
         {
@@ -1592,8 +1617,26 @@
           "name": "cellSelection",
           "kind": "boolean",
           "required": false,
-          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: \"browser\" keeps the right click on its link for the browser's own menu)",
           "defaultValue": true
+        },
+        {
+          "name": "cellSelectionKey",
+          "kind": "select",
+          "required": false,
+          "description": "Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)",
+          "options": [
+            "none",
+            "modifier"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "rowLink",
+          "kind": "text",
+          "required": false,
+          "description": "Make the whole ROW a link: the property of a column whose cell is { \"kind\": \"link\" } (\"name\"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to \"modifier\" with it, so a plain click does not select a cell on the way",
+          "defaultValue": ""
         },
         {
           "name": "exportName",
@@ -1606,8 +1649,15 @@
           "name": "rowActions",
           "kind": "json",
           "required": false,
-          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ \"name\": \"menu\", \"params\": { \"items\": [{ \"id\": \"archive\", \"label\": \"Archive\" }, { \"id\": \"delete\", \"label\": \"Delete\", \"icon\": \"delete\", \"danger\": true, \"confirm\": \"Delete this row?\" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, \"More actions\" by default; pinned as a button's), each emitting detail { id } under name \"menu\" — or names the host registered. Each use emits row-action",
           "defaultValue": []
+        },
+        {
+          "name": "moreActionsText",
+          "kind": "text",
+          "required": false,
+          "description": "The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)",
+          "defaultValue": "More actions"
         },
         {
           "name": "rowSelection",
@@ -3176,7 +3226,7 @@
           "name": "columns",
           "kind": "json",
           "required": false,
-          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" }",
+          "description": "Columns { title, property, cell? }; empty = one per field of the first row. cell: { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } or { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } — with \"contextMenu\": \"browser\" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's",
           "defaultValue": []
         },
         {
@@ -3268,8 +3318,26 @@
           "name": "cellSelection",
           "kind": "boolean",
           "required": false,
-          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV",
+          "description": "Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: \"browser\" keeps the right click on its link for the browser's own menu)",
           "defaultValue": true
+        },
+        {
+          "name": "cellSelectionKey",
+          "kind": "select",
+          "required": false,
+          "description": "Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)",
+          "options": [
+            "none",
+            "modifier"
+          ],
+          "defaultValue": "none"
+        },
+        {
+          "name": "rowLink",
+          "kind": "text",
+          "required": false,
+          "description": "Make the whole ROW a link: the property of a column whose cell is { \"kind\": \"link\" } (\"name\"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to \"modifier\" with it, so a plain click does not select a cell on the way",
+          "defaultValue": ""
         },
         {
           "name": "exportName",
@@ -3282,8 +3350,15 @@
           "name": "rowActions",
           "kind": "json",
           "required": false,
-          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action",
+          "description": "Actions offered at the start of a row while the pointer is over it: [{ \"name\": \"favorite\" }] — the standard star, reading the row's \"favorite\" property (params.property for another) —, [{ \"name\": \"button\", \"params\": { \"id\": \"approve\", \"label\": \"Approve\", \"icon\": \"check\", \"pinned\": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ \"name\": \"menu\", \"params\": { \"items\": [{ \"id\": \"archive\", \"label\": \"Archive\" }, { \"id\": \"delete\", \"label\": \"Delete\", \"icon\": \"delete\", \"danger\": true, \"confirm\": \"Delete this row?\" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, \"More actions\" by default; pinned as a button's), each emitting detail { id } under name \"menu\" — or names the host registered. Each use emits row-action",
           "defaultValue": []
+        },
+        {
+          "name": "moreActionsText",
+          "kind": "text",
+          "required": false,
+          "description": "The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)",
+          "defaultValue": "More actions"
         },
         {
           "name": "rowSelection",
@@ -3758,7 +3833,7 @@
     },
     {
       "name": "selection/act-on-row",
-      "description": "Do what a row's button says to that invoice — detail.id \"mark-paid\" or \"remove\" — in selection.rows, and say it at selection.last",
+      "description": "Do what a row's button, or an item of its three dots' menu, says to that invoice — detail.id \"mark-paid\", \"mark-sent\" or \"remove\" — in selection.rows, and say it at selection.last",
       "params": [],
       "scope": "the page \"selection\""
     },
@@ -3818,7 +3893,7 @@
           "name": "columns",
           "kind": "json",
           "required": false,
-          "description": "Per column id: { \"id\": { \"required\": true } } keeps a column out of reach of the column menu's hiding; { \"inbound\": { \"hidden\": true },\"state\": { \"title\": \"Result\", \"cell\": { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } }, \"id\": { \"cell\": { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } } } — a link needs the table's reaction link-clicked → nav/follow"
+          "description": "Per column id: { \"id\": { \"required\": true } } keeps a column out of reach of the column menu's hiding; { \"inbound\": { \"hidden\": true },\"state\": { \"title\": \"Result\", \"cell\": { \"kind\": \"tag\", \"tones\": { \"Failed\": \"danger\" } } }, \"id\": { \"cell\": { \"kind\": \"link\", \"to\": \"/demo/runs/{id}\" } } } — a link needs the table's reaction link-clicked → nav/follow, and with \"contextMenu\": \"browser\" beside \"to\" a right click on it opens the browser's own menu, not the table's"
         },
         {
           "name": "filters",
@@ -3975,6 +4050,9 @@
         },
         {
           "name": "button"
+        },
+        {
+          "name": "menu"
         },
         {
           "name": "mark",

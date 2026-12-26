@@ -171,6 +171,57 @@ For: `table`, `infinite-table`, `grid-table`.
 }
 ```
 
+### Put a row's less used actions behind three dots — a More actions menu
+
+For: `table`, `infinite-table`, `grid-table`.
+
+1. Add to "rowActions" ONE entry { "name": "menu", "params": { "items": [{ "id", "label", "icon"? }, …] } }: three dots in the actions column that open a menu of those items at a press. An item is described as a row button is ("danger", "confirm"), without "pinned".
+2. The dots say "More actions" under the pointer; "label" in the params gives other words. "pinned": true keeps the dots in view on every row.
+3. React to "row-action" with one "call", as for a row's buttons. The action is given { name: "menu", key, row, detail: { id } }: "id" is the item chosen.
+4. Keep as buttons the one or two actions used all the time, and put the rest in the menu: the actions column takes 28 pixels for every entry.
+
+```json
+{
+  "rowActions": [
+    {
+      "name": "button",
+      "params": {
+        "id": "approve",
+        "label": "Approve",
+        "icon": "check",
+        "pinned": true
+      }
+    },
+    {
+      "name": "menu",
+      "params": {
+        "items": [
+          {
+            "id": "duplicate",
+            "label": "Duplicate",
+            "icon": "copy"
+          },
+          {
+            "id": "remove",
+            "label": "Delete",
+            "icon": "delete",
+            "danger": true,
+            "confirm": "Delete this invoice?"
+          }
+        ]
+      }
+    }
+  ],
+  "on": {
+    "row-action": [
+      {
+        "call": "invoices/act-on-row"
+      }
+    ]
+  }
+}
+```
+
 ### Add a button above the table that needs no selection
 
 For: `table`, `infinite-table`, `grid-table`.
@@ -248,6 +299,44 @@ For: `table`, `infinite-table`, `grid-table`.
 }
 ```
 
+### Open a page by a click anywhere on a row — the row as a link
+
+For: `table`, `infinite-table`, `grid-table`.
+
+1. One column must be a link: "cell": { "kind": "link", "to": "/path/{id}" }. Set "rowLink" to that column's "property": a plain click anywhere on a row, or Enter on it, then emits "row-selected" and after it "link-clicked" with the row's address.
+2. React to "link-clicked" with the navigation action the catalog lists (nav/follow) — the same reaction the link itself needs; nothing more is needed for the row.
+3. Set "cellSelectionKey" to "modifier" with it: cells are then selected only with Command (macOS) or Ctrl / the Windows key held, so a plain click opens the row and selects no cell on the way. Shift+click still reaches further; the right-click menu and Ctrl/Cmd+C copy as before.
+4. When the table's input "columns" is bound, the link cell is declared where the reaction that loads the table says; "rowLink" is still a setting of the table and names the column's id.
+
+```json
+{
+  "columns": [
+    {
+      "title": "#",
+      "property": "id",
+      "width": 110
+    },
+    {
+      "title": "Customer",
+      "property": "customer",
+      "cell": {
+        "kind": "link",
+        "to": "/invoices/{id}"
+      }
+    }
+  ],
+  "rowLink": "customer",
+  "cellSelectionKey": "modifier",
+  "on": {
+    "link-clicked": [
+      {
+        "call": "nav/follow"
+      }
+    ]
+  }
+}
+```
+
 ## The catalog — what this application has
 
 ### Widgets
@@ -293,7 +382,7 @@ A data grid: an infinite list with filters and sorting in its headers, a column 
 
 **Settings** (the template's other keys):
 
-- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" }
+- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" } — with "contextMenu": "browser" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's
 - `rowKey` — text, default "id" — Row property holding each row's stable identity
 - `emptyText` — text, default "No rows" — Shown when there are no rows
 - `headerFilters` — true or false, default true — Offer each column's filter and sorting in its header (what the column's filter and sortable say)
@@ -305,9 +394,12 @@ A data grid: an infinite list with filters and sorting in its headers, a column 
 - `loadingIndicator` — one of "always" | "first", default "always" — When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)
 - `toolbarAlign` — one of "left" | "right", default "right" — Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title
 - `columnStateKey` — text, default "" — The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path
-- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV
+- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: "browser" keeps the right click on its link for the browser's own menu)
+- `cellSelectionKey` — one of "none" | "modifier", default "none" — Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)
+- `rowLink` — text, default "" — Make the whole ROW a link: the property of a column whose cell is { "kind": "link" } ("name"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to "modifier" with it, so a plain click does not select a cell on the way
 - `exportName` — text, default "" — The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path
-- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action
+- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ "name": "menu", "params": { "items": [{ "id": "archive", "label": "Archive" }, { "id": "delete", "label": "Delete", "icon": "delete", "danger": true, "confirm": "Delete this row?" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, "More actions" by default; pinned as a button's), each emitting detail { id } under name "menu" — or names the host registered. Each use emits row-action
+- `moreActionsText` — text, default "More actions" — The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)
 - `rowSelection` — one of "none" | "multiple", default "none" — Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear
 - `wrapCells` — true or false, default false — Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column
 - `oneLineHeaders` — true or false, default false — Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps
@@ -812,7 +904,7 @@ A scrolling list that asks for more rows at its end; filters and sorting in the 
 
 **Settings** (the template's other keys):
 
-- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" }
+- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" } — with "contextMenu": "browser" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's
 - `rowKey` — text, default "id" — Row property holding each row's stable identity
 - `emptyText` — text, default "No rows" — Shown when there are no rows
 - `headerFilters` — true or false, default true — Offer each column's filter and sorting in its header (what the column's filter and sortable say)
@@ -824,9 +916,12 @@ A scrolling list that asks for more rows at its end; filters and sorting in the 
 - `loadingIndicator` — one of "always" | "first", default "always" — When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)
 - `toolbarAlign` — one of "left" | "right", default "right" — Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title
 - `columnStateKey` — text, default "" — The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path
-- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV
+- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: "browser" keeps the right click on its link for the browser's own menu)
+- `cellSelectionKey` — one of "none" | "modifier", default "none" — Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)
+- `rowLink` — text, default "" — Make the whole ROW a link: the property of a column whose cell is { "kind": "link" } ("name"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to "modifier" with it, so a plain click does not select a cell on the way
 - `exportName` — text, default "" — The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path
-- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action
+- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ "name": "menu", "params": { "items": [{ "id": "archive", "label": "Archive" }, { "id": "delete", "label": "Delete", "icon": "delete", "danger": true, "confirm": "Delete this row?" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, "More actions" by default; pinned as a button's), each emitting detail { id } under name "menu" — or names the host registered. Each use emits row-action
+- `moreActionsText` — text, default "More actions" — The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)
 - `rowSelection` — one of "none" | "multiple", default "none" — Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear
 - `wrapCells` — true or false, default false — Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column
 - `oneLineHeaders` — true or false, default false — Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps
@@ -1470,7 +1565,7 @@ Rows from the store in columns; emits the row a user clicks; filters and sorting
 
 **Settings** (the template's other keys):
 
-- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" }
+- `columns` — JSON, default [] — Columns { title, property, cell? }; empty = one per field of the first row. cell: { "kind": "tag", "tones": { "Failed": "danger" } } or { "kind": "link", "to": "/demo/runs/{id}" } — with "contextMenu": "browser" a right click on the link opens the browser's own menu (Open link in new tab) instead of the table's
 - `rowKey` — text, default "id" — Row property holding each row's stable identity
 - `emptyText` — text, default "No rows" — Shown when there are no rows
 - `headerFilters` — true or false, default false — Offer each column's filter and sorting in its header (what the column's filter and sortable say)
@@ -1482,9 +1577,12 @@ Rows from the store in columns; emits the row a user clicks; filters and sorting
 - `loadingIndicator` — one of "always" | "first", default "always" — When the table shows that it is loading: always — on every fetch, over the rows —, or first — only until the first answer, never saying it is empty meanwhile; later fetches then show nothing (needs the loading input bound)
 - `toolbarAlign` — one of "left" | "right", default "right" — Where the bar's filters and tools stand: right (the default) at the bar's right edge, left straight after the title
 - `columnStateKey` — text, default "" — The local-storage key the column menu's state is kept under while the columnState port is unbound; empty = one made from the rows path
-- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV
+- `cellSelection` — true or false, default true — Select cells as in a spreadsheet — a click selects one, a drag or Shift+click a rectangle — and offer the right-click menu: Copy, Copy with headers, Export as CSV (a link cell with contextMenu: "browser" keeps the right click on its link for the browser's own menu)
+- `cellSelectionKey` — one of "none" | "modifier", default "none" — Which key a press needs to select cells: none (the default) — a plain click or drag selects —, or modifier — only with Command (macOS) or Ctrl / the Windows key held (Shift still reaches from the first cell selected); a press with the key is then the cells' alone and a plain click the row's alone. The right-click menu and Ctrl/Cmd+C are as ever. For a table whose rows are links (rowLink)
+- `rowLink` — text, default "" — Make the whole ROW a link: the property of a column whose cell is { "kind": "link" } ("name"). A plain click anywhere on a row, or Enter on it, then emits row-selected and after it link-clicked with that column's address for the row — react to link-clicked with nav/follow, as for the link itself. Empty (the default) = a row click only selects. Set cellSelectionKey to "modifier" with it, so a plain click does not select a cell on the way
 - `exportName` — text, default "" — The name of the CSV file the menu's export saves, without .csv; empty = one made from the rows path
-- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } — or names the host registered. Each use emits row-action
+- `rowActions` — JSON, default [] — Actions offered at the start of a row while the pointer is over it: [{ "name": "favorite" }] — the standard star, reading the row's "favorite" property (params.property for another) —, [{ "name": "button", "params": { "id": "approve", "label": "Approve", "icon": "check", "pinned": true } }] — an icon the page describes (one of the icons the toolbar setting lists; danger, confirm: a question first; pinned: in view on every row), emitting detail { id } —, [{ "name": "menu", "params": { "items": [{ "id": "archive", "label": "Archive" }, { "id": "delete", "label": "Delete", "icon": "delete", "danger": true, "confirm": "Delete this row?" }] } }] — three dots that open a menu of such actions on a press (their tip is params.label, "More actions" by default; pinned as a button's), each emitting detail { id } under name "menu" — or names the host registered. Each use emits row-action
+- `moreActionsText` — text, default "More actions" — The tip of the three dots at the end of a line of the column menu, shown while the pointer is over them; a press opens that column's actions (Pin left, Pin right, Unpin)
 - `rowSelection` — one of "none" | "multiple", default "none" — Select ROWS with checkboxes: none (the default), or multiple — a checkbox at the start of every row and one in the header for all the rows held; Shift+click selects a range. What is selected is the selectedKeys input (the rows' keys), every change emits row-selection-changed, and the bar says how many are selected, with Clear
 - `wrapCells` — true or false, default false — Let a cell's text wrap onto more lines; off (the default), every cell is one line, cut with an ellipsis where it does not fit its column
 - `oneLineHeaders` — true or false, default false — Keep every column header on one line: a title that does not fit its column is cut with an ellipsis, and the pointer over it shows it whole; off (the default), a long title wraps
@@ -1670,7 +1768,7 @@ A one-word status read from the store
 - `runs/delete-selected` — Delete the run at pagination.selected on the server (Wirework admins only) (for the page "pagination")
 - `runs/open-selected` — Open the page of the run at pagination.selected (nothing happens while none is selected) (for the page "pagination")
 - `runs/retry` — Run the page's run (route.params.runId) again on the server with the reason at run.retry.reason, then load it again (for the page "run")
-- `selection/act-on-row` — Do what a row's button says to that invoice — detail.id "mark-paid" or "remove" — in selection.rows, and say it at selection.last (for the page "selection")
+- `selection/act-on-row` — Do what a row's button, or an item of its three dots' menu, says to that invoice — detail.id "mark-paid", "mark-sent" or "remove" — in selection.rows, and say it at selection.last (for the page "selection")
 - `selection/act-on-selected` — Do what a tool of the invoices' bar says to the rows selected (the event's keys): the button "mark-paid" or "remove", the button "restore" (the list as it began), or the reminder the page's own tool asks for — and say it at selection.last (for the page "selection")
 - `settings/reset-all` — Put every setting back to its default (for the page "settings")
 - `table-view/load` — Load a table the server describes: with { url, into } declares it (columns, filters, rows and total land under <into>); with { into } re-requests it
@@ -1680,7 +1778,7 @@ A one-word status read from the store
   - `more` — true or false — More: append the rows after those held (an infinite list's `more`). Off or not set: replace them
   - `window` — true or false — Window: load what <into>.wanted names (a windowed list's `window`) — the batch after or before the rows held joins them, a slice around a row replaces them. Off or not set: the page asked for
   - `pageSize` — number — Rows per request (default 50)
-  - `columns` — JSON — Per column id: { "id": { "required": true } } keeps a column out of reach of the column menu's hiding; { "inbound": { "hidden": true },"state": { "title": "Result", "cell": { "kind": "tag", "tones": { "Failed": "danger" } } }, "id": { "cell": { "kind": "link", "to": "/demo/runs/{id}" } } } — a link needs the table's reaction link-clicked → nav/follow
+  - `columns` — JSON — Per column id: { "id": { "required": true } } keeps a column out of reach of the column menu's hiding; { "inbound": { "hidden": true },"state": { "title": "Result", "cell": { "kind": "tag", "tones": { "Failed": "danger" } } }, "id": { "cell": { "kind": "link", "to": "/demo/runs/{id}" } } } — a link needs the table's reaction link-clicked → nav/follow, and with "contextMenu": "browser" beside "to" a right click on it opens the browser's own menu, not the table's
   - `filters` — JSON — Per column id: false for no filter, or { "label": "Suite", "values": ["a", "b"] }; for a date column { "time": false } filters by whole days instead of a date and a time
   - `request` — JSON — Sent with every request: { "filterIn": { "state": ["RUNNING"] }, "orderBy": { "job_id": "DESC" } }
   - `countRows` — true or false — Count rows: off — the server is not asked for the total; it is unknown until the end of the list is reached (for a long list a server counts slowly). On or not set: asked with every request
@@ -1701,6 +1799,7 @@ Names a widget of kind `table`, `infinite-table`, `grid-table` may use:
 
 - `favorite` — standard
 - `button` — standard
+- `menu` — standard
 - `mark` — A button “Mark” on a row: it tells the page which row, and the page's reaction decides what that means (for the page "ag-grid")
 
 ### `table/cells` — What a table shows in a cell no standard cell kind can

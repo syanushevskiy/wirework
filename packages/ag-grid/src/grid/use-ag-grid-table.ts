@@ -26,12 +26,15 @@ import {
   NO_ROWS,
   clickedOn,
   emptyTextOf,
+  rowClicked,
+  rowEntered,
   statusOf,
   useCellSelection,
   useFillHeight,
   useMenuColumns,
   useRenderedRows,
   useRowActionEntries,
+  useRowRules,
   useTableColumns,
   useRowSelection,
   useTableLoadingIndicator,
@@ -166,6 +169,8 @@ export function useAgGridTable(
   const slice = usePort(store, paths.offset, ports.offset) ?? 0;
   const offset = windowed ? slice : 0;
   const count = windowed ? Math.max(total ?? 0, offset + rows.length) : rows.length;
+  // What a press on a row is for: the row's, its link's, the cells' (the tables' row-click.ts).
+  const rules = useRowRules(columns, settings.rowLink, settings.cellSelection, settings.cellSelectionKey);
   // The cells selected count through the whole list: a slice that moves on keeps the selection where it was.
   const selection = useCellSelection(
     emit,
@@ -175,6 +180,7 @@ export function useAgGridTable(
     offset,
     settings.exportName,
     paths.rows,
+    rules.keyed,
   );
   const filter = useFilterChoice(store, emit, paths, ports);
   // Rows are selected among the rows HELD: the header's checkbox is for those, a key stays when its row is dropped.
@@ -196,15 +202,9 @@ export function useAgGridTable(
       const rendered = data?.rendered;
       const row = event?.target instanceof Element ? event.target.closest("[role='row']") : null;
       if (!(event instanceof MouseEvent) || rendered === undefined || row === null) return;
-      const target = clickedOn(event.target, row, event);
-      if (target.on === "row") {
-        emit("row-selected", { key: rendered.key, row: rendered.row });
-      } else if (target.on === "link" && target.follow) {
-        event.preventDefault();
-        emit("link-clicked", { href: target.href, key: rendered.key, property: target.property, row: rendered.row });
-      }
+      rowClicked(emit, rules, rendered, clickedOn(event.target, row, event), event);
     },
-    [emit],
+    [emit, rules],
   );
   // A row is reached by the keyboard through its cells: Enter or Space on a cell selects the row (a control
   // inside keeps its own keys).
@@ -215,9 +215,9 @@ export function useAgGridTable(
       if (event.key !== "Enter" && event.key !== " ") return;
       if (!(event.target instanceof Element) || !event.target.classList.contains("ag-cell")) return;
       event.preventDefault();
-      emit("row-selected", { key: rendered.key, row: rendered.row });
+      rowEntered(emit, rules, rendered);
     },
-    [emit],
+    [emit, rules],
   );
 
   const body = useMemo<BodyContextValue>(

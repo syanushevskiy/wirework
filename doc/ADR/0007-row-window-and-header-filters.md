@@ -397,9 +397,17 @@ antd, not ProTable.
   left first, pinned right last, each group in the state's order.
   `orderedColumns` does it once, so the table, the menu, the cell selection
   and the export agree.
-- The three dots open the column's actions on hover or a press: "Pin left"
-  and "Pin right" for a column that is not pinned; "Unpin" and the pin to
-  the OTHER edge for a pinned one.
+- THE THREE DOTS at the end of a line say what they are in a TIP while the
+  pointer is over them — "More actions", or the table's `moreActionsText`
+  setting — and open the column's actions AT A PRESS: "Pin left" and "Pin
+  right" for a column that is not pinned; "Unpin" and the pin to the OTHER
+  edge for a pinned one. A second press closes the actions, and so does a
+  press anywhere outside them — elsewhere in the list of columns, which
+  stays, or on the page behind —, a choice and Escape. The pointer resting
+  on the dots opens nothing. While the actions are open the tip is not
+  drawn over them. One component and one hook for every three dots of the
+  tables, `MoreMenu` and `useMoreMenu` — a row's `menu` action (ADR-0031)
+  is the other; the package exports the component for a host's own.
 - The list is in SECTIONS under captions: "PINNED LEFT", "COLUMNS", "PINNED
   RIGHT". COLUMNS is always there, the pinned ones only while they hold a
   column. A caption cannot be dragged; a drop UNDER it is the head of its
@@ -624,6 +632,18 @@ On both tables, behind `cellSelection` (ON by default).
   mark portalled to the body. A right click outside the selection selects
   that cell first. The menu uses the click trigger, so a scroll of the
   window does not close it. Closing gives the focus back to the row.
+- **A link may keep its right click for the browser.** A link cell that
+  says `contextMenu: "browser"` (`{ "kind": "link", "to": "…",
+"contextMenu": "browser" }`; `"table"`, or nothing, is the table's menu)
+  leaves a right click ON ITS LINK alone: the handler returns before it
+  prevents, selects or opens anything, so the browser's own menu opens —
+  "Open link in new tab", "Copy link address". The link says it as
+  `data-menu`, which is all the handler reads (`BROWSERS_LINK`), so it
+  holds on both antd tables and the grid. The cell's room BESIDE the link
+  is the table's as every cell's — Copy and the export stay in reach from
+  that column. The menu key and a long touch follow the same event. The
+  demo's Name column says it on the Infinite List and AG Grid pages; `#`
+  does not.
 - **Copy** writes a line per row, cells tab-separated (a tab or line break
   inside a value becomes a space), titles first for "Copy with headers", and
   emits `cells-copied` `{ text, rows, columns, headers }`. Ctrl/Cmd+C copies
@@ -644,8 +664,53 @@ scroll the list. No arrow keys, no several rectangles, no fill. The export
 does not guard against a spreadsheet reading a value that begins with `=` as
 a formula (ADR-0019).
 
-Proven by `cell-range.test.ts`, `table-copy.feature` and the stories
-`CellSelection`, `CellSelectionOff`.
+Proven by `cell-range.test.ts`, `table-cell.test.ts`, `table-copy.feature`,
+`ag-grid-copy.feature` and the stories `CellSelection`, `CellSelectionOff`,
+`LinkWithTheBrowsersMenu`.
+
+### A row that is its link, and cells that wait for a key
+
+Two settings of every table kind, both off as a table comes. They say
+whose a press on a row is.
+
+- **`rowLink`** — the property of a column whose cell is a link
+  (`"rowLink": "name"`). The whole ROW is then that link: a plain click
+  anywhere on it — on a cell that holds no link too — and Enter or Space on
+  it emit `row-selected` and, after it, `link-clicked` with that column's
+  address for the row (`{ href, key, property, row }`: what a click on the
+  link itself says, so the same `nav/follow` reaction answers). The address
+  is made as the cell makes it (`cellHref`), from the columns the table
+  KNOWS — a column the user hid in the column menu still says where its
+  rows lead. A click with a key held, or with another button, follows
+  nothing: only a plain click follows a link. A row whose address lacks a
+  value leads nowhere and is only selected. A `rowLink` that names no link
+  column is said once in the console (columns arrive at runtime; no boot
+  check saw them) and the rows then only select. The widget says
+  `data-row-link`, and the pointer over a row is a link's.
+- **`cellSelectionKey: "modifier"`** — a press selects cells only WITH A
+  KEY HELD: Command on macOS, Ctrl or the Windows key elsewhere (`metaKey`
+  or `ctrlKey`); Shift reaches from the selection's first cell as it always
+  did. A press with such a key is the CELLS' alone — no `row-selected`, no
+  link —, and a plain one is the ROW's alone: it selects no cell and lets
+  go of none. The right-click menu, Ctrl/Cmd+C and Escape are as ever. With
+  `"none"` (the default) every press is both, as it was. With
+  `cellSelection` off there are no cells to select and every press is the
+  row's. The widget says `data-cell-selection-key`.
+- **Together** they are a table of links: a click opens the row's page, a
+  click with the key held selects cells to copy. `rowLink` ALONE still
+  works — a plain click then selects the cell and follows the row —, which
+  is why the two are two settings.
+- A link INSIDE a cell keeps its own press either way: a plain click on it
+  is that link's `link-clicked`, a click with a key held the browser's (a
+  new tab) — never the cells'.
+
+One decision for the three table kinds, pure, in `row-click.ts`
+(`rowRulesOf`, `pressSelectsCells`, `clickIsTheRows`, `rowAddress`);
+`useRowRules`, `rowClicked` and `rowEntered` of `use-table-rows.ts` apply
+it, the table kit exports them and the grid calls the same. Proven by
+`row-click.test.ts`, the stories `RowIsItsLink` and `RowLinkAlone`, and
+`table-cells.feature` and `ag-grid-copy.feature`. No demo page sets
+either: a scenario turns them on in the State panel.
 
 ### Packages
 
@@ -778,6 +843,64 @@ Accepted with it:
   second layout of ours beside antd's, pinned columns and the sticky
   header among it. Remember, reorder, and let each cell go from where it
   stood — chosen: the order on the page is always the real one.
+- **Whose menu a link's right click opens.** AG Grid ENTERPRISE was read
+  first (its docs and its source, versions 33 to 36), as the grid a user
+  may know. There a right click on a cell opens the grid's menu (Copy,
+  Paste, Export) and prevents the browser's; nothing is special about a
+  link, and no item opens one. The browser's menu comes back four ways:
+  Ctrl or Cmd held with the right click (the default; off with
+  `allowContextMenuWithControlKey`), `suppressContextMenu` for the whole
+  grid, an EMPTY list of items for a column or a cell (`contextMenuItems:
+[]`, or `getContextMenuItems` answering `[]` — the grid prevents the
+  event only when it showed a menu), and a native listener on the link
+  that stops the event before the grid hears it. The COMMUNITY edition
+  has no menu and prevents nothing, which is why the option here works in
+  the grid table unchanged. Weighed for Wirework: Ctrl + right click as
+  the way to the browser's menu — declined: nobody finds it, and on macOS
+  Ctrl + click IS the right click; a setting of the table for every link
+  in it — declined: a table's `#` and its Name may want different things,
+  and a setting of the table says nothing in a list of columns a server
+  describes; the whole cell left to the browser, as an empty item list
+  does in AG Grid — declined: beside the link the browser's menu has
+  nothing of the link's, and the column would lose Copy; an "Open in new
+  tab" line in the table's own menu — not built: it would be a second,
+  poorer copy of what the browser has. The column's link cell says it, for
+  the link alone — chosen.
+- **A row as a link.** A page that wants it without a setting: a reaction
+  to `row-selected` that calls a navigation with the row's key — possible
+  today, but the page then writes the address a second time, beside the
+  link cell's. An address pattern of the row's own (`"rowLink":
+"/runs/{id}"`): declined — the same second copy, in the table. The
+  property of a link column — chosen: the address is written once, and the
+  row leads where its link leads. `row-selected` left out when the row is
+  a link: declined — a page that keeps the row last opened would lose it.
+  Cmd + click on a row opening a new tab, as on a link: not built — a row
+  is no anchor, and a widget opens no window; the link in the row is there
+  for it.
+- **Which key selects cells.** Alt (as some grids): declined — the owner's
+  word is Command or the Windows key, and Alt + click saves a link in
+  browsers. Command or the Windows key alone (`metaKey`): declined — on
+  Windows the Windows key held with a click is nobody's habit and opens
+  the Start menu when let go; Ctrl is the key Windows uses where macOS
+  uses Command, so both are taken. On macOS Ctrl + click is the right
+  click: the cell is selected and the table's menu opens over it, as a
+  right click does. Always with a key, no setting: declined — tables
+  whose rows lead nowhere would lose the plain drag for nothing. A key
+  only where `rowLink` is set, with no setting of its own: declined — a
+  page whose row click opens something by a reaction wants it too.
+- **How three dots open.** On hover and on a press both (built first):
+  declined by the owner — the pointer over the dots had opened the
+  actions, so the press that followed closed them. On hover alone, with
+  Enter kept for the keyboard (built second): declined by the owner — a
+  menu that opens under a passing pointer opens when nobody asked, and
+  nothing said what the dots were. On a press, with a tip under the
+  pointer — chosen: the pointer's rest says what the dots are, the press
+  is the one way to open and to close, and a press anywhere else closes.
+  The tip as the browser's own `title`, as a row's icons have it:
+  declined — it comes late and cannot be told to step aside for the open
+  menu. What the tip says as a setting of the table (`moreActionsText`)
+  for the column menu's dots and as the row menu's own `label`: the two
+  are configured where each is described.
 - **antd's RangePicker for a period.** Dropped for two fields: it loses a
   period with one end empty.
 - **Whole days as the period's default, `time: true` to opt in.** Dropped: a

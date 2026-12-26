@@ -97,6 +97,47 @@ Feature: The grid table's cells are selected, copied and exported, and its rows 
     # Both # and Name are links to the run: each is exported as the address it leads to.
     And line 2 of the exported file is "{origin}/demo/runs/123456,{origin}/demo/runs/123456,REF55456735,IND539363,Failed,2026-11-01 09:00,qa-1,main,5 min"
 
+  Scenario: A link that keeps its right click opens the browser's own menu, not the table's
+    Given I open the "ag-grid" page
+    Then the list holds the rows 1 to 200
+    # The Name column's cell says contextMenu "browser"; the # column's link does not.
+    When I right click the link in "name" of the table row "123457"
+    Then the right click was left to the browser
+    And the table has no cells selected
+    # Beside its link the Name cell is the table's, as every cell.
+    When I open the cell menu on "name" of the table row "123457"
+    Then the table has the cells "2-2/2-2" selected
+    When I choose "Copy" in the cell menu
+    Then the table copied the cells:
+      """
+      {origin}/demo/runs/123457
+      """
+    # A link that does not say so is the table's, as it was.
+    When I right click the link in "id" of the table row "123457"
+    Then the right click was taken by the table
+    And the cell menu offers "Copy, Copy with headers, Export as CSV"
+    And the table has the cells "2-1/2-1" selected
+
+  Scenario: A grid whose cells wait for a key, and whose rows are links
+    Given I open the "ag-grid" page
+    Then the list holds the rows 1 to 200
+    When I edit the state JSON setting "viewModels.widgets.ag-grid.table.default.cellSelectionKey" to "modifier"
+    # A plain press selects no cell: it is the row's alone.
+    And I select the cell "inbound" of the table row "123457"
+    Then the table has no cells selected
+    And the state JSON contains '"selected": "123457"'
+    # With Command (Ctrl, the Windows key) held it is the cells' alone: the row selected stays the one it was.
+    When I select the cell "inbound" of the table row "123458" holding the key that selects cells
+    Then the table has the cells "3-4/3-4" selected
+    And the state JSON contains '"selected": "123457"'
+    When I select the cells from "reference" of the table row "123456" to "inbound" of the table row "123457" holding the key that selects cells
+    Then the table has the cells "1-3/2-4" selected
+    And the state JSON contains '"selected": "123457"'
+    # The row as its link: a plain click on a cell that holds none opens the run.
+    When I edit the state JSON setting "viewModels.widgets.ag-grid.table.default.rowLink" to "name"
+    And I select the cell "inbound" of the table row "123459"
+    Then the address is "/demo/runs/123459"
+
   Scenario: A grid told not to select cells selects none, and a click still selects the row
     Given I open the "ag-grid" page
     Then the list holds the rows 1 to 200

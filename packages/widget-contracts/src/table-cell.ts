@@ -11,6 +11,8 @@
  * - `link`   the text as a link to an address of the application: `to` is
  *            a pattern whose `{property}` slots SELECT row properties, each
  *            URL-encoded — the same thing a route pattern is, no expression.
+ *            `contextMenu: "browser"` leaves a right click on the link to
+ *            the browser's own menu instead of the table's.
  * - `custom` a renderer the host registered under `name`; `params` are
  *            handed to it as they are. An unknown name shows the text.
  *
@@ -22,6 +24,10 @@ import { TAG_TONES, type TagTone } from "./tag";
 
 /** An address of the application: one leading "/", never "//" or "/\" (no other origin). */
 export const appPathSchema = z.string().regex(/^\/(?![/\\])/, 'An address of the application, starting with one "/"');
+
+/** Whose menu a right click on a link cell's link opens. */
+export const LINK_MENUS = ["table", "browser"] as const;
+export type LinkMenu = (typeof LINK_MENUS)[number];
 
 export const tableCellSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text") }).strict(),
@@ -37,6 +43,12 @@ export const tableCellSchema = z.discriminatedUnion("kind", [
       kind: z.literal("link"),
       /** Address pattern; {property} slots select row properties: "/demo/runs/{id}". */
       to: appPathSchema,
+      /**
+       * Whose menu a right click ON THE LINK opens: the table's (Copy, Export — what every cell has; the same as
+       * leaving it out) or the BROWSER's own, with "Open link in new tab" and "Copy link address". Beside the link
+       * the cell keeps the table's menu either way.
+       */
+      contextMenu: z.enum(LINK_MENUS).optional(),
     })
     .strict(),
   z

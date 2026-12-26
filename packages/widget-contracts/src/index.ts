@@ -55,15 +55,20 @@ export {
   ROW_ACTIONS,
   tableRowActionEvents,
   ROW_SELECTION_MODES,
+  CELL_SELECTION_KEYS,
   ACTION_ICONS,
   rowButtonSchema,
+  rowMenuSchema,
+  MORE_ACTIONS,
   toolbarButtonSchema,
   selectedKeysSchema,
 } from "./table";
 export type {
   RowSelectionMode,
+  CellSelectionKey,
   ActionIcon,
   RowButton,
+  RowMenu,
   ToolbarButton,
   ToolbarItem,
   TableFilter,
@@ -79,8 +84,8 @@ export type {
 } from "./table";
 export { MENU_ICONS, TABLE_CELLS, TABLE_ROW_ACTIONS, TABLE_TOOLBAR_ITEMS } from "./extension-points";
 export { tableRecipes } from "./recipes";
-export { tableCellSchema, appPathSchema, cellText, cellTone, cellHref } from "./table-cell";
-export type { TableCell, TableCellKind } from "./table-cell";
+export { tableCellSchema, appPathSchema, cellText, cellTone, cellHref, LINK_MENUS } from "./table-cell";
+export type { TableCell, TableCellKind, LinkMenu } from "./table-cell";
 export { filterBarContract, filterDefinitionSchema, filterValuesSchema } from "./filter-bar";
 export type { FilterDefinition, FilterValues } from "./filter-bar";
 export { infiniteTableContract, infiniteTableSettings, SLICE_EDGES, HEIGHT_MODES } from "./infinite-table";

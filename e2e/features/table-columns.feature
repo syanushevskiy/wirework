@@ -114,6 +114,43 @@ Feature: The column menu of a table
     Then the table has the columns "#, Name, Reference, Inbound, Status, Started, Runner, Branch, Duration"
     And the column "Name" is not pinned
 
+  Scenario: A column's three dots say "More actions" under the pointer, and open and close at a press
+    Given I open the "infinite-list" page
+    When I open the column menu of the table
+    And I rest the pointer on the three dots of the column "Status"
+    Then the three dots say "More actions" under the pointer
+    # The pointer resting on them opens nothing.
+    And no actions of a column are open
+    When I press the three dots of the column "Status"
+    Then the actions "Pin left, Pin right" are open
+    # A press closes them again.
+    When I press the three dots of the column "Status"
+    Then no actions of a column are open
+    # Open, they close at a press anywhere outside them: elsewhere in the column menu, which stays —
+    When I press the three dots of the column "Status"
+    Then the actions "Pin left, Pin right" are open
+    When I press the caption of the column menu
+    Then no actions of a column are open
+    And the column menu lists "#, Name, Reference, Inbound, Status, Started, Runner, Branch, Duration"
+    # — and on the page behind.
+    When I press the three dots of the column "Status"
+    Then the actions "Pin left, Pin right" are open
+    When I press the title of the table
+    Then no actions of a column are open
+    # The keyboard's press is a press: Enter opens them, Escape closes them.
+    When I open the column menu of the table
+    And I press "Enter" on the three dots of the column "Status"
+    Then the actions "Pin left, Pin right" are open
+    When I press "Escape" with the keyboard
+    Then no actions of a column are open
+
+  Scenario: What the three dots of the column menu say is the table's to configure
+    Given I open the "infinite-list" page
+    When I edit the state JSON setting "viewModels.widgets.infinite-list.table.default.moreActionsText" to "Pin this column"
+    And I open the column menu of the table
+    And I rest the pointer on the three dots of the column "Status"
+    Then the three dots say "Pin this column" under the pointer
+
   Scenario: A column dragged beside a pinned one is pinned with it
     Given I open the "infinite-list" page
     When I open the column menu of the table

@@ -154,6 +154,26 @@
   }
 }
 
+/* A table whose ROWS ARE LINKS (`rowLink`): the pointer says a row leads somewhere. */
+.ww-table[data-row-link] .ant-table-tbody > tr[data-row-key] {
+  cursor: pointer;
+}
+
+/*
+ * A row's three dots (the standard `menu`), and the mark an item's question hangs on: laid over the dots — the
+ * question points at them — and never pressed.
+ */
+.ww-table__row-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.ww-table__row-menu-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /*
  * ROW SELECTION (doc/ADR/0031-row-selection-and-bulk-actions.md): a row's checkbox stands before its actions and is
  * always in view; a selected row is tinted — CSS alone, from the checkbox that says so.

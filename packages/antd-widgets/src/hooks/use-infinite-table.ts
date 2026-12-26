@@ -63,7 +63,14 @@ import {
 } from "./use-table";
 import { useTableHeaders } from "./use-table-headers";
 import { useToolbarFilters } from "./use-toolbar-filters";
-import { NO_ROWS, useRenderedRows, useRowProps, useTableColumns, type RenderedRow } from "./use-table-rows";
+import {
+  NO_ROWS,
+  useRenderedRows,
+  useRowProps,
+  useRowRules,
+  useTableColumns,
+  type RenderedRow,
+} from "./use-table-rows";
 
 /** The scroll box's height, one of the three ways a `heightMode` states it. */
 export type BoxStyle = { maxHeight: number } | { height: number } | { minHeight: number };
@@ -158,6 +165,8 @@ export function useInfiniteTable(
   // WINDOWED: the rows held are a slice of the list, `offset` rows into it; the box scrolls over the whole list.
   const { windowed } = settings;
   const offset = usePort(store, paths.offset, ports.offset) ?? 0;
+  // What a press on a row is for: the row's, its link's, the cells' (row-click.ts).
+  const rules = useRowRules(columns, settings.rowLink, settings.cellSelection, settings.cellSelectionKey);
   // The cells selected count through the whole list: a slice that moves on keeps the selection where it was.
   const selection = useCellSelection(
     emit,
@@ -167,6 +176,7 @@ export function useInfiniteTable(
     windowed ? offset : 0,
     settings.exportName,
     paths.rows,
+    rules.keyed,
   );
   const headers = useTableHeaders(
     store,
@@ -182,7 +192,7 @@ export function useInfiniteTable(
     menu.pinned,
     standing.attributes,
   );
-  const rowProps = useRowProps(emit);
+  const rowProps = useRowProps(emit, rules);
   // Rows are selected among the rows HELD: the header's checkbox is for those, a key stays when its row is dropped.
   const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
   const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {

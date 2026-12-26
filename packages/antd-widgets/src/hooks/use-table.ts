@@ -20,6 +20,7 @@ import type {
   TableColumn,
   TableFilter,
   RowAction,
+  CellSelectionKey,
   RowSelectionMode,
   TableRow,
   ToolbarItem,
@@ -36,7 +37,14 @@ import type { TableCellRenderers } from "./use-table-cell";
 import { useRowActions, type RowActionsView, type TableRowActions } from "./use-row-actions";
 import { useTableHeaders, type TableHeadersView } from "./use-table-headers";
 import { useToolbarFilters, type ToolbarFilterEntry } from "./use-toolbar-filters";
-import { NO_ROWS, useRenderedRows, useRowProps, useTableColumns, type RenderedRow } from "./use-table-rows";
+import {
+  NO_ROWS,
+  useRenderedRows,
+  useRowProps,
+  useRowRules,
+  useTableColumns,
+  type RenderedRow,
+} from "./use-table-rows";
 
 export type { RenderedRow } from "./use-table-rows";
 export { NO_CELLS } from "./use-table-rows";
@@ -105,11 +113,14 @@ export interface TableSettings {
   filterRow: boolean;
   columnMenu: boolean;
   columnStateKey: string;
+  moreActionsText: string;
   toolbar: ToolbarItem[];
   filters: TableFilter[];
   rowActions: RowAction[];
   rowSelection: RowSelectionMode;
   cellSelection: boolean;
+  cellSelectionKey: CellSelectionKey;
+  rowLink: string;
   exportName: string;
   loadingIndicator: LoadingIndicator;
 }
@@ -131,6 +142,7 @@ export function useMenuColumns(
     columns,
     settings.columnMenu,
     columnStateKey(settings.columnStateKey, paths.rows),
+    settings.moreActionsText,
   );
 }
 
@@ -197,6 +209,8 @@ export function useTable(
   const menu = useMenuColumns(store, emit, paths, ports, settings, columns);
   // The columns as they stand: the menu's — and, while a header is held, where the drag has put them.
   const standing = useMenuHeaderDrag(menu);
+  // What a press on a row is for: the row's, its link's, the cells' (row-click.ts).
+  const rules = useRowRules(columns, settings.rowLink, settings.cellSelection, settings.cellSelectionKey);
   const selection = useCellSelection(
     emit,
     settings.cellSelection,
@@ -205,6 +219,7 @@ export function useTable(
     0,
     settings.exportName,
     paths.rows,
+    rules.keyed,
   );
   const headers = useTableHeaders(
     store,
@@ -220,7 +235,7 @@ export function useTable(
     menu.pinned,
     standing.attributes,
   );
-  const rowProps = useRowProps(emit);
+  const rowProps = useRowProps(emit, rules);
   const rowSelection = useRowSelection(store, emit, paths, ports, settings, renderedRows);
   const toolbar = useTableToolbar(emit, settings.toolbar, toolbarItems, {
     loading,

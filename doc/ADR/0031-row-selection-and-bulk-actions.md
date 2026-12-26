@@ -171,9 +171,11 @@ One action a page DESCRIBES, in two places.
   check, where the console says why, once. A name of the host's own keeps
   its params to its component.
 - A host registers its own item under `button` to replace it, as with any
-  standard name — AND TAKES THE SAME PARAMS: `button` is the one standard
-  name whose params the contract fixes, so a replacement draws the button
-  its own way and cannot give it another shape.
+  standard name — AND TAKES THE SAME PARAMS: `button`, and a row's `menu`
+  below, are the standard names whose params the contract fixes, so a
+  replacement draws the button its own way and cannot give it another
+  shape. (A host that had a row action of its own called `menu` must
+  rename it: the name is the standard one's now.)
 - A person's own view that holds a button described wrongly shows that
   table as a problem for that person, as any other wrong setting in a view
   does (it was a missing button). The builder's form does not offer the
@@ -181,6 +183,37 @@ One action a page DESCRIBES, in two places.
 - The buttons' params are STORED-FORMAT surface now: an icon's name
   dropped or a param renamed later turns stored tables into problems, not
   missing buttons — such a change needs a migration step (ADR-0017).
+
+### The standard `menu` — a row's three dots
+
+A row has room for one or two icons. The rest of its actions go behind
+THREE DOTS: `rowActions: [{ "name": "menu", "params": { "items": [{ "id",
+"label", "icon?", "danger?", "confirm?" }], "label?", "pinned?" } }]`.
+
+- The dots say what they are in a TIP while the pointer is over them:
+  `label`, "More actions" unless the page says otherwise (`MORE_ACTIONS`).
+  It is their name for a screen reader too.
+- A PRESS opens the menu and a press closes it; so does a press anywhere
+  outside it, a choice in it and Escape. The pointer resting on the dots
+  opens nothing.
+- An item is described as a row's button is, without `pinned` — the dots
+  are what is pinned. Two items of one menu may not share an `id`.
+- An item chosen emits `row-action` with `name: "menu"`, `detail: { id }`
+  and the row — after its question when it has one (`confirm`), asked where
+  the dots are; Cancel, or a press elsewhere, acts on nothing.
+- The dots show under the pointer like every row action, always with
+  `pinned: true`, and while their menu or their question is open — the
+  pointer has left the row for it.
+- The params are the contract's (`rowMenuSchema`) and are held to it where
+  the page is checked, as a button's are (`paramsChecked` holds every
+  standard name that takes params): `rowActions.0.params.items` is the
+  table's problem, never dots silently missing.
+- One entry takes 28 pixels of the actions' column, however many items it
+  holds.
+- The same component draws the three dots at the end of a line of the
+  column menu (ADR-0007): `MoreMenu`, with `useMoreMenu`; a row's menu
+  adds `useRowMenu` (the params read, the question asked). The package
+  exports `MoreMenu` and `MenuAction`.
 
 ### The page that shows it
 
@@ -192,7 +225,8 @@ table, their list in the page's own store (no server).
   the page's own tool
   `selection-remind` — a menu, "By email" / "By SMS" — which shows what a
   host's item does with `selection` and `act`.
-- A row: "Mark as paid" (pinned) and "Delete" (asks first).
+- A row: "Mark as paid" (pinned), "Delete" (asks first), and three dots —
+  "Mark as sent" and "Delete…" (asks first).
 - Two actions, `selection/act-on-selected` and `selection/act-on-row`,
   change the list in the store, say what was done at `selection.last`, and
   take what they acted on out of the selection.
@@ -203,21 +237,24 @@ table, their list in the page's own store (no server).
 
 - `@wirework/widget-contracts` (`table.ts`): the setting, the
   `selectedKeys` port, `row-selection-changed`, `toolbar-action`, the two
-  button schemas, `ACTION_ICONS`; `button` in `TOOLBAR_ITEMS` and
-  `ROW_ACTIONS`. The infinite table and the grid table take them by
-  composition.
+  button schemas, `rowMenuSchema`, `ACTION_ICONS`; `button` in
+  `TOOLBAR_ITEMS` and `ROW_ACTIONS`, `menu` in `ROW_ACTIONS`. The infinite
+  table and the grid table take them by composition.
 - `@wirework/antd-widgets`: `row-selection.ts` (the arithmetic, pure),
   `hooks/use-row-selection.ts`, `hooks/use-action-button.ts`,
-  `widgets/action-button.tsx`; the checkbox in `RowActionsCell` and
+  `hooks/use-more-menu.ts`, `widgets/action-button.tsx`,
+  `widgets/more-menu.tsx`; the checkbox in `RowActionsCell` and
   `RowActionsTitle`, the count in `TableToolbar`. The table kit exports
   `useRowSelection` and `RowSelectionView`.
 - `@wirework/ag-grid`: the same hook and the same cell; the header reads
   the selection from the body's context.
 
-Tested by `e2e/features/row-selection.feature` (thirty-eight scenarios),
+Tested by `e2e/features/row-selection.feature` (forty-one scenarios),
 `row-selection.test.ts` (the arithmetic; and, in the grid's package, the
-hook and `clickedOn` in jsdom), and the stories `RowSelection`,
-`RowSelectionUnbound`, `ActionButtons`, `CustomBulkAction` (antd table),
+hook and `clickedOn` in jsdom), `table-buttons.test.ts` (the params held
+where the page is checked), and the stories `RowSelection`,
+`RowSelectionUnbound`, `ActionButtons`, `RowMenu`, `RowMenuNamed`,
+`CustomBulkAction` (antd table),
 `RowSelection` (infinite table, grid table).
 
 ### Not built
@@ -243,3 +280,5 @@ hook and `clickedOn` in jsdom), and the stories `RowSelection`,
 | What the header's checkbox selects   | Every row on the server; the rows rendered; the rows held                                  | The rows held: the only set the table knows the keys of.                                                                                                     |
 | A selected key whose row is not held | Dropped; kept                                                                              | Kept: a windowed list drops rows all the time, and what is selected is the page's to clear.                                                                  |
 | A bulk action with nothing selected  | Hidden; disabled                                                                           | Disabled: the bar does not move when a row is ticked, and the action is discoverable.                                                                        |
+| More actions than a row has room for | A wider column; buttons that fold into dots by width; a `menu` entry the page lists        | The `menu`: the page says which actions are worth an icon, and the column's width stays a sum the table knows before it renders.                             |
+| How a row's three dots open          | Under the pointer; at a press                                                              | At a press, with a tip under the pointer: a menu must not open under a pointer that only passes over a row.                                                  |

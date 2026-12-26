@@ -83,6 +83,32 @@ export const tableRecipes: readonly Recipe[] = [
     },
   }),
   defineRecipe({
+    id: "table-row-menu",
+    title: "Put a row's less used actions behind three dots — a More actions menu",
+    kinds: TABLES,
+    steps: [
+      'Add to "rowActions" ONE entry { "name": "menu", "params": { "items": [{ "id", "label", "icon"? }, …] } }: three dots in the actions column that open a menu of those items at a press. An item is described as a row button is ("danger", "confirm"), without "pinned".',
+      'The dots say "More actions" under the pointer; "label" in the params gives other words. "pinned": true keeps the dots in view on every row.',
+      'React to "row-action" with one "call", as for a row\'s buttons. The action is given { name: "menu", key, row, detail: { id } }: "id" is the item chosen.',
+      "Keep as buttons the one or two actions used all the time, and put the rest in the menu: the actions column takes 28 pixels for every entry.",
+    ],
+    example: {
+      rowActions: [
+        { name: "button", params: { id: "approve", label: "Approve", icon: "check", pinned: true } },
+        {
+          name: "menu",
+          params: {
+            items: [
+              { id: "duplicate", label: "Duplicate", icon: "copy" },
+              { id: "remove", label: "Delete", icon: "delete", danger: true, confirm: "Delete this invoice?" },
+            ],
+          },
+        },
+      ],
+      on: { "row-action": [{ call: "invoices/act-on-row" }] },
+    },
+  }),
+  defineRecipe({
     id: "table-toolbar-button",
     title: "Add a button above the table that needs no selection",
     kinds: TABLES,
@@ -112,6 +138,26 @@ export const tableRecipes: readonly Recipe[] = [
         { title: "Status", property: "status", cell: { kind: "tag", tones: { Paid: "success", Sent: "info" } } },
         { title: "Open", property: "id", cell: { kind: "link", to: "/invoices/{id}" } },
       ],
+    },
+  }),
+  defineRecipe({
+    id: "table-row-link",
+    title: "Open a page by a click anywhere on a row — the row as a link",
+    kinds: TABLES,
+    steps: [
+      'One column must be a link: "cell": { "kind": "link", "to": "/path/{id}" }. Set "rowLink" to that column\'s "property": a plain click anywhere on a row, or Enter on it, then emits "row-selected" and after it "link-clicked" with the row\'s address.',
+      'React to "link-clicked" with the navigation action the catalog lists (nav/follow) — the same reaction the link itself needs; nothing more is needed for the row.',
+      'Set "cellSelectionKey" to "modifier" with it: cells are then selected only with Command (macOS) or Ctrl / the Windows key held, so a plain click opens the row and selects no cell on the way. Shift+click still reaches further; the right-click menu and Ctrl/Cmd+C copy as before.',
+      'When the table\'s input "columns" is bound, the link cell is declared where the reaction that loads the table says; "rowLink" is still a setting of the table and names the column\'s id.',
+    ],
+    example: {
+      columns: [
+        { title: "#", property: "id", width: 110 },
+        { title: "Customer", property: "customer", cell: { kind: "link", to: "/invoices/{id}" } },
+      ],
+      rowLink: "customer",
+      cellSelectionKey: "modifier",
+      on: { "link-clicked": [{ call: "nav/follow" }] },
     },
   }),
 ];

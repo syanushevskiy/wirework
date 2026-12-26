@@ -45,6 +45,49 @@ Feature: Table cells — links to the run and statuses as tags
     Then the cell "echo-selected-run" reads 'Selected run:"123456"'
     And the address is "/demo/pagination"
 
+  Scenario: Cells that wait for a key — a plain click is the row's, a click with the key held the cells'
+    Given I open the "pagination" page
+    And the server has had time to answer
+    When I edit the state JSON setting "viewModels.widgets.pagination.table.default.cellSelectionKey" to "modifier"
+    # A plain press selects no cell: it is the row's alone.
+    And I select the cell "state" of the table row "123456"
+    Then the table has no cells selected
+    And the cell "echo-selected-run" reads 'Selected run:"123456"'
+    # With Command (Ctrl, the Windows key) held it is the cells' alone: the row selected stays the one it was.
+    When I select the cell "state" of the table row "123457" holding the key that selects cells
+    Then the table has the cells "2-4/2-4" selected
+    And the cell "echo-selected-run" reads 'Selected run:"123456"'
+    # A drag with the key held takes a rectangle, as a plain drag does in a table that waits for no key.
+    When I select the cells from "reference" of the table row "123456" to "state" of the table row "123457" holding the key that selects cells
+    Then the table has the cells "1-3/2-4" selected
+    And the cell "echo-selected-run" reads 'Selected run:"123456"'
+    # Shift reaches from the first cell selected, key or no key — and is no click on the row either.
+    When I select the cell "state" of the table row "123456" holding the key that selects cells
+    And I extend the selection to "state" of the table row "123457"
+    Then the table has the cells "1-4/2-4" selected
+    And the cell "echo-selected-run" reads 'Selected run:"123456"'
+    # What is selected is copied as ever.
+    When I copy the selected cells with the keyboard
+    Then the table copied the cells:
+      """
+      Failed
+      Success
+      """
+
+  Scenario: A row that is its link — a plain click anywhere on it opens the run, and selects no cell on the way
+    Given I open the "pagination" page
+    And the server has had time to answer
+    When I edit the state JSON setting "viewModels.widgets.pagination.table.default.cellSelectionKey" to "modifier"
+    And I edit the state JSON setting "viewModels.widgets.pagination.table.default.rowLink" to "name"
+    # With the key held the click is the cells': nothing is followed.
+    And I select the cell "state" of the table row "123457" holding the key that selects cells
+    Then the table has the cells "2-4/2-4" selected
+    And the address is "/demo/pagination"
+    # A plain click on a cell that holds no link: the row is its link.
+    When I select the cell "state" of the table row "123457"
+    Then the address is "/demo/runs/123457"
+    And the "run" page is shown
+
   Scenario: A reference is copied with its button — a cell the host renders — and the row stays unselected
     Given I open the "pagination" page
     Then the table row "123456" shows "REF55456735Copy" for "reference"

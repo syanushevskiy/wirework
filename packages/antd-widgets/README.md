@@ -53,7 +53,10 @@ import "@wirework/antd-widgets/styles.css";
   opens the COLUMN MENU from a button reading "Columns" — a checkbox per
   column to show or hide it (locked, with an "Always" tag, for a column
   that says `required: true`: it cannot be hidden), a drag to reorder,
-  three dots opening its actions — Pin left and Pin right, or Unpin and the
+  three dots that say "More actions" under the pointer (the table's
+  `moreActionsText`) and open its actions at a press — closed by a second
+  press, or a press anywhere else — Pin left
+  and Pin right, or Unpin and the
   pin to the other edge for a pinned one (it stays in view at the table's
   edge while the others scroll sideways, and stands first or last in the
   table and in the menu, which lists the pinned ones in sections of their
@@ -116,14 +119,33 @@ path>`), so it survives a reload. The `toolbar` setting lists the TOOLS
 "confirm?", "needsSelection?" } }]` (`needsSelection: true`: not to be pressed
   while no row is selected) and `rowActions: [{ "name": "button",
 "params": { "id", "label", "icon?", "danger?", "confirm?", "pinned?" } }]`
-  — emitting `detail: { id }`. Both
+  — emitting `detail: { id }`. The actions a row has no room to show as
+  icons go behind THREE DOTS, the standard `menu`: `rowActions: [{ "name":
+"menu", "params": { "items": [{ "id", "label", "icon?", "danger?",
+"confirm?" }], "label?", "pinned?" } }]` — the dots say `label` ("More
+  actions") under the pointer, a press opens the menu and a press closes it,
+  as does a press anywhere else, and an item chosen emits `row-action` with
+  `name: "menu"` and `detail: { id }`, after its question when it has one.
+  `MoreMenu` — the dots, their tip and their menu — is exported for a host's
+  own row action. Both
   tables SELECT CELLS like a spreadsheet (`cellSelection`, on by default):
   a click selects a cell, a drag, a drag of the small square at its corner
   or a Shift+click a rectangle (`data-selected="1-2/2-5"` on the widget);
   a right click opens a menu — Copy and Copy with headers (the rectangle
   as tab-separated lines; a tag as its text, a link cell as its whole
   address; Ctrl/Cmd+C copies too; `cells-copied`), Export as CSV (every
-  row held, the columns shown, `<exportName>.csv`; `rows-exported`). The infinite table scrolls
+  row held, the columns shown, `<exportName>.csv`; `rows-exported`). A link
+  cell that says `"contextMenu": "browser"` keeps the right click ON ITS
+  LINK for the browser's own menu ("Open link in new tab"); beside the link
+  the cell opens the table's menu as every cell does. A ROW MAY BE ITS
+  LINK: `"rowLink": "<property of a link column>"` — a plain click anywhere
+  on a row, or Enter on it, then emits `row-selected` and after it
+  `link-clicked` with that column's address for the row. And CELLS MAY WAIT
+  FOR A KEY: with `"cellSelectionKey": "modifier"` a press selects cells
+  only while Command (macOS) or Ctrl / the Windows key is held (Shift
+  reaches further as ever) — that press is the cells' alone, a plain one
+  the row's alone; the two together are a table of links whose cells are
+  still copied. The infinite table scrolls
   inside its own box, asks for more rows at its end, and renders only a
   WINDOW of the rows it holds — twice the box's height, the rest blank space
   of the right height (doc/ADR/0007-row-window-and-header-filters.md) — so it is a virtual list;

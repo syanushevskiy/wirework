@@ -6,7 +6,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { createBdd } from "playwright-bdd";
-import { confirmQuestion } from "../support/antd";
+import { confirmQuestion, tip } from "../support/antd";
 import { popupMenuItems } from "../support/menu";
 import { live } from "../support/page";
 import { rowBody, tableRow, tableRows } from "../support/table";
@@ -210,6 +210,53 @@ Then("the table row {string} has the buttons {string}", async ({ page }, key: st
         .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-id"))),
     )
     .toEqual(ids === "" ? [] : ids.split(", "));
+});
+
+/* ---------------------------- a row's three dots ---------------------------- */
+
+/** A row's standard `menu`: its three dots. */
+const rowDots = (page: Page, key: string): Locator => tableRow(page, key).getByTestId("table-row-menu-button");
+
+/** The row under the pointer first — its actions come into view —, then the dots. */
+When("I rest the pointer on the three dots of the table row {string}", async ({ page }, key: string) => {
+  await rowBody(page, key).hover();
+  await rowDots(page, key).hover();
+});
+
+When("I press the three dots of the table row {string}", async ({ page }, key: string) => {
+  await rowBody(page, key).hover();
+  await rowDots(page, key).click();
+});
+
+Then("the three dots of the table row {string} offer {string}", async ({ page }, key: string, labels: string) => {
+  await expect(rowDots(page, key)).toHaveAttribute("data-open", "true");
+  await expect(popupMenuItems(page)).toHaveText(labels.split(", "));
+});
+
+Then("the three dots of the table row {string} are closed", async ({ page }, key: string) => {
+  await expect(rowDots(page, key)).toHaveAttribute("data-open", "false");
+  await expect(popupMenuItems(page)).toHaveCount(0);
+});
+
+/**
+ * The menu opened and one of its lines pressed. A menu closed a moment ago is still on the page while it fades: it
+ * is waited out first, or its lines would be taken for this one's.
+ */
+When("I choose {string} in the three dots of the table row {string}", async ({ page }, label: string, key: string) => {
+  await expect(popupMenuItems(page)).toHaveCount(0);
+  await rowBody(page, key).hover();
+  await rowDots(page, key).click();
+  await popupMenuItems(page, label).click();
+});
+
+/** What three dots say they are while the pointer rests on them — a row's, or a line's of the column menu. */
+Then("the three dots say {string} under the pointer", async ({ page }, words: string) => {
+  await expect(tip(page, words)).toBeVisible();
+});
+
+/** A press outside every menu: the table's title, which does nothing when pressed. */
+When("I press the title of the table", async ({ page }) => {
+  await live(page).getByTestId("table-title").click();
 });
 
 Then("the table has no row {string}", async ({ page }, key: string) => {

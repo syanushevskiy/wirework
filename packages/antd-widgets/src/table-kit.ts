@@ -45,7 +45,17 @@ export type { TablePaths, TablePorts, TableSettings } from "./hooks/use-table";
 export type { TableCellProps, TableCellRenderer, TableCellRenderers } from "./hooks/use-table-cell";
 export { filterChoice, isFiltered } from "./hooks/use-table-headers";
 export type { ColumnChoice, FilterChoice, HeaderEvents } from "./hooks/use-table-headers";
-export { NO_CELLS, NO_ROWS, clickedOn, useRenderedRows, useTableColumns } from "./hooks/use-table-rows";
+export {
+  NO_CELLS,
+  NO_ROWS,
+  clickedOn,
+  rowClicked,
+  rowEntered,
+  useRenderedRows,
+  useRowRules,
+  useTableColumns,
+} from "./hooks/use-table-rows";
+export type { RowRules } from "./row-click";
 export type { ClickKeys, Clicked, RenderedRow, RowEvents } from "./hooks/use-table-rows";
 export { useTableToolbar } from "./hooks/use-table-toolbar";
 export type {

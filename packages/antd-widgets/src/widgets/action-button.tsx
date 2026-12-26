@@ -7,7 +7,7 @@
  * Render-only: what a press does is whoever renders it, and whether its
  * question is open is useAsking's.
  */
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import {
   CheckOutlined,
   CloseOutlined,
@@ -42,6 +42,13 @@ const ICONS: Record<ActionIcon, ComponentType> = {
   eye: EyeOutlined,
   flag: FlagOutlined,
 };
+
+/** An icon the contract names, drawn — nothing for none: a line of a menu has its words. */
+export function actionIcon(icon: ActionIcon | undefined): ReactNode {
+  if (icon === undefined) return undefined;
+  const Icon = ICONS[icon];
+  return <Icon />;
+}
 
 export interface ActionButtonProps {
   id: string;

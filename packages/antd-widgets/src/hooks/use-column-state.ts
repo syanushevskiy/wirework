@@ -15,7 +15,13 @@ import { useCallback, useMemo, useState } from "react";
 import type { TreeProps } from "antd";
 import type { Emit, PortDefinition, ReadableStore } from "@wirework/schema";
 import { usePort } from "@wirework/react";
-import type { ColumnPin, ColumnState, TableColumn, tableColumnEvents } from "@wirework/widget-contracts";
+import {
+  MORE_ACTIONS,
+  type ColumnPin,
+  type ColumnState,
+  type TableColumn,
+  type tableColumnEvents,
+} from "@wirework/widget-contracts";
 import {
   NO_COLUMN_STATE,
   droppedColumn,
@@ -81,6 +87,8 @@ export interface ColumnMenuView {
   /** A column may be dropped between others, never INTO one — and never beside a caption. */
   allowDrop: NonNullable<TreeProps["allowDrop"]>;
   reset: () => void;
+  /** What the three dots of a line say under the pointer (the `moreActionsText` setting). */
+  moreText: string;
 }
 
 export interface ColumnStateView {
@@ -136,6 +144,8 @@ export function useColumnState(
   /** The `columnMenu` setting, and the local-storage key the state is kept under while no path is bound. */
   offered: boolean,
   key: string,
+  /** The tip of a line's three dots. */
+  moreText: string = MORE_ACTIONS,
 ): ColumnStateView {
   const bound = path !== undefined;
   const stored = usePort(store, path, port);
@@ -203,8 +213,9 @@ export function useColumnState(
       },
       allowDrop: droppedBetween,
       reset: () => change(NO_COLUMN_STATE),
+      moreText,
     };
-  }, [offered, columns, state, change]);
+  }, [offered, columns, state, change, moreText]);
 
   const reorder = useCallback(
     (moved: readonly string[]) => {

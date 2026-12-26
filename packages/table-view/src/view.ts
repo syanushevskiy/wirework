@@ -55,7 +55,7 @@ export const tableViewSchema = z
       .record(z.string(), columnOverrideSchema)
       .optional()
       .describe(
-        'Per column id: { "id": { "required": true } } keeps a column out of reach of the column menu\'s hiding; { "inbound": { "hidden": true },"state": { "title": "Result", "cell": { "kind": "tag", "tones": { "Failed": "danger" } } }, "id": { "cell": { "kind": "link", "to": "/demo/runs/{id}" } } } — a link needs the table\'s reaction link-clicked → nav/follow',
+        'Per column id: { "id": { "required": true } } keeps a column out of reach of the column menu\'s hiding; { "inbound": { "hidden": true },"state": { "title": "Result", "cell": { "kind": "tag", "tones": { "Failed": "danger" } } }, "id": { "cell": { "kind": "link", "to": "/demo/runs/{id}" } } } — a link needs the table\'s reaction link-clicked → nav/follow, and with "contextMenu": "browser" beside "to" a right click on it opens the browser\'s own menu, not the table\'s',
       ),
     /** Per column id: what to change about the server's filter. */
     filters: z

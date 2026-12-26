@@ -341,17 +341,43 @@ When("I select the cell {string} of the table row {string}", async ({ page }, pr
 });
 
 /** A real drag: pressed on the first cell, moved over the last, let go. */
+async function dragCells(page: Page, key: string, property: string, toKey: string, toProperty: string) {
+  // Both cells in view BEFORE either is measured: bringing the second into view may move the first.
+  await cornerOf(page, toKey, toProperty);
+  const from = await cornerOf(page, key, property);
+  const to = await cornerOf(page, toKey, toProperty);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
 When(
   "I select the cells from {string} of the table row {string} to {string} of the table row {string}",
   async ({ page }, property: string, key: string, toProperty: string, toKey: string) => {
-    // Both cells in view BEFORE either is measured: bringing the second into view may move the first.
-    await cornerOf(page, toKey, toProperty);
-    const from = await cornerOf(page, key, property);
-    const to = await cornerOf(page, toKey, toProperty);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 8 });
-    await page.mouse.up();
+    await dragCells(page, key, property, toKey, toProperty);
+  },
+);
+
+/**
+ * The key a table whose cells WAIT FOR A KEY takes a press with (`cellSelectionKey: "modifier"`): Command on
+ * macOS, Ctrl elsewhere — Playwright's own word for the pair.
+ */
+const SELECTING_KEY = "ControlOrMeta";
+
+When(
+  "I select the cell {string} of the table row {string} holding the key that selects cells",
+  async ({ page }, property: string, key: string) => {
+    await tableCell(page, key, property).click({ position: CORNER, modifiers: [SELECTING_KEY] });
+  },
+);
+
+When(
+  "I select the cells from {string} of the table row {string} to {string} of the table row {string} holding the key that selects cells",
+  async ({ page }, property: string, key: string, toProperty: string, toKey: string) => {
+    await page.keyboard.down(SELECTING_KEY);
+    await dragCells(page, key, property, toKey, toProperty);
+    await page.keyboard.up(SELECTING_KEY);
   },
 );
 
@@ -395,6 +421,41 @@ Then(
 
 When("I open the cell menu on {string} of the table row {string}", async ({ page }, property: string, key: string) => {
   await tableCell(page, key, property).click({ button: "right", position: CORNER });
+});
+
+/** What the page made of the last right click a step watched: whether anything of the page took it for itself. */
+interface RightClickKept {
+  wireworkRightClick?: boolean;
+}
+
+/**
+ * A real right click ON THE LINK of a cell. What the page makes of it is kept for the next step: a listener at the
+ * window hears the event LAST, when the table has taken it (prevented: its own menu) or left it (the browser's).
+ */
+When(
+  "I right click the link in {string} of the table row {string}",
+  async ({ page }, property: string, key: string) => {
+    await page.evaluate(() => {
+      // Boundary cast: a place of the suite's own on the page's window.
+      const kept = window as unknown as RightClickKept;
+      delete kept.wireworkRightClick;
+      window.addEventListener(
+        "contextmenu",
+        (event) => {
+          kept.wireworkRightClick = event.defaultPrevented;
+        },
+        { once: true },
+      );
+    });
+    await tableCell(page, key, property).getByRole("link").click({ button: "right" });
+  },
+);
+
+Then(/^the right click was (left to the browser|taken by the table)$/, async ({ page }, whose: string) => {
+  const taken = () => page.evaluate(() => (window as unknown as RightClickKept).wireworkRightClick);
+  await expect.poll(taken).toBe(whose === "taken by the table");
+  // Left to the browser, the table shows no menu of its own (the browser's is not the page's to show).
+  if (whose === "left to the browser") await expect(popupMenuItems(page)).toHaveCount(0);
 });
 
 Then("the cell menu offers {string}", async ({ page }, labels: string) => {
@@ -573,31 +634,62 @@ When("I hide every column of the table", async ({ page }) => {
   await page.getByRole("checkbox", { name: "Columns", exact: true }).uncheck();
 });
 
-/** The three dots of a column's line: the pointer over them opens its actions (a menu outside the page). */
+/** The three dots at the end of a column's line. */
+const columnDots = (page: Page, title: string) =>
+  columnItem(page, title).getByRole("button", { name: `Actions of ${title}` });
+
+/**
+ * The three dots of a column's line: a press opens its actions (a menu outside the page), and one is pressed. The
+ * actions of the line before are still on the page while they fade: they are waited out first, or their lines would
+ * be taken for these.
+ */
 const chooseColumnAction = async (page: Page, title: string, action: string) => {
-  const dots = columnItem(page, title).getByRole("button", { name: `Actions of ${title}` });
-  const item = popupMenuItems(page, action);
-  // The actions open under a pointer that ARRIVES at the dots. One that was resting there already — the line moved
-  // under it when a column was pinned — opens nothing: the pointer goes away and comes back until they show.
-  await expect(async () => {
-    await columnItem(page, title).scrollIntoViewIfNeeded();
-    await columnReset(page).hover();
-    await dots.hover();
-    await expect(item).toBeVisible({ timeout: 1500 });
-    // The click belongs to the same try: the actions close again when the list moves under the pointer, and an
-    // action that closed before the press is hovered open once more — never waited for.
-    await item.click({ timeout: 1500 });
-  }).toPass();
+  await expect(popupMenuItems(page)).toHaveCount(0);
+  await columnItem(page, title).scrollIntoViewIfNeeded();
+  await columnDots(page, title).click();
+  await popupMenuItems(page, action).click();
 };
 
 Then("the actions of the column {string} are {string}", async ({ page }, title: string, actions: string) => {
+  await expect(popupMenuItems(page)).toHaveCount(0);
   await columnItem(page, title).scrollIntoViewIfNeeded();
-  await columnItem(page, title)
-    .getByRole("button", { name: `Actions of ${title}` })
-    .hover();
+  await columnDots(page, title).click();
   await expect(popupMenuItems(page)).toHaveText(actions.split(", "));
-  // The pointer away again: the actions close, and the next line's are not mistaken for these.
+  // Closed again by a second press: the next line's actions are not mistaken for these.
+  await columnDots(page, title).click();
+  await expect(popupMenuItems(page)).toHaveCount(0);
+});
+
+/** The pointer comes to rest on the dots — from the Reset link, where nothing is said. */
+When("I rest the pointer on the three dots of the column {string}", async ({ page }, title: string) => {
+  await columnItem(page, title).scrollIntoViewIfNeeded();
   await columnReset(page).hover();
+  await columnDots(page, title).hover();
+});
+
+When("I press the three dots of the column {string}", async ({ page }, title: string) => {
+  await columnDots(page, title).click();
+});
+
+/** A press on the list of columns itself, beside every line's controls: outside the actions, inside the column menu. */
+When("I press the caption of the column menu", async ({ page }) => {
+  await page.getByTestId("table-column-section").first().click();
+});
+
+/** The keyboard on the dots: the focus put there without a pointer. */
+When("I press {string} on the three dots of the column {string}", async ({ page }, key: string, title: string) => {
+  await columnDots(page, title).focus();
+  await columnDots(page, title).press(key);
+});
+
+/** Open as the dots themselves say it (`data-open`, at once), and their lines in view. */
+Then("the actions {string} are open", async ({ page }, actions: string) => {
+  await expect(page.locator('[data-testid="table-column-actions"][data-open="true"]')).toHaveCount(1);
+  await expect(popupMenuItems(page)).toHaveText(actions.split(", "));
+});
+
+Then("no actions of a column are open", async ({ page }) => {
+  await expect(page.locator('[data-testid="table-column-actions"][data-open="true"]')).toHaveCount(0);
   await expect(popupMenuItems(page)).toHaveCount(0);
 });
 

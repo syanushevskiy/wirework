@@ -18,6 +18,15 @@ describe("tableCellSchema", () => {
       kind: "link",
       to: "/demo/runs/{id}",
     });
+    // Whose menu a right click on the link opens: said, it is kept; unsaid, it is not made up.
+    expect(tableCellSchema.parse({ kind: "link", to: "/demo/runs/{id}", contextMenu: "browser" })).toEqual({
+      kind: "link",
+      to: "/demo/runs/{id}",
+      contextMenu: "browser",
+    });
+    expect(tableCellSchema.safeParse({ kind: "link", to: "/demo/runs/{id}", contextMenu: "table" }).success).toBe(true);
+    expect(tableCellSchema.safeParse({ kind: "link", to: "/demo/runs/{id}", contextMenu: "none" }).success).toBe(false);
+    expect(tableCellSchema.safeParse({ kind: "text", contextMenu: "browser" }).success).toBe(false);
     expect(tableCellSchema.parse({ kind: "custom", name: "run-status", params: { a: 1 } })).toEqual({
       kind: "custom",
       name: "run-status",

@@ -123,6 +123,13 @@ export const confirmQuestion = (page: Page) => page.locator(".ant-popconfirm:not
 /** A button of the open Popconfirm. */
 export const confirmButton = (page: Page, label: string) => confirmQuestion(page).getByRole("button", { name: label });
 
+/**
+ * A tip antd shows under the pointer, by its words. (A popover — the column menu's list — is a "tooltip" by role
+ * too: a tip is told by antd's own class.)
+ */
+export const tip = (page: Page, words: string) =>
+  page.locator(".ant-tooltip:not(.ant-tooltip-hidden)").filter({ hasText: words });
+
 /** Close an open Select's popup without choosing. */
 export const closeDropdown = async (page: Page) => {
   await page.keyboard.press("Escape");

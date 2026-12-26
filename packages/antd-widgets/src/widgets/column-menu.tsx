@@ -3,7 +3,8 @@
  * contract): the "Columns" button in the toolbar above the table
  * (TableToolbar) opening a list of every column — a checkbox to show or hide
  * it (locked, with an "Always" tag, for a REQUIRED column), a handle to drag
- * it to another place, and three dots that open its actions: Pin left, Pin
+ * it to another place, and three dots — "More actions" under the pointer —
+ * that open its actions at a press: Pin left, Pin
  * right, and Unpin for a pinned one — under a "Columns" checkbox for all of
  * them and Reset, which brings the columns back as configured.
  *
@@ -11,9 +12,10 @@
  * RIGHT, each under its caption — the two pinned ones only while a column
  * is pinned to that edge. Render-only: logic in useColumnState.
  */
-import { HolderOutlined, LockOutlined, MoreOutlined, SettingOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Dropdown, Flex, Popover, Tag, Tree } from "antd";
+import { HolderOutlined, LockOutlined, SettingOutlined } from "@ant-design/icons";
+import { Button, Checkbox, Flex, Popover, Tag, Tree } from "antd";
 import type { ColumnMenuItem, ColumnMenuSection, ColumnMenuView } from "../hooks/use-column-state";
+import { MoreMenu } from "./more-menu";
 
 export interface ColumnMenuProps {
   menu: ColumnMenuView;
@@ -62,27 +64,26 @@ function ColumnLine({ item, menu }: ColumnLineProps) {
           Always
         </Tag>
       ) : null}
-      <Dropdown
-        // A new place is a new menu: the one an action was chosen in does not stay open over the line as it moves.
-        key={at}
-        // The pointer over the dots opens them; a press does too, where nothing hovers.
-        trigger={["hover", "click"]}
-        placement="bottomRight"
-        menu={{
-          items: ACTIONS[at],
-          onClick: ({ key }) => menu.pin(item.property, key === "left" || key === "right" ? key : undefined),
-        }}
-      >
-        <Button
-          type="text"
-          size="small"
-          icon={<MoreOutlined />}
-          className="ww-table__column-actions"
-          aria-label={`Actions of ${item.title}`}
-          data-testid="table-column-actions"
-        />
-      </Dropdown>
+      {/* A new place is a new menu: the one an action was chosen in does not stay open over the line as it moves. */}
+      <ColumnActions key={at} item={item} menu={menu} />
     </span>
+  );
+}
+
+/**
+ * The three dots of a line and the actions they open: a tip under the pointer, the actions at a press and gone at
+ * the next — or at a press anywhere else (more-menu.tsx).
+ */
+function ColumnActions({ item, menu }: ColumnLineProps) {
+  return (
+    <MoreMenu
+      name={`Actions of ${item.title}`}
+      tip={menu.moreText}
+      items={ACTIONS[item.pin ?? "none"]}
+      onChoose={(key) => menu.pin(item.property, key === "left" || key === "right" ? key : undefined)}
+      className="ww-table__column-actions"
+      testId="table-column-actions"
+    />
   );
 }
 

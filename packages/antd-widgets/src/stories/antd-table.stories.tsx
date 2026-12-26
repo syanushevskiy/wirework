@@ -789,6 +789,12 @@ export const DragAHeader: Story = {
 
     // ONE drag past several columns: each is passed as the pointer comes past its middle. (That a drag sorts
     // nothing is a real pointer's to show — table-columns.feature: these events never click.)
+    // The columns at rest first: what follows says where the pointer is by where a header is DRAWN, and three of
+    // them are still sliding from the drag before. (Begun mid-slide, the places measured depended on how far the
+    // slide had come — on a busy machine the pointer "came back" behind a swap, and the columns swapped back.)
+    await waitFor(() =>
+      expect(document.getAnimations().filter((animation) => animation.id === COLUMN_SLIDE)).toHaveLength(0),
+    );
     const far = await holdHeader(headerOfColumn(canvas, "#"));
     // BY WHERE THE POINTER IS ACROSS THE TABLE: it has drifted down among the rows — a cell of Name is under it,
     // no header —, and the column is passed all the same.
@@ -1000,7 +1006,7 @@ export const RequiredAndPinnedColumns: Story = {
     const store = canvas.getByTestId("story-store");
     const menuTitles = () => body.getAllByTestId("table-column-item").map((item) => item.dataset["title"]);
     const sections = () => body.getAllByTestId("table-column-section").map((caption) => caption.textContent);
-    /** The three dots of a column's line: the actions they open are the ones expected, and one of them is chosen. */
+    /** The three dots of a column's line: the actions a press on them opens are the ones expected, and one is chosen. */
     const choose = async (title: string, action: string, offered: string[]) => {
       await userEvent.click(body.getByRole("button", { name: `Actions of ${title}` }));
       await expect((await body.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(offered);
@@ -1024,6 +1030,35 @@ export const RequiredAndPinnedColumns: Story = {
     await waitFor(() => expect(headerTitles(canvas)).toEqual(["#"]));
     await userEvent.click(body.getByRole("checkbox", { name: "Columns" }));
     await waitFor(() => expect(headerTitles(canvas)).toEqual(["#", "Name", "Team", "Status"]));
+
+    // THE THREE DOTS: under the pointer they say what they are — a tip, and no menu yet.
+    const dots = body.getByRole("button", { name: "Actions of Team" });
+    const actionsShown = () => body.queryAllByRole("menuitem").map((item) => item.textContent);
+    // (The list of columns is a "tooltip" to the page as well: the dots' tip is told by its words.)
+    const tips = () => body.queryAllByRole("tooltip").map((tip) => tip.textContent);
+    await userEvent.hover(dots);
+    await waitFor(() => expect(tips()).toContain("More actions"));
+    await expect(actionsShown()).toEqual([]);
+    // A PRESS opens the actions — the tip steps aside for them — and a press closes them.
+    await userEvent.click(dots);
+    await waitFor(() => expect(actionsShown()).toEqual(BOTH));
+    await expect(dots).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(tips()).not.toContain("More actions"));
+    await userEvent.click(dots);
+    await waitFor(() => expect(actionsShown()).toEqual([]));
+    await expect(dots).toHaveAttribute("aria-expanded", "false");
+    // Open, they close at a press ANYWHERE outside them: elsewhere in the list of columns, and on the page behind.
+    await userEvent.click(dots);
+    await waitFor(() => expect(actionsShown()).toEqual(BOTH));
+    await userEvent.click(body.getByTestId("table-column-list"));
+    await waitFor(() => expect(actionsShown()).toEqual([]));
+    // The keyboard's press is a press: Enter opens them, Escape closes them — and the list of columns stays.
+    dots.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(actionsShown()).toEqual(BOTH));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(actionsShown()).toEqual([]));
+    await expect(body.getByTestId("table-column-list")).toBeVisible();
 
     // Pinned to the left it stands first, to the right last — in the table and in the menu, each in its section.
     await choose("Status", "Pin left", BOTH);
@@ -1340,6 +1375,171 @@ export const CellSelectionOff: Story = {
     await expect(bodyCell(canvasElement, "1", "owner.team")).not.toHaveAttribute("data-at-row");
     await fireEvent.contextMenu(bodyCell(canvasElement, "1", "owner.team"));
     await expect(within(document.body).queryByRole("menuitem")).toBeNull();
+  },
+};
+
+/**
+ * A LINK MAY KEEP ITS RIGHT CLICK FOR THE BROWSER (`contextMenu: "browser"`
+ * on the column's cell — here Name): on that link the browser's own menu
+ * opens, with "Open link in new tab" — the table prevents nothing, opens no
+ * menu of its own and selects nothing. The cell's room beside the link, and
+ * a link that does not say so (#), open the table's menu as every cell does.
+ */
+export const LinkWithTheBrowsersMenu: Story = {
+  render: () => (
+    <WidgetStory
+      key="link-browsers-menu"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        inputs: { rows: "demo.rows" },
+        columns: cellColumns.map((column) =>
+          column.property === "name"
+            ? { ...column, cell: { kind: "link", to: "/demo/runs/{id}", contextMenu: "browser" } }
+            : column,
+        ),
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const table = canvas.getByTestId("antd-table");
+    const menu = within(document.body);
+    const link = (key: string, property: string): HTMLElement => {
+      const anchor = bodyCell(canvasElement, key, property).querySelector<HTMLElement>("a[href]");
+      if (anchor === null) throw new Error(`no link in ${property} of row ${key}`);
+      return anchor;
+    };
+    await expect(link("2", "name")).toHaveAttribute("data-menu", "browser");
+    await expect(link("2", "id")).toHaveAttribute("data-menu", "table");
+    // On the link: the event is left as it came (`true`: nobody prevented it) — the browser's menu is what opens.
+    await expect(await fireEvent.contextMenu(link("2", "name"))).toBe(true);
+    await expect(menu.queryByRole("menuitem")).toBeNull();
+    await expect(table).not.toHaveAttribute("data-selected");
+    // Beside the link, in the same cell: the table's menu, and the cell selected.
+    await expect(await fireEvent.contextMenu(bodyCell(canvasElement, "2", "name"))).toBe(false);
+    await expect(table).toHaveAttribute("data-selected", "2-2/2-2");
+    await expect(await menu.findAllByRole("menuitem")).toHaveLength(3);
+    await userEvent.click(menu.getByRole("menuitem", { name: "Copy" }));
+    await waitFor(() => expect(menu.queryByRole("menuitem")).toBeNull());
+    // A link that does not say so is the table's, as it was.
+    await expect(await fireEvent.contextMenu(link("3", "id"))).toBe(false);
+    await expect(table).toHaveAttribute("data-selected", "3-1/3-1");
+    await expect(await menu.findAllByRole("menuitem")).toHaveLength(3);
+  },
+};
+
+/**
+ * A ROW THAT IS ITS LINK (`rowLink`: the property of a link column), in a
+ * table whose CELLS WAIT FOR A KEY (`cellSelectionKey: "modifier"`). A plain
+ * click anywhere on a row — on a cell that is no link too — opens the row
+ * and follows its link (`row-selected`, then `link-clicked` with the
+ * address), and selects no cell on the way. With Command, Ctrl or the
+ * Windows key held the press is the CELLS' alone: it selects, Shift reaches
+ * further, and neither the row nor its link hears of it.
+ */
+export const RowIsItsLink: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-is-its-link"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        inputs: { rows: "demo.rows" },
+        columns: cellColumns,
+        rowLink: "name",
+        cellSelectionKey: "modifier",
+        on: {
+          "row-selected": [{ set: "demo.opened", from: "key" }],
+          "link-clicked": [{ set: "demo.followed", from: "href" }],
+          "cells-copied": [{ set: "demo.copied", from: "text" }],
+        },
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const table = canvas.getByTestId("antd-table");
+    const store = canvas.getByTestId("story-store");
+    await expect(table).toHaveAttribute("data-row-link", "name");
+    await expect(table).toHaveAttribute("data-cell-selection-key", "modifier");
+    // A plain click on a cell that is no link: the row is opened and its link followed — and no cell is selected.
+    await userEvent.click(bodyCell(canvasElement, "2", "owner.team"));
+    await waitFor(() => expect(store).toHaveTextContent('"followed": "/demo/runs/2"'));
+    await expect(store).toHaveTextContent('"opened": "2"');
+    await expect(table).not.toHaveAttribute("data-selected");
+
+    // With Command (the Windows key) held the press is the cells': one is selected, the row and its link hear nothing.
+    await userEvent.keyboard("{Meta>}");
+    await userEvent.click(bodyCell(canvasElement, "3", "owner.team"));
+    await userEvent.keyboard("{/Meta}");
+    await expect(table).toHaveAttribute("data-selected", "3-3/3-3");
+    await expect(store).toHaveTextContent('"opened": "2"');
+    await expect(store).toHaveTextContent('"followed": "/demo/runs/2"');
+    // Shift reaches from the first cell selected, as it always did — and is no click on the row either.
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(bodyCell(canvasElement, "1", "status"));
+    await userEvent.keyboard("{/Shift}");
+    await expect(table).toHaveAttribute("data-selected", "1-3/3-4");
+    await expect(store).toHaveTextContent('"opened": "2"');
+    // Ctrl selects as Command does.
+    await userEvent.keyboard("{Control>}");
+    await userEvent.click(bodyCell(canvasElement, "1", "owner.team"));
+    await userEvent.keyboard("{/Control}");
+    await expect(table).toHaveAttribute("data-selected", "1-3/1-3");
+    // What is selected is copied as ever.
+    await userEvent.keyboard("{Control>}c{/Control}");
+    await waitFor(() => expect(store).toHaveTextContent('"copied": "Core"'));
+
+    // A plain click again: the row's — the cells selected stay as they are.
+    await userEvent.click(bodyCell(canvasElement, "3", "status"));
+    await waitFor(() => expect(store).toHaveTextContent('"followed": "/demo/runs/3"'));
+    await expect(store).toHaveTextContent('"opened": "3"');
+    await expect(table).toHaveAttribute("data-selected", "1-3/1-3");
+    // The keyboard follows a row as a click does: Enter on it.
+    const first = canvasElement.querySelector<HTMLElement>('tr[data-row-key="1"]');
+    first?.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(store).toHaveTextContent('"followed": "/demo/runs/1"'));
+    await expect(store).toHaveTextContent('"opened": "1"');
+  },
+};
+
+/**
+ * `rowLink` alone, the cells selected as they come (`cellSelectionKey`
+ * "none"): a plain click then does both — it selects the cell and follows
+ * the row —, and a click with a key held is still the row's, opening it and
+ * following nothing: only a plain click follows a link. A `rowLink` that
+ * names no link column leaves the rows as they were.
+ */
+export const RowLinkAlone: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-link-alone"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        inputs: { rows: "demo.rows" },
+        columns: cellColumns,
+        rowLink: "name",
+        on: {
+          "row-selected": [{ set: "demo.opened", from: "key" }],
+          "link-clicked": [{ set: "demo.followed", from: "href" }],
+        },
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const table = canvas.getByTestId("antd-table");
+    const store = canvas.getByTestId("story-store");
+    await expect(table).toHaveAttribute("data-cell-selection-key", "none");
+    await userEvent.click(bodyCell(canvasElement, "2", "status"));
+    await waitFor(() => expect(store).toHaveTextContent('"followed": "/demo/runs/2"'));
+    await expect(table).toHaveAttribute("data-selected", "2-4/2-4");
+    // A key held: the row is opened, nothing is followed.
+    await userEvent.keyboard("{Meta>}");
+    await userEvent.click(bodyCell(canvasElement, "3", "status"));
+    await userEvent.keyboard("{/Meta}");
+    await waitFor(() => expect(store).toHaveTextContent('"opened": "3"'));
+    await expect(store).toHaveTextContent('"followed": "/demo/runs/2"');
   },
 };
 
@@ -1770,6 +1970,124 @@ export const ActionButtons: Story = {
     await userEvent.click(await page.findByRole("button", { name: "OK" }));
     await waitFor(() => expect(store).toHaveTextContent('"id": "archive"'));
     await expect(store).toHaveTextContent(/"keys": \[\s*"1",\s*"3"\s*\]/);
+  },
+};
+
+/**
+ * The standard `menu` — THREE DOTS in a row, opening a menu of actions the
+ * page describes (what a row has no room to show as icons). Under the
+ * pointer the dots say what they are in a tip — "More actions", or the
+ * `label` the page gave; a PRESS opens the menu and a press closes it, as
+ * does a press anywhere outside it. An item chosen is `row-action` with
+ * `name: "menu"` and `detail: { id }` — after its question, when it has one.
+ */
+export const RowMenu: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-menu"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        ...selectionViewModel,
+        rowActions: [
+          { name: "button", params: { id: "approve", label: "Approve", icon: "check", pinned: true } },
+          {
+            name: "menu",
+            params: {
+              pinned: true,
+              items: [
+                { id: "archive", label: "Archive", icon: "download" },
+                { id: "remove", label: "Remove", icon: "delete", danger: true, confirm: "Remove it?" },
+              ],
+            },
+          },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const store = canvas.getByTestId("story-store");
+    const page = within(canvasElement.ownerDocument.body);
+    const offered = () => page.queryAllByRole("menuitem").map((item) => item.textContent);
+    const dots = within(rowAction(canvasElement, "2", "menu")).getByRole("button", { name: "More actions" });
+    // Under the pointer: the tip, and no menu.
+    await userEvent.hover(dots);
+    await expect(await page.findByRole("tooltip")).toHaveTextContent("More actions");
+    await expect(offered()).toEqual([]);
+    // A press opens the menu — the dots stay in view for it, the tip steps aside — and a press closes it.
+    await userEvent.click(dots);
+    await waitFor(() => expect(offered()).toEqual(["Archive", "Remove"]));
+    await expect(dots).toHaveAttribute("aria-expanded", "true");
+    await expect(dots).toHaveAttribute("data-pinned", "true");
+    await waitFor(() => expect(page.queryByRole("tooltip")).toBeNull());
+    await userEvent.click(dots);
+    await waitFor(() => expect(offered()).toEqual([]));
+    // Open, it closes at a press anywhere outside it.
+    await userEvent.click(dots);
+    await waitFor(() => expect(offered()).toEqual(["Archive", "Remove"]));
+    await userEvent.click(store);
+    await waitFor(() => expect(offered()).toEqual([]));
+    // Nothing of that acted, or opened the row.
+    await expect(store).not.toHaveTextContent('"acted"');
+    await expect(store).not.toHaveTextContent('"opened"');
+
+    // An item chosen: the page hears which, of which row.
+    await userEvent.click(dots);
+    await userEvent.click(await page.findByRole("menuitem", { name: /Archive/ }));
+    await waitFor(() => expect(store).toHaveTextContent('"id": "archive"'));
+    await expect(store).toHaveTextContent('"name": "menu"');
+    await expect(store).toHaveTextContent('"key": "2"');
+    await waitFor(() => expect(offered()).toEqual([]));
+
+    // An item with a question: the choice only asks — where the dots are —, Cancel acts on nothing, OK acts.
+    await userEvent.click(dots);
+    await userEvent.click(await page.findByRole("menuitem", { name: /Remove/ }));
+    await waitFor(() => expect(page.getByText("Remove it?")).toBeVisible());
+    // The dots stay in view while they are asked about.
+    await expect(dots).toHaveAttribute("data-pinned", "true");
+    await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+    // (A closed question stays on the page, out of sight: its buttons are what is gone for a reader.)
+    await waitFor(() => expect(page.queryByRole("button", { name: "Cancel" })).toBeNull());
+    await expect(store).not.toHaveTextContent('"id": "remove"');
+    await userEvent.click(dots);
+    await userEvent.click(await page.findByRole("menuitem", { name: /Remove/ }));
+    await userEvent.click(await page.findByRole("button", { name: "OK" }));
+    await waitFor(() => expect(store).toHaveTextContent('"id": "remove"'));
+    await expect(store).not.toHaveTextContent('"opened"');
+  },
+};
+
+/**
+ * A row's menu NAMED BY THE PAGE (`label`), and — without `pinned` — in view
+ * only with its row under the pointer, like every row action.
+ */
+export const RowMenuNamed: Story = {
+  render: () => (
+    <WidgetStory
+      key="row-menu-named"
+      definition={antdTable}
+      seed={{ demo: { rows } }}
+      viewModel={{
+        ...selectionViewModel,
+        moreActionsText: "Column actions",
+        rowActions: [
+          { name: "menu", params: { label: "Invoice actions", items: [{ id: "archive", label: "Archive" }] } },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const dots = within(rowAction(canvasElement, "1", "menu")).getByRole("button", { name: "Invoice actions" });
+    // Not pinned: out of sight until its row is under the pointer.
+    await expect(dots).toHaveAttribute("data-pinned", "false");
+    await userEvent.hover(dots);
+    await expect(await page.findByRole("tooltip")).toHaveTextContent("Invoice actions");
+    // The column menu's dots say what the table's setting says.
+    await userEvent.unhover(dots);
+    await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+    await userEvent.hover(await page.findByRole("button", { name: "Actions of Name" }));
+    await waitFor(() => expect(page.getAllByRole("tooltip").map((tip) => tip.textContent)).toContain("Column actions"));
   },
 };
 

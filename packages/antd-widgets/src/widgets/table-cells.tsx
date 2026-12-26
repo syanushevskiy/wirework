@@ -4,7 +4,9 @@
  * by name. Render-only: what to show comes from useTableCell. A link is a
  * real anchor — a modifier or middle click is the browser's (a new tab);
  * a plain click is turned into the table's `link-clicked` by the row (see
- * useTable), never a navigation of the widget's own.
+ * useTable), never a navigation of the widget's own; a right click on it is
+ * the table's menu or, when the column's cell says `contextMenu: "browser"`,
+ * the browser's own (`data-menu`).
  */
 import { Tag } from "antd";
 import type { TableColumn, TableRow } from "@wirework/widget-contracts";
@@ -35,7 +37,8 @@ export function TableCell({
       return view.href === undefined ? (
         view.text
       ) : (
-        <a href={view.href} className="ww-table__link">
+        // Whose menu a right click on it opens: the cell selection reads it here (use-cell-selection).
+        <a href={view.href} className="ww-table__link" data-menu={view.menu}>
           {view.text}
         </a>
       );

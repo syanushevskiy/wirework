@@ -114,7 +114,10 @@ export { RefreshItem, ResetFiltersItem, STANDARD_TOOLBAR } from "./widgets/table
 export type { TableRowAction, TableRowActionProps, TableRowActions } from "./hooks/use-row-actions";
 export { defineMenuIcon, defineTableCell, defineTableRowAction, defineTableToolbarItem } from "./pieces";
 export type { ComponentPiece, ReplacingPiece } from "./pieces";
-export { FavoriteAction, STANDARD_ROW_ACTIONS } from "./widgets/row-actions";
+export { FavoriteAction, MenuAction, STANDARD_ROW_ACTIONS } from "./widgets/row-actions";
+// Three dots with a tip and a menu, as the tables have them: for a host's own row action or tool.
+export { MoreMenu } from "./widgets/more-menu";
+export type { MoreMenuItem, MoreMenuProps } from "./widgets/more-menu";
 export { validate } from "./validation";
 export type { ValidationRule, ValidationResult } from "./validation";
 export { LABEL_TONES, VALIDATION_RULES } from "@wirework/widget-contracts";

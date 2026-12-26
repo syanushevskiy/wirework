@@ -147,11 +147,14 @@ export function createAgGridTable({
         filterRow: viewModel.filterRow,
         columnMenu: viewModel.columnMenu,
         columnStateKey: viewModel.columnStateKey,
+        moreActionsText: viewModel.moreActionsText,
         toolbar: viewModel.toolbar,
         filters: viewModel.filters,
         rowActions: viewModel.rowActions,
         rowSelection: viewModel.rowSelection,
         cellSelection: viewModel.cellSelection,
+        cellSelectionKey: viewModel.cellSelectionKey,
+        rowLink: viewModel.rowLink,
         exportName: viewModel.exportName,
         loadingIndicator: viewModel.loadingIndicator,
         height: viewModel.height,
@@ -196,6 +199,9 @@ export function createAgGridTable({
         data-one-line-headers={viewModel.oneLineHeaders}
         data-selected={view.cells.selected}
         data-row-selection={viewModel.rowSelection}
+        // Whose a press is: the rows are links (their pointer says so, styles.css), the cells wait for a key.
+        data-row-link={viewModel.rowLink === "" ? undefined : viewModel.rowLink}
+        data-cell-selection-key={viewModel.cellSelectionKey}
         data-selected-rows={view.selection?.keys.length}
         {...view.cells.root}
         {...tip.root}

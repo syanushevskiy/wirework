@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { infiniteTableContract } from "../infinite-table";
-import { tableContract } from "../table";
+import { MORE_ACTIONS, rowMenuSchema, tableContract } from "../table";
 
 const template = (settings: Record<string, unknown>) => ({ inputs: { rows: "invoices.rows" }, ...settings });
 
@@ -72,5 +72,64 @@ describe("a table's standard buttons", () => {
     expect(refusedAt({ toolbar: [{ name: "button", params: { label: "No id" } }] }, infiniteTableContract)).toEqual([
       "toolbar.0.params.id",
     ]);
+  });
+});
+
+describe("a row's standard menu — its three dots", () => {
+  const items = [
+    { id: "archive", label: "Archive", icon: "download" },
+    { id: "remove", label: "Remove", danger: true, confirm: "Remove it?" },
+  ];
+
+  it("is accepted as the contract describes it, and says More actions unless the page says otherwise", () => {
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items } }] })).toEqual([]);
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items, label: "Invoice", pinned: true } }] })).toEqual(
+      [],
+    );
+    expect(rowMenuSchema.parse({ items })).toMatchObject({ label: "More actions", pinned: false });
+    expect(rowMenuSchema.parse({ items, label: "Invoice actions" }).label).toBe("Invoice actions");
+    expect(MORE_ACTIONS).toBe("More actions");
+  });
+
+  it("is refused where it is wrong: no items, none at all, an item as no button is, two items one id", () => {
+    expect(refusedAt({ rowActions: [{ name: "menu" }] })).toEqual(["rowActions.0.params.items"]);
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items: [] } }] })).toEqual(["rowActions.0.params.items"]);
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items: [{ label: "No id" }] } }] })).toEqual([
+      "rowActions.0.params.items.0.id",
+    ]);
+    expect(
+      refusedAt({ rowActions: [{ name: "menu", params: { items: [{ id: "go", label: "Go", icon: "rocket" }] } }] }),
+    ).toEqual(["rowActions.0.params.items.0.icon"]);
+    // An item is a button's words, not a row button: it is not pinned by itself.
+    expect(
+      refusedAt({ rowActions: [{ name: "menu", params: { items: [{ id: "go", label: "Go", pinned: true }] } }] }),
+    ).toEqual(["rowActions.0.params.items.0"]);
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items: [items[0], items[0]] } }] })).toEqual([
+      "rowActions.0.params.items.1.id",
+    ]);
+    expect(refusedAt({ rowActions: [{ name: "menu", params: { items, label: "" } }] })).toEqual([
+      "rowActions.0.params.label",
+    ]);
+  });
+
+  it("is a row's: the bar has no such tool, and a name like it there is the host's own", () => {
+    expect(refusedAt({ toolbar: [{ name: "menu", params: { anything: 1 } }] })).toEqual([]);
+  });
+
+  it("lets a row be its link and cells wait for a key — neither, as a table comes", () => {
+    const plain = tableContract.viewModel.parse(template({}));
+    expect(plain.rowLink).toBe("");
+    expect(plain.cellSelectionKey).toBe("none");
+    expect(refusedAt({ rowLink: "name", cellSelectionKey: "modifier" })).toEqual([]);
+    expect(refusedAt({ rowLink: "name", cellSelectionKey: "modifier" }, infiniteTableContract)).toEqual([]);
+    expect(refusedAt({ cellSelectionKey: "alt" })).toEqual(["cellSelectionKey"]);
+    expect(refusedAt({ rowLink: 5 })).toEqual(["rowLink"]);
+  });
+
+  it("names the three dots of the column menu by a setting, More actions unless the page says otherwise", () => {
+    expect(tableContract.viewModel.parse(template({})).moreActionsText).toBe("More actions");
+    expect(tableContract.viewModel.parse(template({ moreActionsText: "Pin" })).moreActionsText).toBe("Pin");
+    expect(refusedAt({ moreActionsText: "" })).toEqual(["moreActionsText"]);
+    expect(infiniteTableContract.viewModel.parse(template({})).moreActionsText).toBe("More actions");
   });
 });

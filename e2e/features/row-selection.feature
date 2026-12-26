@@ -136,8 +136,8 @@ Feature: Row selection and bulk actions — rows ticked with checkboxes, and but
   Scenario: The checkboxes stand in the row actions' column, which is no data column
     Given I open the "selection" page
     Then the table has the columns "#, Customer, Amount, Status, Due"
-    # Five columns of 110 pixels, and a checkbox and two buttons of 28 with the cell's 16.
-    And the table needs 650 pixels for its columns
+    # Five columns of 110 pixels, and a checkbox, two buttons and the three dots of 28 with the cell's 16.
+    And the table needs 678 pixels for its columns
     When I open the column menu of the table
     Then the column menu lists "#, Customer, Amount, Status, Due"
 
@@ -287,6 +287,59 @@ Feature: Row selection and bulk actions — rows ticked with checkboxes, and but
     Then the table says 1 row is selected
     And the echo widget at "selection.selected" shows '["INV-1004"]'
 
+  # ------------------------------ a row's three dots ------------------------------
+
+  Scenario: A row's three dots say what they are under the pointer, and open their menu at a press
+    Given I open the "selection" page
+    # In view under the pointer, like the row's other actions.
+    Then the table row "INV-1003" hides the button "More actions"
+    When I rest the pointer on the three dots of the table row "INV-1003"
+    Then the table row "INV-1003" shows the button "More actions"
+    And the three dots say "More actions" under the pointer
+    # The pointer resting on them opens nothing.
+    And the three dots of the table row "INV-1003" are closed
+    When I press the three dots of the table row "INV-1003"
+    Then the three dots of the table row "INV-1003" offer "Mark as sent, Delete…"
+    # A press closes the menu again.
+    When I press the three dots of the table row "INV-1003"
+    Then the three dots of the table row "INV-1003" are closed
+    # Open, it closes at a press anywhere outside it — and nothing of that opens the row.
+    When I press the three dots of the table row "INV-1003"
+    Then the three dots of the table row "INV-1003" offer "Mark as sent, Delete…"
+    When I press the title of the table
+    Then the three dots of the table row "INV-1003" are closed
+    And the echo widget at "selection.opened" shows "∅"
+
+  Scenario: An item of a row's menu acts on its row — after its question, when it has one
+    Given I open the "selection" page
+    When I expand the "events" panel
+    And I choose "Mark as sent" in the three dots of the table row "INV-1001"
+    Then the table row "INV-1001" shows a "info" tag "Sent" for "status"
+    And the echo widget at "selection.last" shows '"Marked INV-1001 as sent"'
+    And the echo widget at "selection.opened" shows "∅"
+    And the event log shows widget "antd-table" event "row-action" with "mark-sent" in its payload
+    When I choose "Delete…" in the three dots of the table row "INV-1005"
+    Then I am asked "Delete this invoice?"
+    When I cancel
+    Then the table has 12 rows
+    When I choose "Delete…" in the three dots of the table row "INV-1005"
+    And I confirm
+    Then the table has 11 rows
+    And the table has no row "INV-1005"
+    And the echo widget at "selection.last" shows '"Deleted INV-1005"'
+
+  Scenario: The three dots are named by the page — and described wrongly they are the page's problem, never dots silently missing
+    Given I open the "selection" page
+    When I edit the state JSON setting "viewModels.widgets.selection.table.default.rowActions" to the JSON '[{ "name": "menu", "params": { "label": "Invoice actions", "pinned": true, "items": [{ "id": "mark-sent", "label": "Mark as sent" }] } }]'
+    # Pinned: in view without the pointer.
+    Then the table row "INV-1003" shows the button "Invoice actions"
+    When I rest the pointer on the three dots of the table row "INV-1003"
+    Then the three dots say "Invoice actions" under the pointer
+    When I edit the state JSON setting "viewModels.widgets.selection.table.default.rowActions" to the JSON '[{ "name": "menu", "params": { "items": [] } }]'
+    Then the cell "table-invoices" shows the problem "rowActions.0.params.items"
+    When I edit the state JSON setting "viewModels.widgets.selection.table.default.rowActions" to the JSON '[{ "name": "menu", "params": { "items": [{ "id": "mark-sent", "label": "Mark as sent" }, { "id": "mark-sent", "label": "Again" }] } }]'
+    Then the cell "table-invoices" shows the problem "rowActions.0.params.items.1.id"
+
   # ------------------- the table as a page author changes it -------------------
 
   Scenario: Without row selection the table has no checkboxes, and its row buttons stay
@@ -296,7 +349,7 @@ Feature: Row selection and bulk actions — rows ticked with checkboxes, and but
     And the table row "INV-1003" has the buttons "mark-paid, remove"
     And the tool "Mark as paid" of the table waits for rows to be selected
     # A checkbox less: 28 pixels.
-    And the table needs 622 pixels for its columns
+    And the table needs 650 pixels for its columns
 
   Scenario: A button added to the bar in the page's JSON is there at once
     Given I open the "selection" page

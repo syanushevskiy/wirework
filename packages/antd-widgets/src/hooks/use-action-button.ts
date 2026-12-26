@@ -1,5 +1,6 @@
 /**
- * The standard `button` — a row action's and a toolbar item's
+ * The standard `button` — a row action's and a toolbar item's — and a row's
+ * standard `menu` (use-more-menu.ts)
  * (doc/ADR/0031-row-selection-and-bulk-actions.md): its `params` read as the
  * contract says. A page's check refuses a table whose button is described
  * wrongly (the contract's `toolbar` and `rowActions` hold a `button` to
@@ -38,12 +39,14 @@ function warnOnce(message: string): void {
 export function useActionButton<Button>(
   schema: ParamsSchema<Button>,
   params: Record<string, unknown>,
+  /** The standard name the params are of: what the console says was left out. */
+  name = "button",
 ): Button | undefined {
   return useMemo(() => {
     const read = schema.safeParse(params);
     if (read.success) return read.data;
     const [issue] = read.error.issues;
-    warnOnce(`table: a "button" is left out — ${issue?.path.join(".") ?? ""}: ${issue?.message ?? "invalid params"}`);
+    warnOnce(`table: a "${name}" is left out — ${issue?.path.join(".") ?? ""}: ${issue?.message ?? "invalid params"}`);
     return undefined;
-  }, [schema, params]);
+  }, [schema, params, name]);
 }
