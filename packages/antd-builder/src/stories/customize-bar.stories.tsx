@@ -35,6 +35,8 @@ const meta = {
   title: "Builder/CustomizeBar",
   component: Customized,
   args: { target: "user", knownRoles: ["qa", "admin"], onCommit: fn() },
+  // The code of the dialogs is there before a story begins: how long it takes to arrive is not what the stories are about.
+  loaders: [() => import("../customize-dialogs")],
   argTypes: {
     editLock: { control: "select", options: [undefined, "permission", "loading"] },
     target: { control: "select", options: ["user", "base"] },
@@ -45,6 +47,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const page = () => within(document.body);
+
+/**
+ * An entry of a menu that was just opened. The menu takes the keyboard three frames after it opens, whatever was chosen
+ * by then: pressed sooner than a person can, the entry's dialog would lose the keyboard to it, and what is typed with it.
+ */
+async function entryOf(name: RegExp): Promise<HTMLElement> {
+  const entry = await page().findByRole("menuitem", { name });
+  await waitFor(() => expect(entry.closest('[role="menu"]')).toContainElement(document.activeElement as HTMLElement));
+  return entry;
+}
 
 /** A page taller than the window, however little is on it. */
 const tall: NonNullable<Story["decorators"]> = [
@@ -125,7 +137,7 @@ export const EditingAsksBeforeDiscarding: Story = {
 export const SavingAsANewView: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByTestId("view-actions"));
-    await userEvent.click(await page().findByText("Save as a new version…"));
+    await userEvent.click(await entryOf(/Save as a new version…/));
     const dialog = await page().findByRole("dialog");
     await expect(within(dialog).getByTestId("view-audience")).toHaveTextContent("Saved for: Only me");
     const name = within(dialog).getByTestId("view-name");
@@ -173,7 +185,7 @@ export const KeepingTheOldVersionToo: Story = {
     await expect(canvas.getByTestId("pending-changes")).toHaveTextContent("1 change, not saved yet.");
 
     await userEvent.click(arrow);
-    await userEvent.click(await page().findByRole("menuitem", { name: /Save as a new version…/ }));
+    await userEvent.click(await entryOf(/Save as a new version…/));
     const name = await page().findByTestId("view-name");
     await userEvent.clear(name);
     await userEvent.type(name, "empty{Enter}");

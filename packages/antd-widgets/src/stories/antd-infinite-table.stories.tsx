@@ -331,7 +331,8 @@ export const AsksForMore: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByTestId("story-store")).toHaveTextContent('"asked": 3');
+    // The browser says that the end is in view a frame or two after the list is drawn.
+    await waitFor(() => expect(canvas.getByTestId("story-store")).toHaveTextContent('"asked": 3'));
     await expect(canvas.getByTestId("infinite-table-status")).toHaveTextContent("3 of 10");
   },
 };

@@ -11,6 +11,9 @@ const meta = {
   title: "Builder/PageStructure",
   component: Customized,
   args: { text: true, target: "base", onCommit: fn() },
+  // The code of the editor and of the dialogs is there before a story begins: how long it takes to arrive is not what
+  // the stories are about.
+  loaders: [() => Promise.all([import("../structure-editor"), import("../customize-dialogs")])],
 } satisfies Meta<typeof Customized>;
 
 export default meta;
@@ -231,8 +234,12 @@ export const FromOneDifferenceToTheNext: Story = {
     }
 
     // The rows that were removed are no text: with a double click on them, a key changes nothing.
-    const [row] = text.querySelectorAll('[data-change="removed"] .cm-deletedLine');
-    if (row === undefined) throw new Error("nothing was removed");
+    // They get their mark when the editor measures itself, a frame after the text has changed.
+    const row = await waitFor(() => {
+      const [first] = text.querySelectorAll('[data-change="removed"] .cm-deletedLine');
+      if (first === undefined) throw new Error("nothing was removed");
+      return first;
+    });
     await userEvent.dblClick(row);
     await userEvent.keyboard("{Backspace}{Enter}x");
     await expect(await copied(text)).toBe(CHANGED);
