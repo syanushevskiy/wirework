@@ -11,7 +11,15 @@ export { lazyComponent, loadingOf } from "./lazy";
 export type { ComponentLoader, LazyComponent, LazyOptions, Loaded, Loading } from "./lazy";
 export { preloadPage } from "./usePreload";
 export { defineLayoutEngine } from "./layout";
-export type { Beside, LayoutRendererProps, NewWidgetAsked, ReactLayoutEngine } from "./layout";
+export type {
+  Beside,
+  LayoutEngineDefinition,
+  LayoutEngineRules,
+  LayoutRendererProps,
+  NewWidgetAsked,
+  ReactLayoutEngine,
+} from "./layout";
+export type { LayoutPlacesOf, Place } from "./LayoutPlaces";
 export { CellChrome } from "./CellChrome";
 export type { CellChromeProps, ResetLayout, WrapCell } from "./CellChrome";
 export { NestedLayout } from "./NestedLayout";

@@ -70,10 +70,34 @@ function placeOf(root: HTMLElement, cellId: string): HTMLElement | undefined {
   return [place, tools].find((element) => element != null && element.getClientRects().length > 0) ?? undefined;
 }
 
-/** Leads the eye and the keyboard to the cell that came. Nothing while the page is out of reach (its text in its place). */
-export function useArrival(root: RefObject<HTMLElement | null>, arrived: ArrivedCell | undefined): void {
+/** Whether the person went on to something else since `before` had the focus: a dialog over the page, or a field. */
+function isElsewhere(root: HTMLElement | null, before: Element | null): boolean {
+  const now = document.activeElement;
+  if (now === null || now === before) return false;
+  const dialog = now.closest('[role="dialog"]');
+  return (
+    (dialog !== null && !dialog.contains(root)) ||
+    now.matches('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+  );
+}
+
+/**
+ * Leads the eye and the keyboard to the cell that came. Nothing while the page is out of reach (its text in its place).
+ * While the engine's library is on its way (`isWaiting`) no cell stands anywhere: it is led to when the library is
+ * there — and only marked when the person has gone on to something else by then, whose next letter it would take.
+ */
+export function useArrival(
+  root: RefObject<HTMLElement | null>,
+  arrived: ArrivedCell | undefined,
+  isWaiting: boolean,
+): void {
+  const waited = useRef<{ arrived: ArrivedCell; focus: Element | null } | undefined>(undefined);
   useEffect(() => {
-    if (arrived === undefined || root.current === null || root.current.closest("[inert]") !== null) return undefined;
+    if (arrived !== undefined && isWaiting) waited.current = { arrived, focus: document.activeElement };
+  }, [arrived, isWaiting]);
+  useEffect(() => {
+    if (arrived === undefined || isWaiting || root.current === null || root.current.closest("[inert]") !== null)
+      return undefined;
     let place: HTMLElement | undefined;
     let frame = 0;
     const look = (left: number): void => {
@@ -83,6 +107,8 @@ export function useArrival(root: RefObject<HTMLElement | null>, arrived: Arrived
         return;
       }
       place.setAttribute("data-arrived", "true");
+      const before = waited.current?.arrived === arrived ? waited.current : undefined;
+      if (before !== undefined && isElsewhere(root.current, before.focus)) return;
       place.scrollIntoView({ block: "center" });
       const { cellId, layoutPath } = arrived;
       const tools = `.ww-cell-actions [data-cell="${CSS.escape(cellId)}"]`;
@@ -97,5 +123,5 @@ export function useArrival(root: RefObject<HTMLElement | null>, arrived: Arrived
       cancelAnimationFrame(frame);
       place?.removeAttribute("data-arrived");
     };
-  }, [root, arrived]);
+  }, [root, arrived, isWaiting]);
 }

@@ -2,12 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { layoutEngineProblems } from "@wirework/engine";
 import { reactGridLayoutEngine } from "../engine";
+import { reactGridLayoutEngine as lazyEngine } from "../lazy";
 
 const cell = (id: string) => ({ id, widget: "w", model: `widgets.${id}`, template: "default" });
 
 describe("reactGridLayoutEngine", () => {
   it("keeps every layout-engine promise", () => {
     expect(layoutEngineProblems(reactGridLayoutEngine)).toEqual([]);
+    expect(layoutEngineProblems(lazyEngine)).toEqual([]);
   });
 
   it("appends each cell as a full-width band below the lowest one", () => {

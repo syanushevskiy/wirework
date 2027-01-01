@@ -109,6 +109,18 @@
   animation: ww-loading-in 1ms linear 200ms both;
 }
 
+/* The places of a page's widgets while the library that lays them out is on its way: each as quiet as one of those. */
+.ww-layout-places {
+  position: relative;
+}
+
+.ww-layout-place {
+  position: absolute;
+  border-radius: 0.25rem;
+  background: var(--ww-color-loading, var(--ant-color-fill-quaternary, #f1f5f9));
+  animation: ww-loading-in 1ms linear 200ms both;
+}
+
 @keyframes ww-loading-in {
   from {
     opacity: 0;
@@ -118,6 +130,11 @@
 /* The problem of code that did not arrive carries its own way out. */
 .ww-widget-error .ww-cell-action {
   margin-left: 0.25rem;
+}
+
+/* The same for a whole layout, with a sentence on either side of the button. */
+.ww-page-problem .ww-cell-action {
+  margin: 0 0.25rem;
 }
 
 /* ---- one widget alone (doc/ADR/0027-one-widget-alone.md) ---- */

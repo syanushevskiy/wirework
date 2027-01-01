@@ -3,9 +3,11 @@
  * `renderer` slot is a React component receiving LayoutRendererProps.
  * Engine packages (@wirework/engine-*) build plugins with `defineLayoutEngine`.
  */
-import type { ComponentType, ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import type { LayoutEngine, NewCellPlace, PageViewModel } from "@wirework/schema";
 import type { ResolvedCell } from "@wirework/engine";
+import { lazyLayout, type ComponentLoader } from "./lazy";
+import { LayoutPlaces, type LayoutPlacesOf } from "./LayoutPlaces";
 
 export interface LayoutRendererProps<T extends PageViewModel = PageViewModel, C = unknown> {
   /** The page template, validated by this engine. */
@@ -47,7 +49,42 @@ export type ReactLayoutEngine<T extends PageViewModel = PageViewModel, C = unkno
   ComponentType<LayoutRendererProps<T, C>>
 >;
 
-/** Identity helper for authoring React layout engines with full type inference. */
-export function defineLayoutEngine<T extends PageViewModel, C>(def: ReactLayoutEngine<T, C>): ReactLayoutEngine<T, C> {
-  return def;
+/** The renderer itself, its library in the bundle of whoever imports the engine. */
+interface EagerRenderer<T extends PageViewModel, C> {
+  renderer: ComponentType<LayoutRendererProps<T, C>>;
+  load?: undefined;
+}
+
+/**
+ * The renderer's code — and with it the library that draws the layout — asked for by the first page that uses the
+ * engine (doc/ADR/0018-lazy-widgets.md): `load: () => import("./GridstackView")`, the module's default export being the
+ * renderer. Everything else of the engine is there from the start: a page is checked, edited and imported without it.
+ */
+interface LazyRenderer<T extends PageViewModel, C> {
+  load: ComponentLoader<LayoutRendererProps<T, C>>;
+  renderer?: undefined;
+}
+
+/** All of an engine but what draws it: no library in it. An engine package exports it for a host that says its own `load`. */
+export interface LayoutEngineRules<T extends PageViewModel, C> extends Omit<ReactLayoutEngine<T, C>, "renderer"> {
+  /** Where the widgets will stand, told from the template alone: shown while the renderer is on its way, so nothing jumps. */
+  places?: (template: T) => LayoutPlacesOf;
+}
+
+export type LayoutEngineDefinition<T extends PageViewModel, C> = LayoutEngineRules<T, C> &
+  (EagerRenderer<T, C> | LazyRenderer<T, C>);
+
+/** An engine as an author writes it, with full type inference: its renderer given as `renderer`, or as `load`. */
+export function defineLayoutEngine<T extends PageViewModel, C>(
+  definition: LayoutEngineDefinition<T, C>,
+): ReactLayoutEngine<T, C> {
+  const { load, renderer, places, ...engine } = definition;
+  if (load === undefined) return { ...engine, renderer };
+  return {
+    ...engine,
+    renderer: lazyLayout(load, {
+      name: engine.name,
+      places: ({ template }) => createElement(LayoutPlaces, { places: places?.(template) }),
+    }),
+  };
 }

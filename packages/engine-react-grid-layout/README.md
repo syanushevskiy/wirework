@@ -11,3 +11,9 @@ layoutEngines.register(reactGridLayoutEngine); // page templates use engine: "re
 
 A drop or resize while editing reports placements by cell id. Exports:
 `reactGridLayoutEngine`, the template and placement schemas and their types.
+
+The library is in the application's first file. To load it with the first page
+that uses it, import the same engine from `@wirework/engine-react-grid-layout/lazy`; the stylesheet stays
+(doc/ADR/0018-lazy-widgets.md, "Layout engines"). That entry also exports the
+two halves, `reactGridLayoutRules` and `loadGridLayoutView`, for a host that wraps the
+loading in something of its own.

@@ -8,6 +8,7 @@
  */
 import type { ComponentType } from "react";
 import type { AnyWidgetDefinition, WidgetPreviewSpec, WidgetProps } from "@wirework/schema";
+import { AsksAgain } from "./lazy";
 import { useWidgetPreview } from "./useWidgetPreview";
 import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
 
@@ -49,7 +50,9 @@ export function WidgetPreview({
           </div>
         ) : (
           <WidgetErrorBoundary widgetType={definition.type}>
-            <Widget viewModel={parsed.viewModel} store={readable} emit={emit} />
+            <AsksAgain value={false}>
+              <Widget viewModel={parsed.viewModel} store={readable} emit={emit} />
+            </AsksAgain>
           </WidgetErrorBoundary>
         )}
       </div>

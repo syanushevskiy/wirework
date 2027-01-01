@@ -31,7 +31,7 @@ gets a new record that says which it supersedes.
 | [0015](0015-more-widgets.md)                   | More widgets on Ant Design           | Accepted — built (the repeater still to be designed)                |
 | [0016](0016-table-filters-and-cards.md)        | In-table filters and rows as cards   | Accepted — partly built (the filter row; the cards not)             |
 | [0017](0017-versioning-and-upgrades.md)        | Versions and upgrades                | Accepted — the data format built; the release tooling not           |
-| [0018](0018-lazy-widgets.md)                   | Lazy widgets                         | Accepted — phase 1 built                                            |
+| [0018](0018-lazy-widgets.md)                   | Lazy widgets                         | Accepted — phase 1 and the layout engines of phase 2 built          |
 | [0019](0019-security.md)                       | Security                             | Proposed — a review of 0001–0018; finding 1 fixed, the rest open    |
 | [0020](0020-row-actions.md)                    | Row actions                          | Accepted — built                                                    |
 | [0021](0021-table-height.md)                   | Table height                         | Accepted — built for the infinite table (the plain table not)       |

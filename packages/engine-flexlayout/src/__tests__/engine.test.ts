@@ -3,6 +3,7 @@ import { Actions, DockLocation, Model, type Action, type IJsonModel } from "flex
 import { describe, expect, it } from "vitest";
 import { layoutEngineProblems } from "@wirework/engine";
 import { flexLayoutEngine } from "../engine";
+import { flexLayoutEngine as lazyEngine } from "../lazy";
 import type { FlexLayoutModelJson } from "../schema";
 import { addTab, asWritten, emptyModel, reconcile, removeTab, tabIds } from "../tree";
 
@@ -27,6 +28,7 @@ const selectedOf = (model: FlexLayoutModelJson): unknown =>
 describe("flexLayoutEngine", () => {
   it("keeps every layout-engine promise", () => {
     expect(layoutEngineProblems(flexLayoutEngine)).toEqual([]);
+    expect(layoutEngineProblems(lazyEngine)).toEqual([]);
   });
 
   it("applyChange reconciles the library's model with the cell list", () => {

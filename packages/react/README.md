@@ -75,7 +75,8 @@ ww-<name>` in the host's stylesheet.
   that implements a contract: ports, events and view model come from it,
   the component is yours.
 - `defineLayoutEngine` (`ReactLayoutEngine`, `LayoutRendererProps`) — a
-  layout-engine plugin whose renderer is a React component.
+  layout-engine plugin whose renderer is a React component, given as
+  `renderer`, or as `load` for one that brings a library (below).
 
 ## Lazy widgets
 
@@ -106,6 +107,30 @@ export const codeEditor = implementContract(codeEditorContract, {
 - The contract's module must not import the component's module, not even
   for a value: one import and the split is gone. Import the component's
   stylesheet in the component's module, so it travels with the chunk.
+
+### A layout engine's library
+
+A layout engine is late in the same way: `load` in place of `renderer`.
+
+```ts
+export const myEngine = defineLayoutEngine({
+  ...myRules, // LayoutEngineRules: name, template, the operations — and `places`
+  load: () => import("./MyView"), // the module's default export is the renderer
+});
+```
+
+- Everything but the renderer is there from the start: a page is checked,
+  edited and imported without the library. Only the renderer's module may
+  import it.
+- The page asks for it when it opens, says `data-loading="true"` meanwhile
+  and shows a quiet block where each widget will stand, or each pane of
+  tabs. `places(template)` says where, as CSS lengths (`LayoutPlacesOf`,
+  `Place`); without it there is one block.
+- When it does not arrive, the page says so with "Load again"
+  (`layout-error`), and `onError` hears `{ in: "layout", engine, error }`.
+- The shipped engines with a library have an entry for it:
+  `@wirework/engine-flexlayout/lazy`, `@wirework/engine-gridstack/lazy`,
+  `@wirework/engine-react-grid-layout/lazy`.
 
 ## Hooks
 

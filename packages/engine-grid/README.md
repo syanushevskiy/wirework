@@ -32,3 +32,8 @@ lowest one, `cellRows` high — twice that when appended `"tall"` (a
 and the cells around it make room;
 `applyChange` moves the cells a change names and ignores unknown ids;
 `validate` names a cell wider than the grid.
+
+`gridPlaces(template, { rowHeight, gap, edge })` (`GridMeasures`) says where
+the cells will stand, before a library is there to draw them: an engine whose
+library is loaded late gives it as `places`
+(doc/ADR/0018-lazy-widgets.md, "Layout engines").

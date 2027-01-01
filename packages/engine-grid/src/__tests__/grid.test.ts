@@ -1,6 +1,6 @@
 /** The grid operations both grid engines are built on. */
 import { describe, expect, it } from "vitest";
-import { gridOperations, gridPlacementsSchema, type GridTemplate } from "../index";
+import { gridOperations, gridPlacementsSchema, gridPlaces, type GridTemplate } from "../index";
 
 interface Template extends GridTemplate {
   engine: "test-grid";
@@ -114,6 +114,15 @@ describe("gridOperations", () => {
     const template: Template = { engine: "test-grid", cells: [{ ...cell("a"), x: 8, y: 0, w: 6, h: 1 }] };
     expect(grid.validate(template)).toEqual(["cells[0] (#a) exceeds the grid: x 8 + w 6 > 12 columns"]);
     expect(grid.validate(grid.empty())).toEqual([]);
+  });
+
+  it("finds the place of a cell a billion rows down, or below one as high, as fast as any other", () => {
+    const far = 1_000_000_000;
+    const at = (id: string, y: number, h: number) => ({ ...cell(id), x: 0, y, w: 12, h });
+    const topsOf = (...cells: Template["cells"]) =>
+      gridPlaces({ engine: "test-grid", cells }, { rowHeight: 1, gap: 0, edge: 0 }).cells.map(({ top }) => top);
+    expect(topsOf(at("a", 0, 2), at("b", far, 1))).toEqual(["0px", "2px"]);
+    expect(topsOf(at("a", 0, far), at("b", 5, 1))).toEqual(["0px", `${far}px`]);
   });
 
   it("refuses a placement that is not whole and positive", () => {

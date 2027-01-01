@@ -2,12 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { layoutEngineProblems } from "@wirework/engine";
 import { gridstackEngine } from "../engine";
+import { gridstackEngine as lazyEngine } from "../lazy";
 
 const cell = (id: string) => ({ id, widget: "w", model: `widgets.${id}`, template: "default" });
 
 describe("gridstackEngine", () => {
   it("keeps every layout-engine promise", () => {
     expect(layoutEngineProblems(gridstackEngine)).toEqual([]);
+    expect(layoutEngineProblems(lazyEngine)).toEqual([]);
   });
 
   it("applyChange moves reported cells only and ignores unknown ids", () => {

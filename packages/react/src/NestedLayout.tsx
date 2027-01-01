@@ -4,6 +4,7 @@
  * Nothing is editable in place — a container's content is edited where a
  * page is edited.
  */
+import { useCellLoading } from "./lazy";
 import { PageContext } from "./PageContext";
 import { useNestedLayout } from "./useNestedLayout";
 
@@ -20,6 +21,11 @@ export interface NestedLayoutProps {
 
 export function NestedLayout({ template, path = "content" }: NestedLayoutProps) {
   const layout = useNestedLayout(template, path);
+  // An engine whose library is on its way (doc/ADR/0018-lazy-widgets.md), as a page has it.
+  const loading = useCellLoading(layout.kind === "layout" ? layout.Renderer : undefined, (error) => {
+    if (layout.kind !== "layout") return;
+    layout.scope.onError?.({ in: "layout", engine: layout.template.engine, error, info: { componentStack: null } });
+  });
   if (layout.kind === "preview") {
     return (
       <div className="ww-layout-preview" data-testid="layout-preview">
@@ -43,6 +49,7 @@ export function NestedLayout({ template, path = "content" }: NestedLayoutProps) 
         data-page={scope.page}
         data-engine={layout.template.engine}
         data-nested={scope.depth}
+        {...(loading ? { "data-loading": "true" } : {})}
       >
         <Renderer
           template={layout.template}

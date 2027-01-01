@@ -12,7 +12,15 @@
  * however many cells show the component, and may be asked for ahead of the
  * first render (`preload`, usePreload.ts).
  */
-import { useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 /** What `import("./file")` gives: a module whose default export is the component. */
 export type ComponentLoader<P> = () => Promise<{ default: ComponentType<P> }>;
@@ -29,6 +37,13 @@ export interface LazyOptions {
   minHeight?: string | undefined;
   /** What the placeholder says: for something small that opens at a press, where an empty box looks broken. Absent, nothing. */
   waiting?: ReactNode;
+}
+
+/** … and of a layout engine's renderer, which stands for a whole page: what is drawn meanwhile comes from the template. */
+export interface LazyLayoutOptions<P> {
+  /** The engine's name. */
+  name: string;
+  places: (props: P) => ReactNode;
 }
 
 export type Loaded<P> =
@@ -48,11 +63,24 @@ export interface Loading<P = never> {
 
 const LOADING = Symbol.for("wirework.loading");
 
+/**
+ * Whether what is shown here asks again by itself for code that did not arrive. A preview does not: it is mounted anew
+ * with every letter typed beside it, and each time every cell of the page with that widget would load and fail again.
+ */
+export const AsksAgain = createContext(true);
+
 export type LazyComponent<P> = ComponentType<P> & { [LOADING]: Loading<P> };
 
 const asError = (thrown: unknown): Error => (thrown instanceof Error ? thrown : new Error(String(thrown)));
 
-export function lazyComponent<P extends object>(load: ComponentLoader<P>, options: LazyOptions): LazyComponent<P> {
+/** What stands in the component's place: while its code is on the way, and when it did not arrive. */
+interface Stand<P> {
+  name: string;
+  waiting: (props: P) => ReactNode;
+  failed: (error: Error, retry: () => void) => ReactNode;
+}
+
+function lazily<P extends object>(load: ComponentLoader<P>, stand: Stand<P>): LazyComponent<P> {
   let current: Loaded<P> = { status: "idle" };
   const listeners = new Set<() => void>();
   const move = (next: Loaded<P>): void => {
@@ -85,29 +113,41 @@ export function lazyComponent<P extends object>(load: ComponentLoader<P>, option
 
   function Lazy(props: P) {
     const loaded = useSyncExternalStore(loading.subscribe, loading.snapshot, loading.snapshot);
-    // Shown without anybody having asked ahead (a preview, a widget that just appeared): ask now.
-    useEffect(() => loading.preload(), []);
+    // Shown without anybody having asked ahead (a preview, a widget that just appeared): ask now. Shown AGAIN after its
+    // code did not arrive — the person left the page and came back —: ask again, without a press.
+    const asksAgain = useContext(AsksAgain);
+    useEffect(() => {
+      loading.preload();
+      if (asksAgain) loading.retry();
+    }, [asksAgain]);
     if (loaded.status === "ready") {
       const Component = loaded.component;
       return <Component {...props} />;
     }
-    if (loaded.status === "failed") {
-      return (
-        <div
-          role="alert"
-          className="ww-widget-error"
-          data-testid="widget-error"
-          data-widget={options.name}
-          data-problem="load-failed"
-        >
-          {options.failed ?? `"${options.name}" could not be loaded: ${loaded.error.message}`}{" "}
-          <button type="button" className="ww-cell-action" data-testid="widget-load-again" onClick={loading.retry}>
-            Load again
-          </button>
-        </div>
-      );
-    }
-    return (
+    return loaded.status === "failed" ? stand.failed(loaded.error, loading.retry) : stand.waiting(props);
+  }
+  Lazy.displayName = `Lazy(${stand.name})`;
+  return Object.assign(Lazy, { [LOADING]: loading });
+}
+
+export function lazyComponent<P extends object>(load: ComponentLoader<P>, options: LazyOptions): LazyComponent<P> {
+  return lazily(load, {
+    name: options.name,
+    failed: (error, retry) => (
+      <div
+        role="alert"
+        className="ww-widget-error"
+        data-testid="widget-error"
+        data-widget={options.name}
+        data-problem="load-failed"
+      >
+        {options.failed ?? `"${options.name}" could not be loaded: ${error.message}`}{" "}
+        <button type="button" className="ww-cell-action" data-testid="widget-load-again" onClick={retry}>
+          Load again
+        </button>
+      </div>
+    ),
+    waiting: () => (
       <div
         role="status"
         aria-busy="true"
@@ -119,10 +159,48 @@ export function lazyComponent<P extends object>(load: ComponentLoader<P>, option
       >
         {options.waiting}
       </div>
-    );
-  }
-  Lazy.displayName = `Lazy(${options.name})`;
-  return Object.assign(Lazy, { [LOADING]: loading });
+    ),
+  });
+}
+
+/**
+ * A layout engine's renderer whose library is asked for by the pages that use it: the same loading, drawn for a whole
+ * page — the places of its widgets meanwhile, and one sentence with "Load again" when the library does not arrive. A
+ * file that a new version of the application replaced never does: then only the page loaded again helps, and it says so.
+ */
+export function lazyLayout<P extends object>(
+  load: ComponentLoader<P>,
+  options: LazyLayoutOptions<P>,
+): LazyComponent<P> {
+  return lazily(load, {
+    name: options.name,
+    failed: (_error, retry) => (
+      <div
+        role="alert"
+        className="ww-page-problem"
+        data-testid="layout-error"
+        data-engine={options.name}
+        data-problem="load-failed"
+      >
+        The layout could not be loaded.{" "}
+        <button type="button" className="ww-cell-action" data-testid="layout-load-again" onClick={retry}>
+          Load again
+        </button>{" "}
+        If that does not help, reload the page.
+      </div>
+    ),
+    waiting: (props) => (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading the layout"
+        className="ww-layout-loading"
+        data-testid="layout-loading"
+      >
+        {options.places(props)}
+      </div>
+    ),
+  });
 }
 
 /** The loading of a component, when it is a lazy one (a definition's `component` and `renderer` are opaque slots). */
@@ -138,9 +216,11 @@ const neverChanges = (): (() => void) => () => undefined;
 const nothingToLoad = (): Loaded<never> => NOTHING;
 
 /**
- * What a cell says about its widget's code: whether it is on the way
+ * What a cell says about its widget's code, and a page about its engine's: whether it is on the way
  * (`data-loading`), and a failure reported to the host once — the
  * placeholder and the problem themselves are the lazy component's own.
+ * Only what fails while the cell is there is told: what failed on an
+ * earlier visit is asked for again by this one, and may arrive.
  */
 export function useCellLoading(component: unknown, onError?: (error: Error) => void): boolean {
   const loading = loadingOf(component);
@@ -149,11 +229,18 @@ export function useCellLoading(component: unknown, onError?: (error: Error) => v
     loading?.snapshot ?? nothingToLoad,
     loading?.snapshot ?? nothingToLoad,
   );
-  const error = loaded.status === "failed" ? loaded.error : undefined;
+  // The host's reporter may be a new function every render: the one of the moment is told.
+  const reporter = useRef(onError);
   useEffect(() => {
-    if (error !== undefined) onError?.(error);
-    // The reporter is the host's and may be a new function every render: one report per failure.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [error]);
+    reporter.current = onError;
+  });
+  useEffect(
+    () =>
+      loading?.subscribe(() => {
+        const now = loading.snapshot();
+        if (now.status === "failed") reporter.current?.(now.error);
+      }),
+    [loading],
+  );
   return loading !== undefined && (loaded.status === "idle" || loaded.status === "loading");
 }

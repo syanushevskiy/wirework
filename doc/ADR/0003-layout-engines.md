@@ -99,6 +99,14 @@ The React adapter narrows the renderer slot (`ReactLayoutEngine`,
   onNewWidget?({ place, beside, opener }) } // a new widget is wanted at a place of this engine's
 ```
 
+An engine that draws with a library may leave it out of what every visitor
+downloads: `load: () => import("./MyView")` in place of `renderer`, the
+module's default export being the component (ADR-0018, "Layout engines").
+Then nothing but that module may import the library. `places(template)`,
+optional, says where the widgets will stand, as CSS lengths, for the page to
+show meanwhile. The three shipped engines with a library have a second entry
+for this, `/lazy`: the same engine, its library late.
+
 ### Registry and checks
 
 - The engine registry (`createLayoutEngines`) is as strict as the widget one.
@@ -173,7 +181,8 @@ A new package:
 1. define the template schema;
 2. implement the operations (`empty`, `cells`, `appendCell`, `removeCell`,
    `applyChange`, optional `placeCell` and `validate`);
-3. write the renderer against `LayoutRendererProps`;
+3. write the renderer against `LayoutRendererProps`, in a module of its own
+   where it brings a library (`load`, above);
 4. scope the stylesheet under the renderer's own root class (engines share
    item class names);
 5. add a unit test asserting `layoutEngineProblems(engine)` is empty;

@@ -1,6 +1,6 @@
 # ADR-0018: Lazy widgets — a widget's code is loaded by the pages that show it
 
-- **Status:** Accepted — phase 1 built
+- **Status:** Accepted — phase 1 built, and the layout engines of phase 2
 - **Deciders:** the product owner
 
 ## 1. Decision
@@ -10,7 +10,10 @@ loaded on demand. An implementation says `load: () => import("./file")`
 instead of `component`, and the adapter (`@wirework/react`) does the rest:
 the page asks for the code of the widgets it shows, a cell shows a quiet
 placeholder until its widget arrives, and code that does not arrive is that
-one cell's problem, with "Load again". Phase 1 is built; phases 2 and 3 are not.
+one cell's problem, with "Load again". A layout engine is loaded the same
+way where the host asks for it: its rules at boot, its library with the
+first page laid out with it. Phase 1 and the layout engines of phase 2 are
+built; the rest of phase 2 and phase 3 are not.
 
 ## 2. Problem
 
@@ -29,8 +32,8 @@ refuse useful widgets just to keep the first screen fast.
 - In: downloading a widget's code only when a page that shows it opens;
   what the user sees while it downloads; what happens when the download
   fails; an automatic check that this keeps working.
-- Not in: the same for layout engines and for the builder's widget
-  previews — later steps.
+- In since 28 December 2026: the same for a layout engine's library.
+- Not in: the same for the builder's widget previews — a later step.
 
 **Acceptance criteria.**
 
@@ -99,9 +102,7 @@ export const monacoEditor = implementContract(codeEditorContract, {
   dialog's content, a tab or a panel not yet opened.
 - `preloadPage(input)` is exported for a host's router: start a page's
   chunks on the menu item's hover.
-- A layout engine's renderer may be a `lazyComponent` and is preloaded with
-  the page. The engine's pure half (`template`, `cells`, `applyChange`,
-  `validate`) stays eager, as a widget's contract does.
+- A layout engine's renderer that is late is asked for with them (below).
 
 ### What the cell shows meanwhile
 
@@ -123,6 +124,71 @@ with `data-problem="load-failed"`, the message and a "Load again" button
 (`widget-load-again`) that asks once more. The rest of the page works. The
 host hears it through `onError`, as it hears a crash; a host that wants to
 reload the application on a stale chunk does it there.
+
+### Layout engines
+
+Three of the five shipped engines draw with a library: 360 kB together
+(97 kB gzipped), and most pages use one of them or none. So an engine has
+two halves.
+
+- **The rules**: its name, the template's schema and the operations on it.
+  They need no library and are registered at boot. A page is checked,
+  edited, imported and exported without the library, on a server too.
+- **The renderer**, and with it the library. This half may be late.
+
+A host that registers an engine as before changes nothing: the library is
+in its first file. To have it late, it changes one import:
+
+```ts
+import { flexLayoutEngine } from "@wirework/engine-flexlayout/lazy";
+```
+
+The engine's name, its page files and its stylesheet stay the same. A host
+that wraps the loading in something of its own takes the parts
+(`flexLayoutRules`, `loadFlexLayoutView`). The author of an engine writes
+`load` in place of `renderer` (`defineLayoutEngine`, ADR-0003).
+
+What a page does then:
+
+- It asks for the library together with its lazy widgets' code, before the
+  first render. The library stays loaded for every later page.
+- Until it is there, the page says `data-loading="true"` and shows a quiet
+  block where each widget will stand (on FlexLayout one for each pane, whose
+  tabs share it), as high as the whole will be. The engine tells the places
+  from the template alone (`places`); without that it is one block. As in a
+  cell, nothing shows for the first 200 ms.
+- The widgets are not there yet, so a table asks for its data only then.
+- An edit may begin before the library is there. A widget added meanwhile
+  gets its block, and is led to once it stands. A person who is in a dialog
+  or a field by then stays there: the widget is only marked.
+- A library that does not arrive is said in one sentence, with "Load
+  again". The rest of the application works, the host hears it through
+  `onError`, and opening the page again asks for it again — a lazy
+  widget's code too, but not a builder's preview of it, which is mounted
+  anew with every letter. A file that a new version replaced never comes: the
+  sentence ends with the advice to reload the page.
+- A card with a layout of its own does the same inside the card. It asks
+  when it is mounted.
+
+What to know:
+
+- One value import of the library in an engine's rules puts all of it back
+  into the first file, and no test of behaviour notices. A test of each
+  `/lazy` entry does (`lazy.test.ts`), and the bundle check for the two that
+  are late in the demo.
+- FlexLayout's own check of a document needs the whole library. So
+  `model-check.ts` says the same rules without it. A test compares the two
+  over thousands of documents, and fails when an update of the library
+  changes them.
+- `places` repeats what a library computes. A test of each engine holds it
+  to the library. FlexLayout's borders are not counted: only the library
+  knows how wide it draws them, so on a page with borders the panes move by
+  that much when it arrives.
+- The stylesheets stay in the first download: 36 kB, 5.5 kB gzipped.
+- The page's `load` event comes before its widgets' while the library is on
+  its way. On gridstack and FlexLayout it always did, late or not. With
+  react-grid-layout late, the first opening has another order than the
+  later ones: a page must not count on it.
 
 ### What a lazy widget's author must know
 
@@ -164,18 +230,24 @@ they are on their way: it stays as it is read, with a line above it.
   through the demo's request tracking (`loadedCode`, `api/requests.ts`), so
   the slow-server steps hold their code back, and `wirework.loaded()` lists
   the code that arrived. That list is the demo's, not the adapter's.
+- The libraries of FlexLayout and gridstack, through the same tracking
+  (`host/layout-engines.ts`). react-grid-layout stays in the first file: the
+  page the demo opens with needs it. Late, that page would show its first
+  widget 0.14 s later than before on a slow line; as it is, half a second
+  sooner.
 - `pnpm check:bundle` (part of `pnpm check`, `scripts/check-bundle.mjs`)
   builds the playground and fails when the mark of anything late — CodeMirror,
-  the builder's own code and the engine's tools above — is in the entry chunk or the
-  entry is over 2,420 kB. It is the regression test: a split
-  can be lost by one import and no scenario would notice.
-- Proven by `lazy.test.tsx` and `lazy-widgets.feature`; the builder's by
-  `lazy-dialogs.test.tsx` and `lazy-widget-forms.test.tsx`.
+  the builder's own code and the css-grid engine's tools above, the two layout
+  libraries — is in the entry chunk or the entry is over 2,200 kB. It is the
+  regression test: a split can be lost by one import and no scenario would
+  notice.
+- Proven by `lazy.test.tsx`, `lazy-widgets.feature` and
+  `lazy-layouts.feature`; the builder's by `lazy-dialogs.test.tsx` and
+  `lazy-widget-forms.test.tsx`.
 
 ### Not built
 
 - **Phase 2 — what everybody downloads today.**
-  - The shipped layout engines lazy (the three library-backed ones).
   - An entry per heavy standard widget (`@wirework/antd-widgets/table`,
     `/infinite-table`, `/date`, `/date-range`) and
     `createAntdWidgets({ lazy: true })` registering those with `load`. The
@@ -196,8 +268,8 @@ Each part of phase 2 is worth doing only if a measurement says so.
 
 1. Lazy is opted into per widget by its author (as it is now), or every
    widget of a package is lazy by default.
-2. Whether phase 2 goes before a host's Monaco arrives (the engines and
-   heavy standard widgets are in every visitor's download today), or after.
+2. When the heavy standard widgets of phase 2 come: before a host's Monaco,
+   or after. The layout engines are done.
 3. The placeholder: a quiet block after 200 ms (as it is now), or antd's
    skeleton — which would put a UI library's look into `@wirework/react`, a
    package that has none.
@@ -224,14 +296,28 @@ widget was in a chunk of its own.
 `@wirework/antd-widgets` exports `.` only, so a dynamic import of it is
 one chunk with everything — hence the entries per heavy widget in phase 2.
 
+The layout engines, on 28 December 2026 (kB, minified and gzipped):
+
+| What                                 | JavaScript    |
+| ------------------------------------ | ------------- |
+| The first file, everything in it     | 2,409 and 746 |
+| FlexLayout                           | 201 and 52    |
+| gridstack                            | 92 and 25     |
+| react-grid-layout                    | 67 and 21     |
+| The first file without the first two | 2,117 and 670 |
+
+The first widget on a slow line (Slow 4G, the middle of five runs): on the
+home page after 5.5 s instead of 5.9, on a page of flex rows 5.5 instead of
+5.9, on the FlexLayout page 6.4 instead of 5.9, the first time only. Coming
+to that page from another one takes about a second the first time.
+
 **Risks.**
 
 - A stale chunk after a deploy is the failure hosts will actually meet.
   The retry and `onError` must be tried against a real redeploy, not only a
   mocked rejection.
-- The editor is not the whole problem: the engines and antd's table and
-  date pickers are in every visitor's download. The mechanism pays for
-  itself before any host adds Monaco — the case for phase 2 going first.
+- The editor is not the whole problem: antd's table (95 kB) and date
+  pickers (105 kB) are in every visitor's download.
 - HTTP caching saves the download, not the parse and compile time of every
   visit, and a host that releases weekly empties the cache weekly.
 - Every lazy widget is a request and a possible flash: split all

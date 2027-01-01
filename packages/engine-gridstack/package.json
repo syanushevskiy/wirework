@@ -19,11 +19,16 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
+      "./lazy": {
+        "types": "./dist/lazy.d.ts",
+        "default": "./dist/lazy.js"
+      },
       "./styles.css": "./src/styles.css"
     }
   },
   "exports": {
     ".": "./src/index.ts",
+    "./lazy": "./src/lazy.ts",
     "./styles.css": "./src/styles.css"
   },
   "types": "./src/index.ts",

@@ -33,6 +33,7 @@ import type {
   ResolvedPage,
   WidgetRegistry,
 } from "@wirework/engine";
+import { useCellLoading } from "./lazy";
 import { useCellFocus } from "./useCellFocus";
 import { useArrival, useRemovalFocus, type ArrivedCell } from "./useCellPlace";
 import type { LayoutRendererProps, NewWidgetAsked } from "./layout";
@@ -169,13 +170,23 @@ export function PageView({
   usePreload(plan, layoutEngines);
   // The page's own `load` event: what `viewModels.on.<page>.load` declares runs once per opening.
   usePageLoad(bus, store, page, reloadKey);
+  // Resolution already checked the engine exists; the cast narrows the
+  // opaque renderer slot to this adapter's React shape.
+  const engine = plan.problem === undefined ? plan.engine : undefined;
+  const Renderer = (engine === undefined ? undefined : layoutEngines.get(engine)?.renderer) as
+    ComponentType<LayoutRendererProps> | undefined;
+  // … and an engine whose library is on its way: the page says so, and a failure reaches the host.
+  const loading = useCellLoading(Renderer, (error) => {
+    if (engine !== undefined) onError?.({ in: "layout", engine, error, info: { componentStack: null } });
+  });
   const exitId = useId();
   const planned = plan.problem === undefined ? plan.cells : NO_CELLS;
   const focus = useCellFocus(planned, focusable && !editable, exitId);
   // The keyboard's place while cells come and go in edit mode.
   const root = useRef<HTMLDivElement>(null);
   const removeCell = useRemovalFocus(root, planned, onRemoveCell);
-  useArrival(root, editable ? arrived : undefined);
+  // No cell stands anywhere before the engine's library is there, however long that takes: led to it then.
+  useArrival(root, editable ? arrived : undefined, loading);
   const { cells, cellById, titleOf, renderCell, renderChrome, scope } = usePageRenderers({
     plan,
     viewModels,
@@ -221,9 +232,6 @@ export function PageView({
     );
   }
 
-  // Resolution already checked the engine exists; the cast narrows the
-  // opaque renderer slot to this adapter's React shape.
-  const Renderer = layoutEngines.get(plan.engine)?.renderer as ComponentType<LayoutRendererProps> | undefined;
   if (!Renderer) {
     return (
       <div role="alert" className="ww-page-problem" data-testid="page-problem">
@@ -243,6 +251,7 @@ export function PageView({
       data-view={plan.view}
       data-engine={plan.engine}
       data-layout-mode={editable ? "edit" : "view"}
+      {...(loading ? { "data-loading": "true" } : {})}
       {...(alone === undefined ? {} : { "data-alone": alone.key })}
     >
       {overlayNote}

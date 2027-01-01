@@ -59,11 +59,6 @@ import {
   type Upgraded,
   type WidgetRegistry,
 } from "@wirework/engine";
-import { cssGridEngine } from "@wirework/engine-css-grid";
-import { flexRowsEngine } from "@wirework/engine-flex-rows";
-import { flexLayoutEngine } from "@wirework/engine-flexlayout";
-import { gridstackEngine } from "@wirework/engine-gridstack";
-import { reactGridLayoutEngine } from "@wirework/engine-react-grid-layout";
 import { createEventBus } from "@wirework/events";
 import type { EventBus, Store, UserViewModels } from "@wirework/schema";
 import { layerStores } from "@wirework/store";
@@ -80,6 +75,7 @@ import { allViewModels, pageCode, pagePieces, pageViewModels } from "../pages";
 import { createServices, type Navigator, type Services } from "../services";
 import { builderPage, sessionState } from "./app-state";
 import { gridTable } from "./grid-table";
+import { engines } from "./layout-engines";
 import { createSessionLoader } from "./session-loader";
 import { textContracts, textWidgets } from "./text-widgets";
 
@@ -190,9 +186,7 @@ export function boot({ navigator }: { navigator: Navigator }) {
   registry.register(gridTable(pieces));
   for (const widget of textWidgets) registry.register(widget);
   // Layout engines are plugins too: a page template names one.
-  for (const engine of [reactGridLayoutEngine, flexRowsEngine, cssGridEngine, gridstackEngine, flexLayoutEngine]) {
-    layoutEngines.register(engine);
-  }
+  for (const engine of engines) layoutEngines.register(engine);
   // Tables the SERVER describes (@wirework/table-view): one generic action, the URL comes from the page.
   for (const action of createTableViewActions({ transport: createViewTransport(services) })) actions.register(action);
   for (const step of appMigrations) migrations.register(step);

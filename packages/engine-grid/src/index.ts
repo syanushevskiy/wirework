@@ -44,13 +44,19 @@ export const gridCols = (template: GridTemplate): number => template.cols ?? DEF
 const overlap = (a: GridPlacement, b: GridPlacement): boolean =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** The cell where nothing placed is in its way: down until it is free, then up as far as it stays so. */
+/**
+ * The cell where nothing placed is in its way: down until it is free, then up as far as it stays so. Below or up to a
+ * cell in one step, never row by row: a page's file may say any number.
+ */
 function settled<C extends GridPlacement>(cell: C, placed: readonly GridPlacement[]): C {
-  const free = (y: number) => !placed.some((other) => overlap({ ...cell, y }, other));
-  let { y } = cell;
-  while (!free(y)) y += 1;
-  while (y > 0 && free(y - 1)) y -= 1;
-  return { ...cell, y };
+  const below = ({ y, h }: GridPlacement): number => y + h;
+  const free = (y: number): number => {
+    const inTheWay = placed.find((other) => overlap({ ...cell, y }, other));
+    return inTheWay === undefined ? y : free(below(inTheWay));
+  };
+  const y = free(cell.y);
+  const above = placed.filter((other) => below(other) <= y && overlap({ ...cell, y: other.y }, other));
+  return { ...cell, y: Math.max(0, ...above.map(below)) };
 }
 
 /**
@@ -146,4 +152,33 @@ export function gridOperations<T extends GridTemplate>({
       );
     },
   };
+}
+
+/** How an engine turns columns and rows into lengths, in px. */
+export interface GridMeasures {
+  rowHeight: number;
+  /** Between two cells. */
+  gap: number;
+  /** Between the outermost cells and the layout's own edge. */
+  edge: number;
+}
+
+/**
+ * Where the drawing library will put the cells, as CSS lengths, and how high the whole will be: what a page shows of
+ * its layout before the library is there. Gaps are closed upwards, as the library closes them.
+ */
+export function gridPlaces(template: GridTemplate, { rowHeight, gap, edge }: GridMeasures) {
+  const cols = gridCols(template);
+  const column = `(100% - ${2 * edge + (cols - 1) * gap}px) / ${cols}`;
+  const across = (count: number, more: number) => `calc(${column} * ${count} + ${more}px)`;
+  const placed = closed(template.cells);
+  const cells = placed.map(({ id, x, y, w, h }) => ({
+    id,
+    left: across(x, edge + x * gap),
+    top: `${edge + y * (rowHeight + gap)}px`,
+    width: across(Math.min(w, cols), (Math.min(w, cols) - 1) * gap),
+    height: `${h * rowHeight + (h - 1) * gap}px`,
+  }));
+  const rows = placed.reduce((bottom, { y, h }) => Math.max(bottom, y + h), 0);
+  return { height: rows === 0 ? "0px" : `${2 * edge + rows * rowHeight + (rows - 1) * gap}px`, cells };
 }
